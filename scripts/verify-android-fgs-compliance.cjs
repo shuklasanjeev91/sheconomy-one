@@ -130,7 +130,7 @@ for (const manifestPath of mergedManifestCandidates) {
   const manifest = read(manifestPath)
   if (manifest.trimStart().startsWith('<root')) {
     errors.push(
-      'AndroidManifest has invalid <root> wrapper — tools xmlns must be on <manifest>, not the document',
+      'AndroidManifest has invalid <root> wrapper — put uses-feature / tools xmlns on <manifest>, not the document',
     )
   }
   for (const name of [

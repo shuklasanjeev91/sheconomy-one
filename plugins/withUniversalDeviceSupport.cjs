@@ -114,9 +114,15 @@ function withIosUniversalDevices(config) {
 
 function withAndroidTabletSupport(config) {
   return withAndroidManifest(config, (mod) => {
-    const manifest = mod.modResults
-    const application = AndroidConfig.Manifest.getMainApplicationOrThrow(manifest)
-    const mainActivity = AndroidConfig.Manifest.getMainActivityOrThrow(manifest)
+    // modResults is { manifest: { $: attrs, ... } }. uses-feature must go on
+    // the inner <manifest> element — putting it on the document adds a sibling
+    // key so xml2js wraps output in invalid <root> and breaks EAS expo-updates.
+    const androidManifest = mod.modResults
+    const manifest = androidManifest.manifest
+    if (!manifest) return mod
+
+    const application = AndroidConfig.Manifest.getMainApplicationOrThrow(androidManifest)
+    const mainActivity = AndroidConfig.Manifest.getMainActivityOrThrow(androidManifest)
 
     application.$['android:supportsRtl'] = 'true'
     mainActivity.$['android:resizeableActivity'] = 'true'
@@ -159,5 +165,5 @@ function withUniversalDeviceSupport(config) {
 module.exports = createRunOncePlugin(
   withUniversalDeviceSupport,
   'with-universal-device-support',
-  '1.2.0',
+  '1.2.1',
 )
