@@ -127,6 +127,8 @@ export const vendorRoutes = {
   duplicateListing: (id: string) =>
     `/vendor/create-listing?copyFrom=${encodeURIComponent(id)}` as Href,
   products: '/vendor/products' as Href,
+  /** Migrate / sync listings from Shopify, WooCommerce, spreadsheet, etc. */
+  catalogSync: '/vendor/catalog-sync' as Href,
   orders: '/vendor/orders' as Href,
   ordersSection: (section: string) =>
     `/vendor/orders?section=${encodeURIComponent(section)}` as Href,

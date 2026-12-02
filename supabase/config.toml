@@ -589,3 +589,28 @@ verify_jwt = false
 # SHERPA AI assist — auth checked inside the function (getUser).
 [functions.ai-assist]
 verify_jwt = false
+
+# Catalog sync: Shopify OAuth callback (browser redirect, no JWT).
+[functions.catalog-oauth-callback]
+verify_jwt = false
+
+# Catalog sync: Shopify webhooks (HMAC verified in-function).
+[functions.catalog-webhook-shopify]
+verify_jwt = false
+
+# Catalog sync: cron inventory poller (x-cron-secret).
+[functions.catalog-sync-cron]
+verify_jwt = false
+
+# Catalog sync: authenticated seller actions (JWT via Authorization header).
+[functions.catalog-oauth-start]
+verify_jwt = true
+
+[functions.catalog-connect]
+verify_jwt = true
+
+[functions.catalog-sync-run]
+verify_jwt = true
+
+[functions.catalog-disconnect]
+verify_jwt = true

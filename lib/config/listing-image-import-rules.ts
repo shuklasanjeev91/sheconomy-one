@@ -50,6 +50,7 @@ export const LISTING_IMAGE_HOST_ALLOWLIST = {
     'pub-images.r2.dev',
     'zsaqrrzwygzwrlzgymxk.supabase.co',
     'dfasp73o8frrg.cloudfront.net',
+    'cdn.shopify.com',
   ],
   wildcardSuffixes: [
     '.dropboxusercontent.com',
@@ -69,6 +70,8 @@ export const LISTING_IMAGE_HOST_ALLOWLIST = {
     '.postimg.cc',
     '.unsplash.com',
     '.cloudfront.net',
+    '.shopify.com',
+    '.myshopify.com',
   ],
 } as const
 

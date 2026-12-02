@@ -2,14 +2,15 @@ import { Platform } from 'react-native'
 
 import { Icons, ScrollView, Text, XStack, YStack } from '~/components/ui'
 import { ViewportOverlay } from '~/components/layout/ViewportOverlay'
-import { BulkImportContent } from '~/commerce/components/vendor/bulk-import/BulkImportContent'
+import { CatalogSyncHubContent } from '~/commerce/components/vendor/catalog-sync/CatalogSyncHubContent'
 import { useLockBodyScroll } from '~/hooks/useLockBodyScroll'
+import { resetCatalogSync } from '~/lib/catalog-sync/catalog-sync.store'
 import { overlayBackdropStyle, overlayPanelStyle } from '~/lib/layout/styles'
 import { resetBulkImport } from '~/lib/listing/listing-bulk-import.store'
 import { useAppDispatch } from '~/lib/store/hooks'
 import type { AppUiTokens } from '~/lib/theme/app-ui'
 
-const PANEL_WIDTH = 720
+const PANEL_WIDTH = 760
 
 type VendorBulkImportDrawerProps = {
   ui: AppUiTokens
@@ -39,6 +40,7 @@ export function VendorBulkImportDrawer({
 
   function handleClose() {
     dispatch(resetBulkImport())
+    dispatch(resetCatalogSync())
     onClose()
   }
 
@@ -72,7 +74,7 @@ export function VendorBulkImportDrawer({
           <XStack alignItems="center" gap="$2">
             <Icons.Upload size={18} color={ui.brand} />
             <Text fontSize={16} fontWeight="800" color={ui.text}>
-              Bulk Import
+              Migrate / sync catalog
             </Text>
           </XStack>
           <YStack
@@ -99,7 +101,7 @@ export function VendorBulkImportDrawer({
             paddingBottom: 24 + safeBottom,
           }}
         >
-          <BulkImportContent
+          <CatalogSyncHubContent
             ui={ui}
             shopId={shopId}
             isDesktop={isDesktop}

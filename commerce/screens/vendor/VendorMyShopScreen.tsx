@@ -1132,6 +1132,11 @@ function RightRail({ ui, shop, completion, stats, analytics }: RightRailProps) {
               Manage products
             </Button>
           </AppLink>
+          <AppLink href={vendorRoutes.catalogSync} asChild>
+            <Button tone="outline" size="$3" borderRadius={999} icon={<Icons.RefreshCw size={15} />}>
+              Sync catalog (Shopify, Amazon…)
+            </Button>
+          </AppLink>
           <AppLink href={vendorRoutes.orders} asChild>
             <Button tone="outline" size="$3" borderRadius={999} icon={<Icons.ShoppingBag size={15} />}>
               View orders

@@ -52,6 +52,14 @@ export const VENDOR_NAV_GROUPS: VendorNavGroup[] = [
         ready: true,
       },
       {
+        id: 'catalog-sync',
+        label: 'Sync catalog',
+        description: 'Import from Shopify, WooCommerce, or spreadsheet.',
+        icon: Icons.RefreshCw,
+        href: vendorRoutes.catalogSync,
+        ready: true,
+      },
+      {
         id: 'bundles',
         label: 'Bundles',
         description: 'Kit products at a bundle price.',
