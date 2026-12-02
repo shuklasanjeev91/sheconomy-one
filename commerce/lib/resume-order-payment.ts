@@ -10,6 +10,7 @@
  * order_payments row and returns an in-app PayU bridge href.
  */
 
+import { toFriendlyCheckoutError } from '~/commerce/lib/checkout-errors'
 import { createShepayPayuSession } from '~/commerce/lib/shepay'
 import { savePayuBridgeSession } from '~/commerce/lib/payu-bridge'
 import { toInAppPayUHref } from '~/commerce/lib/checkout-payment-route'
@@ -123,7 +124,13 @@ export async function resumeOrderOnlinePayment(orderId: string): Promise<ResumeO
       shop_id: shopId,
     })
     if (!payu.success || !payu.data?.payuUrl || !payu.data?.params) {
-      return { ok: false, error: payu.error ?? 'Could not start payment. Please try again.' }
+      return {
+        ok: false,
+        error: toFriendlyCheckoutError(
+          payu.error ?? 'Could not start payment. Please try again.',
+          'Could not start payment. Please try again.',
+        ),
+      }
     }
 
     return {
@@ -138,7 +145,13 @@ export async function resumeOrderOnlinePayment(orderId: string): Promise<ResumeO
       seamless: false,
     })
     if (payu.error || !payu.data?.action_url || !payu.data?.fields) {
-      return { ok: false, error: payu.error ?? 'Could not open the payment page. Please try again.' }
+      return {
+        ok: false,
+        error: toFriendlyCheckoutError(
+          payu.error ?? 'Could not open the payment page. Please try again.',
+          'Could not open the payment page. Please try again.',
+        ),
+      }
     }
     return {
       ok: true,

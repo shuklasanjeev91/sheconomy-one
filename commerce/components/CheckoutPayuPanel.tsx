@@ -3,6 +3,7 @@ import { useEffect, useMemo, useRef, useState, type ComponentType } from 'react'
 import QrCodeSvgImport from 'react-native-qrcode-svg'
 
 import { CheckoutPayuMethodPicker } from '~/commerce/components/CheckoutPayuMethodPicker'
+import { toFriendlyCheckoutError } from '~/commerce/lib/checkout-errors'
 import {
   buildPayuAutoSubmitHtml,
   savePayuBridgeSession,
@@ -580,8 +581,10 @@ export function CheckoutPayuPanel({
 
       if (chargeResult.error || !chargeResult.data) {
         setError(
-          chargeResult.error ??
-            (chargeAsPlatform ? 'Could not start PayU payment' : 'Could not start PayU payment'),
+          toFriendlyCheckoutError(
+            chargeResult.error ?? 'Could not start PayU payment',
+            'Could not start PayU payment. Tap Retry payment to try again.',
+          ),
         )
         setBusy(false)
         return
@@ -667,10 +670,17 @@ export function CheckoutPayuPanel({
         return
       }
 
-      setError(data.message ?? 'Unexpected PayU response')
+      setError(
+        toFriendlyCheckoutError(data.message ?? 'Unexpected PayU response', 'Unexpected PayU response'),
+      )
       setBusy(false)
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Payment failed to start')
+      setError(
+        toFriendlyCheckoutError(
+          err instanceof Error ? err.message : 'Payment failed to start',
+          'Payment failed to start. Tap Retry payment to try again.',
+        ),
+      )
       setBusy(false)
     }
   }

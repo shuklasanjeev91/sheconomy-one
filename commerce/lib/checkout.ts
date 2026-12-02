@@ -4,6 +4,7 @@ import {
   type AddressInput,
   type UserAddress,
 } from '~/commerce/lib/addresses'
+import { toFriendlyCheckoutError } from '~/commerce/lib/checkout-errors'
 import { supabase } from '~/lib/supabase/client'
 
 export type { AddressInput, UserAddress }
@@ -159,14 +160,16 @@ export async function createAtomicMarketplaceCheckout(input: {
     } catch {
       // keep message from invoke error
     }
-    return { data: null, error: message }
+    return { data: null, error: toFriendlyCheckoutError(message) }
   }
 
   const payload = (data ?? {}) as Record<string, unknown>
   if (payload.success === false) {
     return {
       data: null,
-      error: typeof payload.message === 'string' ? payload.message : 'Checkout failed',
+      error: toFriendlyCheckoutError(
+        typeof payload.message === 'string' ? payload.message : 'Checkout failed',
+      ),
     }
   }
 

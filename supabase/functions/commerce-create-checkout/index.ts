@@ -205,7 +205,11 @@ Deno.serve(async (request) => {
         ? (checkoutError as { hint: string }).hint
         : ''
     const message = [checkoutError.message, details, hint].filter(Boolean).join(' — ')
-    return jsonResponse({ success: false, message: message || 'Checkout failed' }, 400)
+    const friendly = /record ["']?old["']? has no field|has no field ["']?quantity["']?|pl\/pgsql|42703/i
+      .test(message)
+      ? 'We couldn’t reserve stock for this order. Please try again in a moment.'
+      : message || 'Checkout failed'
+    return jsonResponse({ success: false, message: friendly }, 400)
   }
 
   const payload = (checkoutRaw ?? {}) as Record<string, unknown>

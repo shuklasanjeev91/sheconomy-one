@@ -1,19 +1,19 @@
 {
   "minimumSupportedVersion": "6.1.11",
-  "latestVersion": "6.1.11",
-  "critical": true,
+  "latestVersion": "6.1.12",
+  "critical": false,
   "maintenanceMode": false,
   "maintenanceMessage": "We are performing scheduled maintenance. Please try again shortly.",
   "platforms": {
     "android": {
       "minimumSupportedVersion": "6.1.11",
-      "latestVersion": "6.1.11",
-      "critical": true
+      "latestVersion": "6.1.12",
+      "critical": false
     },
     "ios": {
       "minimumSupportedVersion": "6.1.11",
-      "latestVersion": "6.1.11",
-      "critical": true
+      "latestVersion": "6.1.12",
+      "critical": false
     }
   }
 }

@@ -108,8 +108,19 @@ export function toFriendlyOrderError(error: unknown, fallback?: string): string 
   const code = classifyOrderError(error)
 
   if (code === ORDER_ERROR_CODES.UNKNOWN) {
-    if (isSupabaseLikeError(error) && error.message) return error.message
-    if (typeof error === 'string' && error.trim()) return error
+    const raw =
+      (isSupabaseLikeError(error) && error.message) ||
+      (typeof error === 'string' ? error : '') ||
+      ''
+    const message = raw.trim()
+    if (
+      /record ["']?old["']? has no field|has no field ["']?quantity["']?|pl\/pgsql|SQLSTATE|42703/i.test(
+        message,
+      )
+    ) {
+      return fallback ?? 'We couldn’t complete that payment step. Please try again.'
+    }
+    if (message && message.length <= 180 && !/[_{}]/.test(message)) return message
     return fallback ?? ORDER_ERROR_MESSAGES[ORDER_ERROR_CODES.UNKNOWN]
   }
 
