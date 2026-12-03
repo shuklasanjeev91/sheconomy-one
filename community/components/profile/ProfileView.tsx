@@ -12,7 +12,11 @@ import { RecommendationsSection } from '~/community/components/profile/Recommend
 import { WhoViewedYourProfileCard } from '~/community/components/profile/WhoViewedYourProfileCard'
 import type { ProfileDisplay } from '~/community/components/profile/types'
 import { AppLink } from '~/components/navigation/AppLink'
-import { isFounderProfileRole } from '~/lib/identity/founder-profile'
+import {
+  fetchFounderShop,
+  isFounderProfileRole,
+  type FounderShopSummary,
+} from '~/lib/identity/founder-profile'
 import { useProfileDetails } from '~/community/hooks/useProfileDetails'
 import { useUserActivity } from '~/community/hooks/useUserActivity'
 import { BRAND_BLUE } from '~/community/lib/constants'
@@ -74,7 +78,7 @@ import { updateProfileImages, updateProfileAbout, type AboutInput } from '~/comm
 import { readPickedImageBytes, type PickedImage } from '~/lib/media/pick-image'
 import { cropIfNeeded, pickImagesWithCrop } from '~/lib/media/pick-and-crop'
 import { patchSessionProfile } from '~/lib/profile/profile-store'
-import { communityRoutes } from '~/lib/routes'
+import { commerceRoutes, communityRoutes, vendorRoutes } from '~/lib/routes'
 import { getCreatorHubShareUrl, getProfileShareUrl } from '~/lib/share'
 import { supabase } from '~/lib/supabase/client'
 import { uploadProfileAvatarImage, uploadProfileCoverImage } from '~/lib/supabase/storage-upload'
@@ -423,6 +427,7 @@ function ProfileHero({
   const [uploadingAvatar, setUploadingAvatar] = useState(false)
   const [uploadingCover, setUploadingCover] = useState(false)
   const [editIntroOpen, setEditIntroOpen] = useState(false)
+  const [founderShop, setFounderShop] = useState<FounderShopSummary | null>(null)
   /**
    * Optimistic URL — local file/blob while uploading, then the public URL until
    * `profile.avatar_url` / `cover_url` catch up from useProfile refresh.
@@ -433,6 +438,18 @@ function ProfileHero({
 
   const avatarUrl = localAvatarUrl ?? profile.avatar_url
   const coverUrl = localCoverUrl ?? profile.cover_url
+
+  useEffect(() => {
+    let active = true
+    setFounderShop(null)
+    void fetchFounderShop(profile.id).then((shop) => {
+      if (!active) return
+      setFounderShop(shop)
+    })
+    return () => {
+      active = false
+    }
+  }, [profile.id])
 
   useEffect(() => {
     if (!localAvatarUrl) return
@@ -766,6 +783,9 @@ function ProfileHero({
           <XStack gap="$3" flexWrap="wrap" alignItems="center">
             {profile.location ? <MetaChip icon={Icons.MapPin} label={profile.location} /> : null}
             {profile.industry ? <MetaChip icon={Icons.Briefcase} label={profile.industry} /> : null}
+            {founderShop ? (
+              <MetaChip icon={Icons.Store} label={`Founder · ${founderShop.shop_name}`} />
+            ) : null}
             {connectionsCount > 0 ? (
               <Text
                 fontSize={14}
@@ -802,6 +822,10 @@ function ProfileHero({
           <Text fontSize={14} color={ui.textMuted}>
             @{profile.username}
           </Text>
+
+          {founderShop ? (
+            <FounderShopCard shop={founderShop} isOwnProfile={isOwnProfile} />
+          ) : null}
         </YStack>
       </YStack>
 
@@ -1443,6 +1467,62 @@ function MetaChip({
       <Text fontSize={14} color={ui.textMuted}>
         {label}
       </Text>
+    </XStack>
+  )
+}
+
+function FounderShopCard({
+  shop,
+  isOwnProfile,
+}: {
+  shop: FounderShopSummary
+  isOwnProfile: boolean
+}) {
+  const ui = useAppUi()
+  const shopHref = shop.slug ? commerceRoutes.shop(shop.slug) : null
+  const manageHref = isOwnProfile ? vendorRoutes.myShop : null
+
+  return (
+    <XStack
+      marginTop="$2"
+      gap="$3"
+      alignItems="center"
+      padding="$3"
+      borderRadius={radius.card}
+      borderWidth={1}
+      borderColor={ui.borderSubtle}
+      backgroundColor={ui.surfaceMuted}
+      width="100%"
+      maxWidth={420}
+    >
+      <Avatar size="$4" name={shop.shop_name} src={shop.logo_url ?? undefined} />
+      <YStack flex={1} minWidth={0} gap="$0.5">
+        <Text fontSize={12} fontWeight="700" color={ui.textMuted} letterSpacing={0.4}>
+          SHOP
+        </Text>
+        <Text fontSize={15} fontWeight="700" color={ui.text} numberOfLines={1}>
+          {shop.shop_name}
+        </Text>
+        <Text fontSize={12} color={ui.textMuted} numberOfLines={1}>
+          Storefront for this founder
+        </Text>
+      </YStack>
+      <YStack gap="$1.5" alignItems="flex-end">
+        {shopHref ? (
+          <AppLink href={shopHref} asChild>
+            <Button size="$3" tone="primary" borderRadius={999} icon={<Icons.Store size={14} />}>
+              Visit shop
+            </Button>
+          </AppLink>
+        ) : null}
+        {manageHref ? (
+          <AppLink href={manageHref} asChild>
+            <Button size="$2" tone="outline" borderRadius={999} chromeless>
+              Manage
+            </Button>
+          </AppLink>
+        ) : null}
+      </YStack>
     </XStack>
   )
 }
