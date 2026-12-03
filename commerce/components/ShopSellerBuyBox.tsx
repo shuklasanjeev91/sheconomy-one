@@ -178,7 +178,7 @@ export function ShopSellerBuyBox({
 
       <YStack gap="$2">
         <Text fontSize={14} fontWeight="700" color={ui.text}>
-          About the seller
+          Founder
         </Text>
         {owner ? (
           <ProfileLink userId={owner.id} username={owner.username}>

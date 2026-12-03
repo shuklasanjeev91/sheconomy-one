@@ -26,6 +26,7 @@ import {
   shopAnnouncementFromMetadata,
   ShopHero,
   ShopManagePanel,
+  ShopOwnerPanel,
   ShopSellerBuyBox,
 } from '~/commerce/components'
 import { useCanonicalShopSlug } from '~/commerce/hooks/useCanonicalSlug'
@@ -266,6 +267,18 @@ export function ShopScreen(
           shopSlug={shopSlug}
         />
 
+        {shop.owner ? (
+          <PageSection paddingTop="$3" paddingBottom="$0">
+            <ShopOwnerPanel
+              owner={shop.owner}
+              address={shop.address}
+              shopCreatedAt={shop.created_at}
+              shopCurrency={shop.shop_currency}
+              compact
+            />
+          </PageSection>
+        ) : null}
+
         {announcement ? (
           <PageSection paddingTop="$3" paddingBottom="$0">
             <ShopAnnouncementBanner message={announcement} />
@@ -468,6 +481,17 @@ export function ShopScreen(
                   <FactRow label="Currency" value={shop.shop_currency} />
                 ) : null}
                 {shop.website_url ? <FactRow label="Website" value={shop.website_url} /> : null}
+                {shop.owner ? (
+                  <>
+                    <YStack height={1} backgroundColor={ui.borderSubtle} />
+                    <ShopOwnerPanel
+                      owner={shop.owner}
+                      address={shop.address}
+                      shopCreatedAt={shop.created_at}
+                      shopCurrency={shop.shop_currency}
+                    />
+                  </>
+                ) : null}
                 <YStack height={1} backgroundColor={ui.borderSubtle} />
                 <Text fontSize={14} fontWeight="700" color={ui.text}>
                   Shop policies
