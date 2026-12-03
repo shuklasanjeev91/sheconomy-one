@@ -1479,51 +1479,71 @@ function FounderShopCard({
   isOwnProfile: boolean
 }) {
   const ui = useAppUi()
+  const media = useMedia()
+  const isCompact = !media.gtSm
   const shopHref = shop.slug ? commerceRoutes.shop(shop.slug) : null
   const manageHref = isOwnProfile ? vendorRoutes.myShop : null
 
-  return (
+  const actions = (
     <XStack
+      gap="$2"
+      alignItems="center"
+      flexWrap="wrap"
+      justifyContent={isCompact ? 'flex-start' : 'flex-end'}
+      width={isCompact ? '100%' : undefined}
+      flexShrink={0}
+    >
+      {shopHref ? (
+        <AppLink href={shopHref} asChild>
+          <Button
+            size="$3"
+            tone="primary"
+            borderRadius={999}
+            icon={<Icons.Store size={14} />}
+            flexGrow={isCompact ? 1 : undefined}
+          >
+            Visit shop
+          </Button>
+        </AppLink>
+      ) : null}
+      {manageHref ? (
+        <AppLink href={manageHref} asChild>
+          <Button size="$2" tone="outline" borderRadius={999} chromeless>
+            Manage
+          </Button>
+        </AppLink>
+      ) : null}
+    </XStack>
+  )
+
+  return (
+    <YStack
       marginTop="$2"
       gap="$3"
-      alignItems="center"
       padding="$3"
       borderRadius={radius.card}
       borderWidth={1}
       borderColor={ui.borderSubtle}
       backgroundColor={ui.surfaceMuted}
       width="100%"
-      maxWidth={420}
     >
-      <Avatar size="$4" name={shop.shop_name} src={shop.logo_url ?? undefined} />
-      <YStack flex={1} minWidth={0} gap="$0.5">
-        <Text fontSize={12} fontWeight="700" color={ui.textMuted} letterSpacing={0.4}>
-          SHOP
-        </Text>
-        <Text fontSize={15} fontWeight="700" color={ui.text} numberOfLines={1}>
-          {shop.shop_name}
-        </Text>
-        <Text fontSize={12} color={ui.textMuted} numberOfLines={1}>
-          Storefront for this founder
-        </Text>
-      </YStack>
-      <YStack gap="$1.5" alignItems="flex-end">
-        {shopHref ? (
-          <AppLink href={shopHref} asChild>
-            <Button size="$3" tone="primary" borderRadius={999} icon={<Icons.Store size={14} />}>
-              Visit shop
-            </Button>
-          </AppLink>
-        ) : null}
-        {manageHref ? (
-          <AppLink href={manageHref} asChild>
-            <Button size="$2" tone="outline" borderRadius={999} chromeless>
-              Manage
-            </Button>
-          </AppLink>
-        ) : null}
-      </YStack>
-    </XStack>
+      <XStack gap="$3" alignItems="center" width="100%" flexWrap={isCompact ? 'wrap' : 'nowrap'}>
+        <Avatar size="$4" name={shop.shop_name} src={shop.logo_url ?? undefined} flexShrink={0} />
+        <YStack flex={1} minWidth={0} gap="$0.5">
+          <Text fontSize={12} fontWeight="700" color={ui.textMuted} letterSpacing={0.4}>
+            SHOP
+          </Text>
+          <Text fontSize={15} fontWeight="700" color={ui.text} numberOfLines={1}>
+            {shop.shop_name}
+          </Text>
+          <Text fontSize={12} color={ui.textMuted} numberOfLines={2}>
+            Storefront for this founder
+          </Text>
+        </YStack>
+        {isCompact ? null : actions}
+      </XStack>
+      {isCompact ? actions : null}
+    </YStack>
   )
 }
 
