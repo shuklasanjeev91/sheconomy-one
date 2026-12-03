@@ -76,7 +76,6 @@ export type AboutInput = {
   bio?: string
   occupation?: string
   industry?: string
-  business_name?: string
   location?: string
   /** YYYY-MM-DD — used for birthday celebrations among connections. */
   date_of_birth?: string | null
@@ -421,12 +420,12 @@ export async function updateProfileAbout(
     bio: trimOrNull(input.bio),
     occupation: trimOrNull(input.occupation),
     industry: trimOrNull(input.industry),
-    business_name: trimOrNull(input.business_name),
     location: trimOrNull(input.location),
   }
 
   // Only update the name when a non-empty value is supplied — a profile must
-  // always keep a name, so we never null it out.
+  // always keep a name, so we never null it out. Person/founder name only —
+  // shop storefront names belong on shops.shop_name.
   const fullName = input.full_name?.trim()
   if (fullName) {
     patch.full_name = fullName
@@ -443,8 +442,14 @@ export async function updateProfileAbout(
   if (blocked) return { error: blocked }
 
   const { error } = await supabase.from('profiles').update(patch).eq('id', userId)
+  if (error) return { error: error.message }
 
-  return { error: error?.message ?? null }
+  // Keep auth display name aligned with the person / founder profile name.
+  if (fullName) {
+    await supabase.auth.updateUser({ data: { full_name: fullName } })
+  }
+
+  return { error: null }
 }
 
 /**

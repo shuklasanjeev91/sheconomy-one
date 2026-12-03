@@ -43,6 +43,8 @@ export type GstComplianceData = {
 // Add these fields to your existing ShopFormData type:
 export type ShopFormData = {
   shop_name: string
+  /** Legal / registered business name (tax, KYC, invoices). */
+  legal_business_name: string
   shop_description: string
   logo_url: string
   website_url: string
@@ -289,6 +291,7 @@ export type SocialPlatform = (typeof VALID_SOCIAL_PLATFORMS)[number]
 /** Empty form used to seed / reset the create-shop flow. */
 export const EMPTY_SHOP_FORM_DATA: ShopFormData = {
   shop_name: '',
+  legal_business_name: '',
   shop_description: '',
   logo_url: '',
   website_url: '',

@@ -28,7 +28,8 @@ export type PublicProfile = {
   location: string | null
   industry: string | null
   occupation: string | null
-  business_name: string | null
+  /** `V` / admin shop owners — person profile is treated as founder. */
+  role?: string | null
   is_verified: boolean
   follower_count: number | null
   following_count: number | null
@@ -46,7 +47,7 @@ export type PublicProfile = {
 }
 
 const PUBLIC_PROFILE_SELECT =
-  'id, full_name, username, avatar_url, cover_url, headline, bio, location, industry, occupation, business_name, is_verified, follower_count, following_count, connections_count, website_url, portfolio_url, instagram_url, twitter_url, youtube_url, github_url, interests, profile_completion_percentage'
+  'id, full_name, username, avatar_url, cover_url, headline, bio, location, industry, occupation, role, is_verified, follower_count, following_count, connections_count, website_url, portfolio_url, instagram_url, twitter_url, youtube_url, github_url, interests, profile_completion_percentage'
 
 export type NetworkMember = {
   user_id: string
@@ -294,7 +295,6 @@ export async function searchProfiles(
 export type ProfileIntentMatch = ProfileSuggestion & {
   occupation: string | null
   industry: string | null
-  business_name: string | null
   bio: string | null
   follower_count: number | null
   location: string | null
@@ -302,13 +302,13 @@ export type ProfileIntentMatch = ProfileSuggestion & {
 }
 
 const PROFILE_INTENT_SELECT =
-  'id, full_name, username, avatar_url, headline, occupation, industry, business_name, bio, follower_count, location, gender'
+  'id, full_name, username, avatar_url, headline, occupation, industry, bio, follower_count, location, gender'
 
 const CITY_SKIP = new Set(['india', 'near', 'city', 'town', 'area', 'the', 'and', 'me'])
 
 function profileIsWoman(row: ProfileIntentMatch): boolean {
   if (row.gender === true) return true
-  const role = [row.occupation, row.headline, row.business_name].filter(Boolean).join(' ')
+  const role = [row.occupation, row.headline].filter(Boolean).join(' ')
   return /\b(women|woman)\b/i.test(role)
 }
 
@@ -344,7 +344,7 @@ export async function searchProfilesForIntent(
     return data as ProfileIntentMatch[]
   }
 
-  const fields = ['occupation', 'headline', 'bio', 'industry', 'business_name', 'full_name']
+  const fields = ['occupation', 'headline', 'bio', 'industry', 'full_name']
   const or = unique
     .flatMap((token) => fields.map((field) => `${field}.ilike.%${token}%`))
     .join(',')
@@ -362,7 +362,7 @@ export async function searchProfilesForIntent(
   }
   const city = memberLocation.trim()
   const ranked = rows.map((row) => {
-    const haystack = [row.occupation, row.headline, row.bio, row.industry, row.business_name, row.full_name]
+    const haystack = [row.occupation, row.headline, row.bio, row.industry, row.full_name]
       .filter(Boolean)
       .join(' ')
       .toLowerCase()

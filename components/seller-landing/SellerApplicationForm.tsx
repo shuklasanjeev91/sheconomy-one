@@ -737,12 +737,13 @@ export function SellerApplicationForm() {
       const profileId = userId || profile?.id
       if (!profileId) throw new Error('User not authenticated')
 
-      // Update profile role + UTM
+      // Profile stays the founder/person. Shop + legal names live only on shops.
+      const personName = formData.full_name.trim()
       const profileData: Record<string, unknown> = {
         role: 'V',
         gender: true,
         is_verified: true,
-        business_name: formData.business_name.trim(),
+        ...(personName ? { full_name: personName } : {}),
         ...latestUtm,
         updated_at: new Date().toISOString(),
       }
@@ -753,15 +754,19 @@ export function SellerApplicationForm() {
         profileData.phone = formData.phone
       }
       await supabase.from('profiles').update(profileData).eq('id', profileId)
+      if (personName) {
+        await supabase.auth.updateUser({ data: { full_name: personName } })
+      }
       await mergeLandingUrlIntoDeviceInfo(profileId)
 
-      // Create shop via Redux thunk
+      // Create shop via Redux thunk — storefront + legal name on shops only
       const slug = shopNameSlug || generateShopSlug(formData.business_name)
       const shopName = formData.business_name.trim()
       const result = await dispatch(
         createShop({
           formData: {
             shop_name: shopName,
+            legal_business_name: shopName,
             shop_description: `Welcome to my shop! I specialise in ${formData.category}.`,
             shop_categories: [formData.category],
             shop_currency: 'INR',
@@ -952,11 +957,11 @@ export function SellerApplicationForm() {
                   <XStack alignItems="center" gap="$1.5">
                     <Icons.User size={12} color={ui.brand} />
                     <Text fontSize={11} fontWeight="700" color={ui.textSecondary} letterSpacing={0.8} textTransform="uppercase">
-                      Full Name <Text color={ui.brand}>*</Text>
+                      Your full name (founder) <Text color={ui.brand}>*</Text>
                     </Text>
                   </XStack>
                   <Input
-                    placeholder="Enter your full name"
+                    placeholder="Your personal name — not the shop name"
                     value={formData.full_name}
                     onChangeText={(v) => handleInput('full_name', v)}
                     editable={!showOtpInput}
@@ -968,7 +973,11 @@ export function SellerApplicationForm() {
                       <Icons.AlertCircle size={12} color="#ef4444" />
                       <Text fontSize={12} color="#ef4444">{formErrors.full_name}</Text>
                     </XStack>
-                  ) : null}
+                  ) : (
+                    <Text fontSize={11} color={ui.textMuted}>
+                      This stays on your person / founder profile. Shop branding is set next.
+                    </Text>
+                  )}
                 </YStack>
 
                 {/* Method toggle */}
@@ -1451,14 +1460,14 @@ export function SellerApplicationForm() {
                   </AppBottomSheet>
                 </YStack>
 
-                {/* Business name */}
+                {/* Shop / business name — storefront only; never written to profiles.full_name */}
                 <YStack gap="$1.5">
                   <Text fontSize={11} fontWeight="700" color={ui.textSecondary} letterSpacing={0.8} textTransform="uppercase">
-                    Business Name <Text color={ui.brand}>*</Text>
+                    Shop name <Text color={ui.brand}>*</Text>
                   </Text>
                   <XStack position="relative">
                     <Input
-                      placeholder="Enter your business / shop name"
+                      placeholder="Public storefront name"
                       value={formData.business_name}
                       onChangeText={(v) => handleInput('business_name', v)}
                       borderColor={businessNameBorderColor()}
@@ -1494,7 +1503,7 @@ export function SellerApplicationForm() {
 
                   {!formErrors.business_name && shopNameStatus === 'idle' && (
                     <Text fontSize={11} color={ui.textMuted}>
-                      This will be your public shop name
+                      Public storefront name. Legal business name can be set later in Edit Shop.
                     </Text>
                   )}
                 </YStack>

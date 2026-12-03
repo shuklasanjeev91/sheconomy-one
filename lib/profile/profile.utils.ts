@@ -6,7 +6,6 @@ const DEFAULT_DIFF_FIELDS = [
   'full_name',
   'bio',
   'role',
-  'business_name',
   'avatar_url',
 ] as const satisfies readonly (keyof Profile)[]
 

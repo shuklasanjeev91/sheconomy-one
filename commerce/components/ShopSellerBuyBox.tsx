@@ -35,7 +35,7 @@ function formatMemberSince(value?: string | null): string | null {
 }
 
 function ownerDisplayName(owner: ShopOwnerProfile): string {
-  return owner.full_name?.trim() || owner.business_name?.trim() || owner.username
+  return owner.full_name?.trim() || owner.username
 }
 
 /**

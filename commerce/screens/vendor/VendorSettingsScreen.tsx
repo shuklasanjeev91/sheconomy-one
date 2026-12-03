@@ -242,22 +242,9 @@ export function VendorSettingsScreen() {
           paddingHorizontal={isDesktop ? '$6' : '$4'}
           paddingBottom={safeBottom + 24}
         >
-          <Text fontSize={14} color={ui.textSecondary} maxWidth={520}>
-            Shop sign-in and recovery are managed on your account security page. Invite teammates
-            below to collaborate on this shop.
-          </Text>
-          <AppLink href={appRoutes.settingsSection('security')} asChild>
-            <Button
-              tone="primary"
-              size="$4"
-              borderRadius={999}
-              alignSelf="flex-start"
-              icon={<Icons.ShieldCheck size={16} />}
-            >
-              Open account security
-            </Button>
-          </AppLink>
+          <FounderAccessPanel shop={shop} ui={ui} />
           <VendorTeamRolesPanel shop={shop} ui={ui} />
+          <MyShopInvitesPanel ui={ui} />
         </YStack>
       </YStack>
     )
@@ -513,69 +500,124 @@ function VendorNotificationsPanel({ shop, ui }: { shop: Shop; ui: AppUiTokens })
   )
 }
 
-type ShopTeamMember = {
-  email: string
-  role: 'owner' | 'manager' | 'staff'
-  invited_at: string
-}
+function FounderAccessPanel({ shop, ui }: { shop: Shop; ui: AppUiTokens }) {
+  const { user } = useSupabase()
+  const isFounder = Boolean(user?.id && shop.user_id === user.id)
 
-function readTeamMembers(shop: Shop): ShopTeamMember[] {
-  const metadata = (shop.shop_metadata as Record<string, unknown> | null) ?? {}
-  const raw = metadata.team_members
-  if (!Array.isArray(raw)) return []
-  return raw
-    .map((row) => {
-      if (!row || typeof row !== 'object') return null
-      const item = row as Record<string, unknown>
-      const email = typeof item.email === 'string' ? item.email.trim().toLowerCase() : ''
-      const role =
-        item.role === 'owner' || item.role === 'manager' || item.role === 'staff'
-          ? item.role
-          : 'staff'
-      const invited_at =
-        typeof item.invited_at === 'string' ? item.invited_at : new Date().toISOString()
-      if (!email) return null
-      return { email, role, invited_at }
-    })
-    .filter(Boolean) as ShopTeamMember[]
+  const cards = [
+    {
+      key: 'profile',
+      title: isFounder ? 'Your founder profile' : 'Your profile',
+      body: isFounder
+        ? 'Personal name, photo, and community identity — separate from the shop.'
+        : 'Your personal account profile on SHEconomy.',
+      href: appRoutes.profile as Href,
+      icon: Icons.User,
+      cta: 'Manage profile',
+    },
+    {
+      key: 'shop',
+      title: 'Shop profile',
+      body: `Storefront “${shop.shop_name}” — name, legal business name, hours, and branding.`,
+      href: vendorRoutes.settingsSection('general') as Href,
+      icon: Icons.Store,
+      cta: 'Edit shop',
+    },
+    {
+      key: 'security',
+      title: 'Account security',
+      body: 'Sign-in, recovery, and password for your personal account.',
+      href: appRoutes.settingsSection('security') as Href,
+      icon: Icons.ShieldCheck,
+      cta: 'Open security',
+    },
+  ] as const
+
+  return (
+    <YStack gap="$3" maxWidth={640}>
+      <YStack gap="$1">
+        <Text fontSize={16} fontWeight="700" color={ui.text}>
+          {isFounder ? 'Founder controls' : 'Shop access'}
+        </Text>
+        <Text fontSize={13} color={ui.textMuted}>
+          {isFounder
+            ? 'You own this shop. Manage your person profile, the shop profile, or invite your team.'
+            : 'You help run this shop. Your personal profile stays yours; shop settings are below.'}
+        </Text>
+      </YStack>
+      {cards.map((card) => (
+        <XStack
+          key={card.key}
+          gap="$3"
+          alignItems="center"
+          padding="$3.5"
+          borderRadius={radius.card}
+          borderWidth={1}
+          borderColor={ui.borderSubtle}
+          backgroundColor={ui.surface}
+        >
+          <YStack
+            width={40}
+            height={40}
+            borderRadius={12}
+            alignItems="center"
+            justifyContent="center"
+            backgroundColor={ui.surfaceMuted}
+          >
+            <card.icon size={18} color={ui.brand} />
+          </YStack>
+          <YStack flex={1} minWidth={0} gap="$0.5">
+            <Text fontSize={14} fontWeight="700" color={ui.text}>
+              {card.title}
+            </Text>
+            <Text fontSize={12} color={ui.textMuted}>
+              {card.body}
+            </Text>
+          </YStack>
+          <AppLink href={card.href} asChild>
+            <Button size="$3" tone="outline" borderRadius={999}>
+              {card.cta}
+            </Button>
+          </AppLink>
+        </XStack>
+      ))}
+    </YStack>
+  )
 }
 
 function VendorTeamRolesPanel({ shop, ui }: { shop: Shop; ui: AppUiTokens }) {
-  const dispatch = useAppDispatch()
   const toast = useAppToast()
-  const [members, setMembers] = useState(() => readTeamMembers(shop))
+  const { user } = useSupabase()
+  const [members, setMembers] = useState<import('~/lib/shop/shop-team').ShopTeamMember[]>([])
+  const [myRole, setMyRole] = useState<import('~/lib/shop/shop-team').ShopTeamRole | null>(null)
   const [email, setEmail] = useState('')
-  const [role, setRole] = useState<ShopTeamMember['role']>('staff')
+  const [role, setRole] = useState<'manager' | 'staff'>('staff')
+  const [loading, setLoading] = useState(true)
   const [saving, setSaving] = useState(false)
 
-  useEffect(() => {
-    setMembers(readTeamMembers(shop))
-  }, [shop])
+  const canInvite = myRole === 'owner' || myRole === 'manager'
 
-  async function persist(next: ShopTeamMember[]) {
-    setSaving(true)
-    const metadata = {
-      ...((shop.shop_metadata as Record<string, unknown> | null) ?? {}),
-      team_members: next,
+  async function refresh() {
+    setLoading(true)
+    const [{ listShopMembers, fetchUserShopRole }, roleResult] = await Promise.all([
+      import('~/lib/shop/shop-team'),
+      import('~/lib/shop/shop-team').then((mod) => mod.fetchUserShopRole(shop.id, user?.id)),
+    ])
+    setMyRole(roleResult ?? (shop.user_id === user?.id ? 'owner' : null))
+    const { data, error } = await listShopMembers(shop.id)
+    if (error) {
+      toast.show('Could not load team', { tone: 'danger', message: error })
+      setMembers([])
+    } else {
+      setMembers(data)
     }
-    try {
-      await dispatch(
-        updateShop({
-          shopId: shop.id,
-          updates: { shop_metadata: metadata as ShopUpdate['shop_metadata'] },
-        }),
-      ).unwrap()
-      setMembers(next)
-      toast.show('Team updated', { tone: 'success' })
-    } catch (error) {
-      toast.show('Could not update team', {
-        tone: 'danger',
-        message: error instanceof Error ? error.message : 'Try again.',
-      })
-    } finally {
-      setSaving(false)
-    }
+    setLoading(false)
   }
+
+  useEffect(() => {
+    void refresh()
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- refresh when shop changes
+  }, [shop.id, user?.id])
 
   async function invite() {
     const nextEmail = email.trim().toLowerCase()
@@ -583,22 +625,233 @@ function VendorTeamRolesPanel({ shop, ui }: { shop: Shop; ui: AppUiTokens }) {
       toast.show('Enter a valid email', { tone: 'danger' })
       return
     }
-    if (members.some((member) => member.email === nextEmail)) {
-      toast.show('Already invited', { tone: 'info' })
+    setSaving(true)
+    const { inviteShopMember } = await import('~/lib/shop/shop-team')
+    const { error } = await inviteShopMember({
+      shopId: shop.id,
+      email: nextEmail,
+      role,
+    })
+    setSaving(false)
+    if (error) {
+      toast.show('Invite failed', { tone: 'danger', message: error })
       return
     }
-    await persist([
-      ...members,
-      { email: nextEmail, role, invited_at: new Date().toISOString() },
-    ])
+    toast.show('Teammate invited', { tone: 'success' })
     setEmail('')
     setRole('staff')
+    await refresh()
   }
+
+  async function removeMember(memberId: string) {
+    setSaving(true)
+    const { removeShopMember } = await import('~/lib/shop/shop-team')
+    const { error } = await removeShopMember(memberId)
+    setSaving(false)
+    if (error) {
+      toast.show('Could not remove member', { tone: 'danger', message: error })
+      return
+    }
+    toast.show('Removed from shop team', { tone: 'success' })
+    await refresh()
+  }
+
+  async function changeRole(memberId: string, nextRole: 'manager' | 'staff') {
+    setSaving(true)
+    const { updateShopMemberRole } = await import('~/lib/shop/shop-team')
+    const { error } = await updateShopMemberRole(memberId, nextRole)
+    setSaving(false)
+    if (error) {
+      toast.show('Could not update role', { tone: 'danger', message: error })
+      return
+    }
+    toast.show('Role updated', { tone: 'success' })
+    await refresh()
+  }
+
+  const inviteRoles =
+    myRole === 'owner' ? (['manager', 'staff'] as const) : (['staff'] as const)
 
   return (
     <YStack
       gap="$3"
-      maxWidth={560}
+      maxWidth={640}
+      padding="$4"
+      borderRadius={radius.card}
+      borderWidth={1}
+      borderColor={ui.borderSubtle}
+      backgroundColor={ui.surface}
+    >
+      <YStack gap="$1">
+        <Text fontSize={16} fontWeight="700" color={ui.text}>
+          Shop team
+        </Text>
+        <Text fontSize={13} color={ui.textMuted}>
+          Give someone on your team access to manage this shop account. Founder stays the owner;
+          managers can run the storefront; staff can help with listings and orders.
+        </Text>
+      </YStack>
+
+      {canInvite ? (
+        <XStack gap="$2" flexWrap="wrap" alignItems="center">
+          <Input
+            flex={1}
+            minWidth={180}
+            value={email}
+            onChangeText={setEmail}
+            placeholder="teammate@email.com"
+            autoCapitalize="none"
+          />
+          <Select value={role} onValueChange={(value) => setRole(value as 'manager' | 'staff')}>
+            <SelectTrigger width={130}>
+              <Select.Value placeholder="Role" />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectViewport>
+                {inviteRoles.map((value) => (
+                  <SelectItem key={value} value={value} index={0}>
+                    {value}
+                  </SelectItem>
+                ))}
+              </SelectViewport>
+            </SelectContent>
+          </Select>
+          <Button size="$3" disabled={saving || loading} onPress={() => void invite()}>
+            {saving ? <Spinner size="small" /> : <Text>Invite</Text>}
+          </Button>
+        </XStack>
+      ) : (
+        <Text fontSize={13} color={ui.textMuted}>
+          Only the founder or a manager can invite teammates.
+        </Text>
+      )}
+
+      {loading ? (
+        <Spinner size="small" color={ui.brand} />
+      ) : members.length === 0 ? (
+        <Text fontSize={13} color={ui.textMuted}>
+          No teammates yet.
+        </Text>
+      ) : (
+        members.map((member) => {
+          const label =
+            member.full_name?.trim() ||
+            member.username ||
+            member.invite_email ||
+            'Teammate'
+          const isFounderRow = member.role === 'owner'
+          return (
+            <XStack
+              key={member.id}
+              alignItems="center"
+              justifyContent="space-between"
+              gap="$2"
+              paddingVertical="$2"
+              borderTopWidth={1}
+              borderColor={ui.borderSubtle}
+            >
+              <XStack gap="$2.5" alignItems="center" flex={1} minWidth={0}>
+                <Avatar
+                  size="$3"
+                  name={label}
+                  src={member.avatar_url ?? undefined}
+                />
+                <YStack flex={1} minWidth={0}>
+                  <Text fontSize={14} fontWeight="600" color={ui.text} numberOfLines={1}>
+                    {label}
+                  </Text>
+                  <Text fontSize={12} color={ui.textMuted}>
+                    {isFounderRow ? 'Founder' : member.role}
+                    {member.status === 'invited' ? ' · pending invite' : ' · active'}
+                    {member.invite_email ? ` · ${member.invite_email}` : ''}
+                  </Text>
+                </YStack>
+              </XStack>
+              {!isFounderRow && canInvite ? (
+                <XStack gap="$1" alignItems="center">
+                  {myRole === 'owner' && member.status === 'active' ? (
+                    <Select
+                      value={member.role === 'manager' ? 'manager' : 'staff'}
+                      onValueChange={(value) =>
+                        void changeRole(member.id, value as 'manager' | 'staff')
+                      }
+                    >
+                      <SelectTrigger width={110} disabled={saving}>
+                        <Select.Value />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectViewport>
+                          <SelectItem value="manager" index={0}>
+                            manager
+                          </SelectItem>
+                          <SelectItem value="staff" index={1}>
+                            staff
+                          </SelectItem>
+                        </SelectViewport>
+                      </SelectContent>
+                    </Select>
+                  ) : null}
+                  <Button
+                    size="$2"
+                    chromeless
+                    disabled={saving}
+                    onPress={() => void removeMember(member.id)}
+                  >
+                    <Text color={ui.danger}>Remove</Text>
+                  </Button>
+                </XStack>
+              ) : null}
+            </XStack>
+          )
+        })
+      )}
+    </YStack>
+  )
+}
+
+function MyShopInvitesPanel({ ui }: { ui: AppUiTokens }) {
+  const toast = useAppToast()
+  const dispatch = useAppDispatch()
+  const [invites, setInvites] = useState<import('~/lib/shop/shop-team').ShopTeamInvite[]>([])
+  const [loading, setLoading] = useState(true)
+  const [acceptingId, setAcceptingId] = useState<string | null>(null)
+
+  async function refresh() {
+    setLoading(true)
+    const { listMyShopInvites } = await import('~/lib/shop/shop-team')
+    const { data, error } = await listMyShopInvites()
+    if (error) {
+      setInvites([])
+    } else {
+      setInvites(data)
+    }
+    setLoading(false)
+  }
+
+  useEffect(() => {
+    void refresh()
+  }, [])
+
+  async function accept(inviteId: string) {
+    setAcceptingId(inviteId)
+    const { acceptShopInvite } = await import('~/lib/shop/shop-team')
+    const { error } = await acceptShopInvite({ memberId: inviteId })
+    setAcceptingId(null)
+    if (error) {
+      toast.show('Could not accept invite', { tone: 'danger', message: error })
+      return
+    }
+    toast.show('You joined the shop team', { tone: 'success' })
+    void dispatch(loadMyShops(undefined))
+    await refresh()
+  }
+
+  if (loading || invites.length === 0) return null
+
+  return (
+    <YStack
+      gap="$3"
+      maxWidth={640}
       padding="$4"
       borderRadius={radius.card}
       borderWidth={1}
@@ -606,75 +859,36 @@ function VendorTeamRolesPanel({ shop, ui }: { shop: Shop; ui: AppUiTokens }) {
       backgroundColor={ui.surface}
     >
       <Text fontSize={16} fontWeight="700" color={ui.text}>
-        Team roles
+        Pending shop invites
       </Text>
-      <Text fontSize={13} color={ui.textMuted}>
-        Invite collaborators by email. Roles are stored on the shop until full account linking
-        ships.
-      </Text>
-      <XStack gap="$2" flexWrap="wrap" alignItems="center">
-        <Input
-          flex={1}
-          minWidth={180}
-          value={email}
-          onChangeText={setEmail}
-          placeholder="teammate@email.com"
-          autoCapitalize="none"
-        />
-        <Select value={role} onValueChange={(value) => setRole(value as ShopTeamMember['role'])}>
-          <SelectTrigger width={130}>
-            <Select.Value placeholder="Role" />
-          </SelectTrigger>
-          <SelectContent>
-            <SelectViewport>
-              {(['manager', 'staff'] as const).map((value) => (
-                <SelectItem key={value} value={value} index={0}>
-                  {value}
-                </SelectItem>
-              ))}
-            </SelectViewport>
-          </SelectContent>
-        </Select>
-        <Button size="$3" disabled={saving} onPress={() => void invite()}>
-          {saving ? <Spinner size="small" /> : <Text>Invite</Text>}
-        </Button>
-      </XStack>
-      {members.length === 0 ? (
-        <Text fontSize={13} color={ui.textMuted}>
-          No teammates invited yet.
-        </Text>
-      ) : (
-        members.map((member) => (
-          <XStack
-            key={member.email}
-            alignItems="center"
-            justifyContent="space-between"
-            gap="$2"
-            paddingVertical="$2"
-            borderTopWidth={1}
-            borderColor={ui.borderSubtle}
+      {invites.map((invite) => (
+        <XStack
+          key={invite.id}
+          alignItems="center"
+          justifyContent="space-between"
+          gap="$2"
+          paddingVertical="$2"
+          borderTopWidth={1}
+          borderColor={ui.borderSubtle}
+        >
+          <YStack flex={1} minWidth={0}>
+            <Text fontSize={14} fontWeight="600" color={ui.text} numberOfLines={1}>
+              {invite.shop_name}
+            </Text>
+            <Text fontSize={12} color={ui.textMuted}>
+              Role: {invite.role} · invited{' '}
+              {new Date(invite.invited_at).toLocaleDateString()}
+            </Text>
+          </YStack>
+          <Button
+            size="$3"
+            disabled={acceptingId === invite.id}
+            onPress={() => void accept(invite.id)}
           >
-            <YStack flex={1} minWidth={0}>
-              <Text fontSize={14} fontWeight="600" color={ui.text} numberOfLines={1}>
-                {member.email}
-              </Text>
-              <Text fontSize={12} color={ui.textMuted}>
-                {member.role} · invited {new Date(member.invited_at).toLocaleDateString()}
-              </Text>
-            </YStack>
-            <Button
-              size="$2"
-              chromeless
-              disabled={saving}
-              onPress={() =>
-                void persist(members.filter((item) => item.email !== member.email))
-              }
-            >
-              <Text color={ui.danger}>Remove</Text>
-            </Button>
-          </XStack>
-        ))
-      )}
+            {acceptingId === invite.id ? <Spinner size="small" /> : <Text>Accept</Text>}
+          </Button>
+        </XStack>
+      ))}
     </YStack>
   )
 }

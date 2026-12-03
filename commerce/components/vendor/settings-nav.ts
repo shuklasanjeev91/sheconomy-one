@@ -102,8 +102,8 @@ export const SETTINGS_SECTIONS: readonly SettingsSection[] = [
   },
   {
     id: 'security',
-    label: 'Team & security',
-    description: 'Sign-in, teammates, and shop permissions.',
+    label: 'Team & access',
+    description: 'Founder profile, shop profile, and team permissions.',
     icon: Icons.ShieldCheck,
     ready: true,
   },

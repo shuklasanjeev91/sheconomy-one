@@ -60,7 +60,6 @@ export type ProfileSummary = Pick<
   | 'full_name'
   | 'avatar_url'
   | 'occupation'
-  | 'business_name'
   | 'location'
   | 'bio'
   | 'is_verified'

@@ -1850,7 +1850,7 @@ function formatDate(value: string | null) {
 }
 
 function displayOwner(owner: ProfileRow) {
-  return owner.full_name || owner.business_name || owner.username || owner.id
+  return owner.full_name || owner.username || owner.id
 }
 
 function yesNo(value: boolean | null | undefined) {

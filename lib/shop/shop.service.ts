@@ -82,7 +82,7 @@ export type PaginatedShops<T> = {
 
 const MY_SHOPS_TIMEOUT_MS = 10_000
 
-/** All shops owned by a user (newest first). */
+/** All shops the user owns or actively manages as team (newest first). */
 export async function getMyShops(userId?: string | null): Promise<ShopServiceResponse<Shop[]>> {
   // Wrap the full path (auth resolve + query). A hang in `getUser()` used to
   // leave Redux `isLoadingMyShops` stuck forever because the query race never started.
@@ -92,11 +92,18 @@ export async function getMyShops(userId?: string | null): Promise<ShopServiceRes
         const id = await resolveUserId(userId)
         if (!id) return fail<Shop[]>('User not authenticated')
 
-        const { data, error } = await supabase
-          .from('shops')
-          .select('*')
-          .eq('user_id', id)
-          .order('created_at', { ascending: false })
+        const { fetchManagedShopIds } = await import('~/lib/shop/shop-team')
+        const teamShopIds = await fetchManagedShopIds(id)
+
+        let query = supabase.from('shops').select('*')
+        if (teamShopIds.length) {
+          const idList = teamShopIds.join(',')
+          query = query.or(`user_id.eq.${id},id.in.(${idList})`)
+        } else {
+          query = query.eq('user_id', id)
+        }
+
+        const { data, error } = await query.order('created_at', { ascending: false })
 
         if (error) return fail<Shop[]>(error)
         return ok(data ?? [])
@@ -437,6 +444,8 @@ function invalidateShopCaches() {
 /** Pick the columns beyond name/description/currency that create can also set. */
 function buildExtraUpdate(formData: Partial<ShopFormData>): ShopUpdate {
   const update: ShopUpdate = {}
+  const legalName = formData.legal_business_name?.trim()
+  if (legalName) update.legal_business_name = legalName
   if (formData.logo_url) update.logo_url = formData.logo_url
   if (formData.website_url) update.website_url = formData.website_url
   if (formData.shop_phone_number) update.shop_phone_number = formData.shop_phone_number

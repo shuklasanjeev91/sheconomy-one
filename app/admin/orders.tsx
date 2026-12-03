@@ -1572,7 +1572,7 @@ function formatLabel(value: string) {
 }
 
 function displayPerson(profile: ProfileRow) {
-  return profile.full_name || profile.business_name || profile.username || profile.id
+  return profile.full_name || profile.username || profile.id
 }
 
 function formatAddress(address: AddressRow | null) {

@@ -58,7 +58,6 @@ type UserFormState = {
   occupation: string
   industry: string
   location: string
-  business_name: string
   website_url: string
   preferred_currency: string
   preferred_language: string
@@ -88,7 +87,6 @@ const EMPTY_FORM: UserFormState = {
   occupation: '',
   industry: '',
   location: '',
-  business_name: '',
   website_url: '',
   preferred_currency: 'INR',
   preferred_language: 'en',
@@ -163,7 +161,7 @@ function AdminUsersManager() {
     if (filters.search) {
       const value = escapeSearch(filters.search)
       query = query.or(
-        `full_name.ilike.%${value}%,username.ilike.%${value}%,email.ilike.%${value}%,phone.ilike.%${value}%,business_name.ilike.%${value}%`,
+        `full_name.ilike.%${value}%,username.ilike.%${value}%,email.ilike.%${value}%,phone.ilike.%${value}%`,
       )
     }
 
@@ -810,7 +808,6 @@ function UserDetailsPanel({
         <DetailRow label="Bio" value={user.bio ?? 'No bio'} />
         <DetailRow label="Occupation" value={user.occupation ?? 'Not set'} />
         <DetailRow label="Industry" value={user.industry ?? 'Not set'} />
-        <DetailRow label="Business name" value={user.business_name ?? 'Not set'} />
         <DetailRow label="Location" value={user.location ?? 'Not set'} />
         <DetailRow label="Interests" value={(user.interests ?? []).join(', ') || 'No interests'} />
       </DetailSection>
@@ -1031,18 +1028,9 @@ function UserEditorDialog({
                 </YStack>
               </XStack>
 
-              <XStack gap="$3" flexWrap="wrap">
-                <YStack flex={1} minWidth={220}>
-                  <Field label="Headline">
-                    <Input value={form.headline} onChangeText={(headline) => patchField({ headline })} placeholder="Founder, designer..." />
-                  </Field>
-                </YStack>
-                <YStack flex={1} minWidth={220}>
-                  <Field label="Business name">
-                    <Input value={form.business_name} onChangeText={(business_name) => patchField({ business_name })} placeholder="Business" />
-                  </Field>
-                </YStack>
-              </XStack>
+              <Field label="Headline">
+                <Input value={form.headline} onChangeText={(headline) => patchField({ headline })} placeholder="Founder, designer..." />
+              </Field>
 
               <Field label="Bio">
                 <TextArea value={form.bio} onChangeText={(bio) => patchField({ bio })} placeholder="Short profile bio" />
@@ -1329,7 +1317,6 @@ function profileToForm(user: ProfileRow): UserFormState {
     occupation: user.occupation ?? '',
     industry: user.industry ?? '',
     location: user.location ?? '',
-    business_name: user.business_name ?? '',
     website_url: user.website_url ?? '',
     preferred_currency: user.preferred_currency,
     preferred_language: user.preferred_language,
@@ -1358,7 +1345,6 @@ function formToProfilePayload(form: UserFormState): ProfileUpdate {
     occupation: nullableText(form.occupation),
     industry: nullableText(form.industry),
     location: nullableText(form.location),
-    business_name: nullableText(form.business_name),
     website_url: nullableText(form.website_url),
     preferred_currency: form.preferred_currency.trim().toUpperCase() || 'INR',
     preferred_language: form.preferred_language.trim() || 'en',
@@ -1385,7 +1371,7 @@ function validateForm(form: UserFormState, mode: UserFormMode) {
 }
 
 function displayName(user: ProfileRow) {
-  return user.full_name || user.business_name || user.username || 'Unnamed user'
+  return user.full_name || user.username || 'Unnamed user'
 }
 
 function formatRole(role: string) {

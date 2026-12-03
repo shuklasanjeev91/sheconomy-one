@@ -113,6 +113,7 @@ export function VendorEditShopScreen() {
 
     const updates: ShopUpdate = {
       shop_name: form.shop_name.trim(),
+      legal_business_name: form.legal_business_name.trim() || form.shop_name.trim(),
       shop_description: form.shop_description.trim() || null,
       shop_email: form.shop_email.trim() || null,
       shop_phone_number: form.shop_phone_number.trim() || null,
@@ -191,8 +192,21 @@ export function VendorEditShopScreen() {
           <Input
             value={form.shop_name}
             onChangeText={(value) => setField('shop_name', value)}
-            placeholder="Your shop name"
+            placeholder="Public storefront name"
           />
+          <Text fontSize={12} color={ui.textMuted} marginTop="$1">
+            Customer-facing name on your storefront (like Etsy shop name).
+          </Text>
+        </Field>
+        <Field label="Legal business name" error={errors.legal_business_name}>
+          <Input
+            value={form.legal_business_name}
+            onChangeText={(value) => setField('legal_business_name', value)}
+            placeholder="Registered / legal business name"
+          />
+          <Text fontSize={12} color={ui.textMuted} marginTop="$1">
+            Used for tax, KYC, and invoices. Can differ from your shop name.
+          </Text>
         </Field>
         <Field label="Description" error={errors.shop_description}>
           <TextArea

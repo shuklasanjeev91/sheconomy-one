@@ -13296,6 +13296,56 @@ export type Database = {
           },
         ]
       }
+      shop_members: {
+        Row: {
+          accepted_at: string | null
+          created_at: string
+          id: string
+          invite_email: string | null
+          invited_at: string
+          invited_by: string | null
+          role: string
+          shop_id: string
+          status: string
+          updated_at: string
+          user_id: string | null
+        }
+        Insert: {
+          accepted_at?: string | null
+          created_at?: string
+          id?: string
+          invite_email?: string | null
+          invited_at?: string
+          invited_by?: string | null
+          role: string
+          shop_id: string
+          status?: string
+          updated_at?: string
+          user_id?: string | null
+        }
+        Update: {
+          accepted_at?: string | null
+          created_at?: string
+          id?: string
+          invite_email?: string | null
+          invited_at?: string
+          invited_by?: string | null
+          role?: string
+          shop_id?: string
+          status?: string
+          updated_at?: string
+          user_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "shop_members_shop_id_fkey"
+            columns: ["shop_id"]
+            isOneToOne: false
+            referencedRelation: "shops"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       shop_follows: {
         Row: {
           created_at: string
@@ -14066,6 +14116,7 @@ export type Database = {
           shop_hours: Json
           shop_metadata: Json
           shop_name: string
+          legal_business_name: string | null
           shop_phone_number: string | null
           slug: string | null
           social_links: Json
@@ -14111,6 +14162,7 @@ export type Database = {
           shop_hours?: Json
           shop_metadata?: Json
           shop_name: string
+          legal_business_name?: string | null
           shop_phone_number?: string | null
           slug?: string | null
           social_links?: Json
@@ -14156,6 +14208,7 @@ export type Database = {
           shop_hours?: Json
           shop_metadata?: Json
           shop_name?: string
+          legal_business_name?: string | null
           shop_phone_number?: string | null
           slug?: string | null
           social_links?: Json
@@ -19988,6 +20041,58 @@ export type Database = {
           slug: string
           title: string
         }[]
+      }
+      shop_accept_invite: {
+        Args: { p_member_id?: string | null; p_shop_id?: string | null }
+        Returns: string
+      }
+      shop_invite_member: {
+        Args: { p_email: string; p_role?: string; p_shop_id: string }
+        Returns: string
+      }
+      shop_list_members: {
+        Args: { p_shop_id: string }
+        Returns: {
+          accepted_at: string | null
+          avatar_url: string | null
+          full_name: string | null
+          id: string
+          invite_email: string | null
+          invited_at: string
+          role: string
+          shop_id: string
+          status: string
+          user_id: string | null
+          username: string | null
+        }[]
+      }
+      shop_remove_member: {
+        Args: { p_member_id: string }
+        Returns: undefined
+      }
+      shop_update_member_role: {
+        Args: { p_member_id: string; p_role: string }
+        Returns: undefined
+      }
+      list_my_shop_invites: {
+        Args: Record<string, never>
+        Returns: {
+          id: string
+          invite_email: string | null
+          invited_at: string
+          role: string
+          shop_id: string
+          shop_name: string
+          status: string
+        }[]
+      }
+      user_shop_role: {
+        Args: { p_shop_id: string; p_user_id?: string }
+        Returns: string
+      }
+      user_can_manage_shop: {
+        Args: { p_shop_id: string; p_user_id?: string }
+        Returns: boolean
       }
       seller_create_shop_with_points: {
         Args: {

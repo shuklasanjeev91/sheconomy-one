@@ -116,7 +116,6 @@ export function ProfileBackgroundSections({
       bio: profile.bio ?? '',
       occupation: profile.occupation ?? '',
       industry: profile.industry ?? '',
-      business_name: profile.business_name ?? '',
       location: profile.location ?? '',
       date_of_birth: profile.date_of_birth ?? null,
       marriage_anniversary: profile.marriage_anniversary ?? null,
@@ -412,7 +411,7 @@ function AboutSection({
 }) {
   const ui = useAppUi()
   const hasContent =
-    profile.bio || profile.occupation || profile.business_name || profile.industry || profile.headline
+    profile.bio || profile.occupation || profile.industry || profile.headline
 
   if (!hasContent && !isOwnProfile) return null
 
@@ -438,11 +437,6 @@ function AboutSection({
           {profile.headline ? (
             <Text fontSize={15} fontWeight="600" color={ui.text}>
               {profile.headline}
-            </Text>
-          ) : null}
-          {profile.business_name ? (
-            <Text fontSize={16} fontWeight="700" color={ui.text}>
-              {profile.business_name}
             </Text>
           ) : null}
           {profile.occupation ? (
@@ -1088,16 +1082,6 @@ function AboutForm({ value, onChange }: { value: AboutInput; onChange: (value: A
         placeholder="Your role or title"
         searchPlaceholder="Search or type a title"
         sheetTitle="Occupation"
-      />
-      <SearchSelectField
-        label="Business name"
-        value={value.business_name ?? ''}
-        onChange={(business_name) => patch({ business_name })}
-        loadOptions={suggestCompanyNames}
-        allowCustom
-        placeholder="Shop or company name"
-        searchPlaceholder="Search or type a name"
-        sheetTitle="Business name"
       />
       <SearchSelectField
         label="Industry"

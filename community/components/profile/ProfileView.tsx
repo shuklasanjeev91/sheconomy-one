@@ -12,6 +12,7 @@ import { RecommendationsSection } from '~/community/components/profile/Recommend
 import { WhoViewedYourProfileCard } from '~/community/components/profile/WhoViewedYourProfileCard'
 import type { ProfileDisplay } from '~/community/components/profile/types'
 import { AppLink } from '~/components/navigation/AppLink'
+import { isFounderProfileRole } from '~/lib/identity/founder-profile'
 import { useProfileDetails } from '~/community/hooks/useProfileDetails'
 import { useUserActivity } from '~/community/hooks/useUserActivity'
 import { BRAND_BLUE } from '~/community/lib/constants'
@@ -730,6 +731,11 @@ function ProfileHero({
                 Verified
               </Badge>
             ) : null}
+            {isFounderProfileRole(profile.role) ? (
+              <Badge tone="brand" size="sm">
+                Founder
+              </Badge>
+            ) : null}
             {openToWork ? (
               <Badge tone="success" size="sm">
                 Open to work
@@ -840,7 +846,6 @@ function EditIntroSheet({ profile, open, onOpenChange, onSaved }: EditIntroSheet
       headline: profile.headline ?? '',
       occupation: profile.occupation ?? '',
       industry: profile.industry ?? '',
-      business_name: profile.business_name ?? '',
       location: profile.location ?? '',
       bio: profile.bio ?? '',
     })
@@ -896,14 +901,17 @@ function EditIntroSheet({ profile, open, onOpenChange, onSaved }: EditIntroSheet
           Basic info
         </Text>
 
-        <Field label="Full name" required>
+        <Field label="Full name (person / founder)" required>
           <Input
             value={form.full_name ?? ''}
             onChangeText={(text) => patch({ full_name: text })}
-            placeholder="Your full name"
+            placeholder="Your personal name — not your shop name"
             backgroundColor={ui.surface}
             maxLength={80}
           />
+          <Text fontSize={12} color={ui.textMuted} marginTop="$1">
+            Shop storefront names live on your shop, not this profile.
+          </Text>
         </Field>
 
         <Field label="Headline">
@@ -941,16 +949,6 @@ function EditIntroSheet({ profile, open, onOpenChange, onSaved }: EditIntroSheet
           searchPlaceholder="Search or type a title"
           sheetTitle="Occupation"
         />
-
-        <Field label="Company / Business name">
-          <Input
-            value={form.business_name ?? ''}
-            onChangeText={(text) => patch({ business_name: text })}
-            placeholder="e.g. Acme Inc."
-            backgroundColor={ui.surface}
-            maxLength={100}
-          />
-        </Field>
 
         {/* ── Industry ── */}
         <SearchSelectField

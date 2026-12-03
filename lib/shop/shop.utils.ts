@@ -1,5 +1,6 @@
 import { USER_ROLES, type UserRole } from '~/lib/profile/profile.type'
 
+import type { ShopTeamRole } from '~/lib/shop/shop-team'
 import {
   COMMON_SHOP_CATEGORIES,
   DEFAULT_SHOP_CURRENCY,
@@ -59,16 +60,42 @@ export function isVendorRole(role: string | null | undefined): boolean {
 }
 
 /**
- * Whether a user may edit / manage a shop: the owner, or an admin.
- * `role` is the viewer's `profiles.role` (A / V / U).
+ * Whether a user may operate a shop: founder (owner), active team member,
+ * or platform admin. Pass `teamRole` from `user_shop_role` when known.
  */
 export function canManageShop(
   shop: Pick<Shop, 'user_id'> | null | undefined,
   userId: string | null | undefined,
   role?: UserRole | string | null,
+  teamRole?: ShopTeamRole | null,
 ): boolean {
   if (isAdminRole(role)) return true
-  return isShopOwner(shop, userId)
+  if (isShopOwner(shop, userId)) return true
+  return teamRole === 'owner' || teamRole === 'manager' || teamRole === 'staff'
+}
+
+/** Founder or manager may edit storefront / legal shop profile fields. */
+export function canEditShopProfile(
+  shop: Pick<Shop, 'user_id'> | null | undefined,
+  userId: string | null | undefined,
+  role?: UserRole | string | null,
+  teamRole?: ShopTeamRole | null,
+): boolean {
+  if (isAdminRole(role)) return true
+  if (isShopOwner(shop, userId)) return true
+  return teamRole === 'owner' || teamRole === 'manager'
+}
+
+/** Founder or manager may invite / remove shop teammates. */
+export function canManageShopTeam(
+  shop: Pick<Shop, 'user_id'> | null | undefined,
+  userId: string | null | undefined,
+  role?: UserRole | string | null,
+  teamRole?: ShopTeamRole | null,
+): boolean {
+  if (isAdminRole(role)) return true
+  if (isShopOwner(shop, userId)) return true
+  return teamRole === 'owner' || teamRole === 'manager'
 }
 
 // ============= HOURS =============
@@ -336,8 +363,11 @@ export { COMMON_SHOP_CATEGORIES, SUPPORTED_CURRENCIES }
 
 /** Convert a full shop row into the editable form-data shape. */
 export function shopToFormData(shop: Shop): ShopFormData {
+  const metadata = (shop.shop_metadata as Record<string, unknown>) ?? {}
+  const gst = (metadata.gst_compliance as Record<string, unknown> | undefined) ?? {}
   return {
     shop_name: shop.shop_name ?? '',
+    legal_business_name: shop.legal_business_name ?? '',
     shop_description: shop.shop_description ?? '',
     logo_url: shop.logo_url ?? '',
     website_url: shop.website_url ?? '',
@@ -348,6 +378,10 @@ export function shopToFormData(shop: Shop): ShopFormData {
     shop_hours: (shop.shop_hours as Record<string, string>) ?? {},
     social_links: (shop.social_links as Record<string, string>) ?? {},
     shop_currency: shop.shop_currency || DEFAULT_SHOP_CURRENCY,
-    shop_metadata: (shop.shop_metadata as Record<string, unknown>) ?? {},
+    shop_metadata: metadata,
+    gst_revenue_above_20l: Boolean(gst.revenue_above_20l),
+    gst_number: typeof gst.gst_number === 'string' ? gst.gst_number : '',
+    gst_document_path: typeof gst.gst_document_path === 'string' ? gst.gst_document_path : '',
+    gst_document_uri: '',
   }
 }

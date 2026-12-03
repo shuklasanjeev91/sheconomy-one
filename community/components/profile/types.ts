@@ -9,7 +9,8 @@ export type ProfileDisplay = {
   location: string | null
   industry: string | null
   occupation: string | null
-  business_name: string | null
+  /** Vendor/admin shop owners — profile is the founder, not the shop. */
+  role?: string | null
   is_verified: boolean
   follower_count: number | null
   following_count: number | null

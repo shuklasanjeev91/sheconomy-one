@@ -73,7 +73,7 @@ function toMessage(error: unknown): string {
 }
 
 const PROFILE_SUMMARY_SELECT =
-  'id, username, full_name, avatar_url, occupation, business_name, location, bio, is_verified, follower_count'
+  'id, username, full_name, avatar_url, occupation, location, bio, is_verified, follower_count'
 
 // ============= CACHING & DEDUPLICATION =============
 
@@ -466,7 +466,7 @@ export async function searchUsers(
     if (term?.trim()) {
       const escaped = `%${term.trim()}%`
       query = query.or(
-        `username.ilike.${escaped},full_name.ilike.${escaped},business_name.ilike.${escaped}`,
+        `username.ilike.${escaped},full_name.ilike.${escaped}`,
       )
     }
 
