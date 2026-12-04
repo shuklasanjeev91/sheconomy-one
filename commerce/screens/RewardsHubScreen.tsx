@@ -82,7 +82,7 @@ export function RewardsHubScreen() {
     } finally {
       setLoading(false)
     }
-  }, [user?.id])
+  }, [toast, user?.id])
 
   useEffect(() => {
     void load()
