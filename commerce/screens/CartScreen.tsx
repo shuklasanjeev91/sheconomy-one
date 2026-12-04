@@ -1,6 +1,6 @@
 import { AppLink } from '~/components/navigation/AppLink'
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import { Share } from 'react-native'
+import { Platform, Share } from 'react-native'
 
 import { Icons, Image, Spinner, Text, XStack, YStack, useAppToast } from '~/components/ui'
 import { BRAND_NAME } from '~/config/brand'
@@ -641,38 +641,61 @@ export function CartScreen() {
             </YStack>
           ) : hasSideRails ? (
             <YStack gap="$8" width="100%">
-              <div
-                data-cart-layout="desktop"
-                style={{
-                  display: 'grid',
-                  gridTemplateColumns: `minmax(0, 1fr) ${SUMMARY_WIDTH}px`,
-                  gap: 20,
-                  alignItems: 'start',
-                  width: '100%',
-                  overflow: 'visible',
-                }}
-              >
-                <YStack minWidth={0} width="100%" gap="$4">
-                  {cartItemsPanel}
-                  {hasInactiveItems ? (
-                    <Text color={c.secondary} fontSize={13}>
-                      Some items became unavailable and were removed from your cart.
-                    </Text>
-                  ) : null}
-                  {error ? (
-                    <Text color={c.brand} fontSize={14}>
-                      {error}
-                    </Text>
-                  ) : null}
-                  {savedForLaterShelf}
-                  {/* Keep discovery inside the grid column so StickyRail's
-                      containing block stays tall while browsing recommendations. */}
-                  {discoveryRails}
-                </YStack>
-                <StickyRail width={SUMMARY_WIDTH} maxWidth="100%" scrollable>
-                  {desktopBuyBox}
-                </StickyRail>
-              </div>
+              {Platform.OS === 'web' ? (
+                <div
+                  data-cart-layout="desktop"
+                  style={{
+                    display: 'grid',
+                    gridTemplateColumns: `minmax(0, 1fr) ${SUMMARY_WIDTH}px`,
+                    gap: 20,
+                    alignItems: 'start',
+                    width: '100%',
+                    overflow: 'visible',
+                  }}
+                >
+                  <YStack minWidth={0} width="100%" gap="$4">
+                    {cartItemsPanel}
+                    {hasInactiveItems ? (
+                      <Text color={c.secondary} fontSize={13}>
+                        Some items became unavailable and were removed from your cart.
+                      </Text>
+                    ) : null}
+                    {error ? (
+                      <Text color={c.brand} fontSize={14}>
+                        {error}
+                      </Text>
+                    ) : null}
+                    {savedForLaterShelf}
+                    {/* Keep discovery inside the grid column so StickyRail's
+                        containing block stays tall while browsing recommendations. */}
+                    {discoveryRails}
+                  </YStack>
+                  <StickyRail width={SUMMARY_WIDTH} maxWidth="100%" scrollable>
+                    {desktopBuyBox}
+                  </StickyRail>
+                </div>
+              ) : (
+                <XStack gap={20} width="100%" alignItems="flex-start">
+                  <YStack flex={1} minWidth={0} gap="$4">
+                    {cartItemsPanel}
+                    {hasInactiveItems ? (
+                      <Text color={c.secondary} fontSize={13}>
+                        Some items became unavailable and were removed from your cart.
+                      </Text>
+                    ) : null}
+                    {error ? (
+                      <Text color={c.brand} fontSize={14}>
+                        {error}
+                      </Text>
+                    ) : null}
+                    {savedForLaterShelf}
+                    {discoveryRails}
+                  </YStack>
+                  <StickyRail width={SUMMARY_WIDTH} maxWidth="100%" scrollable>
+                    {desktopBuyBox}
+                  </StickyRail>
+                </XStack>
+              )}
             </YStack>
           ) : (
             <YStack gap="$4" width="100%" flexShrink={0}>
