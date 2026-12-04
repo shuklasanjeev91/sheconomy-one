@@ -44,7 +44,7 @@ export function AppUsageTracker() {
     let active = true
     let timer: ReturnType<typeof setInterval> | null = null
 
-    async function writePresence(createNewRow: boolean) {
+    async function writePresence() {
       const [sessionId, deviceId] = await Promise.all([
         getStableId(SESSION_KEY, 'session'),
         getStableId(DEVICE_KEY, 'device'),
@@ -53,10 +53,10 @@ export function AppUsageTracker() {
       if (!active) return
 
       const now = new Date().toISOString()
-      // actor_id and is_guest are GENERATED ALWAYS — do not send them.
+      // actor_id (= coalesce(user_id::text, device_id)) and is_guest are GENERATED ALWAYS.
+      // Unique on (actor_id, page) — upsert so path changes / remounts never 409.
       const payload = {
         device_id: deviceId,
-        joined_at: createNewRow ? now : undefined,
         last_seen: now,
         page,
         path: pathname,
@@ -68,34 +68,36 @@ export function AppUsageTracker() {
         user_id: user?.id ?? null,
       }
 
-      if (createNewRow || !presenceIdRef.current) {
-        const { data } = await supabase.from('page_presence').insert(payload).select('id').maybeSingle()
-        presenceIdRef.current = data?.id ?? null
-        return
-      }
-
-      await supabase
+      const { data, error } = await supabase
         .from('page_presence')
-        .update({
-          device_id: payload.device_id,
-          last_seen: payload.last_seen,
-          page: payload.page,
-          path: payload.path,
-          query: payload.query,
-          session_id: payload.session_id,
-          user_id: payload.user_id,
-        })
-        .eq('id', presenceIdRef.current)
+        .upsert(payload, { onConflict: 'actor_id,page' })
+        .select('id')
+        .maybeSingle()
+
+      if (!error && data?.id) {
+        presenceIdRef.current = data.id
+      } else if (error && presenceIdRef.current) {
+        await supabase
+          .from('page_presence')
+          .update({
+            device_id: payload.device_id,
+            last_seen: payload.last_seen,
+            path: payload.path,
+            query: payload.query,
+            session_id: payload.session_id,
+            user_id: payload.user_id,
+          })
+          .eq('id', presenceIdRef.current)
+      }
 
       if (user?.id) {
         await supabase.from('profiles').update({ is_online: true, last_seen: now }).eq('id', user.id)
       }
     }
 
-    presenceIdRef.current = null
-    void writePresence(true)
+    void writePresence()
     timer = setInterval(() => {
-      void writePresence(false)
+      void writePresence()
     }, HEARTBEAT_MS)
 
     return () => {

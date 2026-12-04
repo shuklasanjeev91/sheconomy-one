@@ -344,7 +344,14 @@ export async function repostPost(
     .select('id')
     .maybeSingle()
 
-  if (error) return { id: null, error: error.message }
+  if (error) {
+    const msg = error.message || 'Could not create repost'
+    // Rewards ledger races should never surface as Postgres constraint noise.
+    if (/reward_point_ledger_idempotency|duplicate key value/i.test(msg)) {
+      return { id: null, error: 'Something went wrong — please try again' }
+    }
+    return { id: null, error: msg }
+  }
 
   void recordRepostTracking(userId, originalPostId, trimmedComment)
 
