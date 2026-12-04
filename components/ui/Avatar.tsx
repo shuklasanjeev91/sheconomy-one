@@ -79,13 +79,15 @@ export const Avatar = forwardRef<any, AvatarProps>(function Avatar(
     setLoaded(false)
   }, [normalized])
 
-  const initials = name
-    ?.trim()
-    .split(/\s+/)
-    .filter(Boolean)
-    .slice(0, 2)
-    .map((part) => part[0]?.toUpperCase())
-    .join('')
+  const trimmedName = name?.trim() || ''
+  const initials = trimmedName
+    ? trimmedName
+        .split(/\s+/)
+        .filter(Boolean)
+        .slice(0, 2)
+        .map((part) => part[0]?.toUpperCase())
+        .join('') || trimmedName[0]?.toUpperCase() || ''
+    : ''
 
   const ringWidth = ring ? 2 : 0
   const outerBorderWidth =

@@ -76,10 +76,10 @@ function mapFeatured(row: {
     reaction_counts: mapFeaturedReactionCounts(row),
     author_verified: null,
     author: {
-      full_name: row.author_name,
+      full_name: row.author_name?.trim() || null,
       username: null,
-      avatar_url: row.author_avatar,
-      headline: row.author_headline,
+      avatar_url: row.author_avatar?.trim() || null,
+      headline: row.author_headline?.trim() || null,
     },
     company: null,
     group: null,

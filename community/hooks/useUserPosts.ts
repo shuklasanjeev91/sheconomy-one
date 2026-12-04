@@ -47,10 +47,10 @@ function mapPost(row: PostRow): CommunityPost {
     reaction_counts: null,
     author_verified: null,
     author: {
-      full_name: row.author_name,
+      full_name: row.author_name?.trim() || null,
       username: null,
-      avatar_url: row.author_avatar,
-      headline: row.author_headline,
+      avatar_url: row.author_avatar?.trim() || null,
+      headline: row.author_headline?.trim() || null,
     },
     company: null,
     group: null,
@@ -113,7 +113,27 @@ export function useUserPosts(userId?: string, limit = 5) {
         return
       }
 
-      const mapped = (data ?? []).map(mapPost)
+      const { data: profile } = await supabase
+        .from('profiles')
+        .select('username, full_name, avatar_url')
+        .eq('id', userId)
+        .maybeSingle()
+
+      if (cancelled) return
+
+      const mapped = (data ?? []).map((row) => {
+        const post = mapPost(row)
+        if (!post.author) return post
+        return {
+          ...post,
+          author: {
+            ...post.author,
+            username: profile?.username?.trim() || null,
+            full_name: post.author.full_name || profile?.full_name?.trim() || null,
+            avatar_url: post.author.avatar_url || profile?.avatar_url?.trim() || null,
+          },
+        }
+      })
       const hydrated = await restrictPostsByAudience(await hydrateCommunityPostMedia(mapped))
       if (cancelled) return
       setPosts(hydrated)

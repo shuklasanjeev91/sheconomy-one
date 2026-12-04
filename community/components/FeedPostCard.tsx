@@ -132,15 +132,23 @@ export const FeedPostCard = memo(function FeedPostCard({
   )
   const isSponsored = sponsoredPreview || !!sponsoredCampaignId
 
+  // Use || (not ??) so empty-string profile fields fall through to username / brand label.
+  // Empty full_name + empty avatar_url otherwise blank the name line and show Avatar "?".
   const authorName =
-    post.company?.name ??
-    post.group?.title ??
-    post.author?.full_name ??
-    post.author?.username ??
+    post.company?.name?.trim() ||
+    post.group?.title?.trim() ||
+    post.author?.full_name?.trim() ||
+    post.author?.username?.trim() ||
     BRAND_MEMBER_LABEL
-  const avatarSrc = post.company?.logo_url ?? post.group?.avatar_url ?? post.author?.avatar_url ?? undefined
-  const avatarName = post.company?.name ?? post.group?.name ?? authorName
-  const posterName = post.author?.full_name || post.author?.username || 'member'
+  const avatarSrc =
+    post.company?.logo_url?.trim() ||
+    post.group?.avatar_url?.trim() ||
+    post.author?.avatar_url?.trim() ||
+    undefined
+  const avatarName =
+    post.company?.name?.trim() || post.group?.name?.trim() || authorName
+  const posterName =
+    post.author?.full_name?.trim() || post.author?.username?.trim() || 'member'
   // Event posts show their cover image inside the event card, so keep it out of
   // the general media grid to avoid rendering the same image twice.
   const isEventPost = !!(post.event_title && (post.event_rsvp_enabled || post.post_type === 'event'))

@@ -321,10 +321,10 @@ function mapPost(row: PostRow, username?: string | null): CommunityPost {
     reaction_counts: Object.keys(reactionCounts).length ? reactionCounts : null,
     author_verified: row.author_verified,
     author: {
-      full_name: row.author_name,
-      username: username ?? null,
-      avatar_url: row.author_avatar,
-      headline: row.author_headline,
+      full_name: row.author_name?.trim() || null,
+      username: username?.trim() || null,
+      avatar_url: row.author_avatar?.trim() || null,
+      headline: row.author_headline?.trim() || null,
     },
     company: null,
     group: null,
@@ -356,15 +356,36 @@ async function enrichPostsWithUsernames(posts: CommunityPost[]): Promise<Communi
   const userIds = [...new Set(posts.map((post) => post.user_id).filter(Boolean))] as string[]
   if (!userIds.length) return posts
 
-  const { data } = await supabase.from('profiles').select('id, username').in('id', userIds)
-  const usernameById = new Map((data ?? []).map((profile) => [profile.id, profile.username]))
+  const { data } = await supabase
+    .from('profiles')
+    .select('id, username, full_name, avatar_url')
+    .in('id', userIds)
+  const profileById = new Map(
+    (data ?? []).map((profile) => [
+      profile.id,
+      {
+        username: profile.username?.trim() || null,
+        full_name: profile.full_name?.trim() || null,
+        avatar_url: profile.avatar_url?.trim() || null,
+      },
+    ]),
+  )
 
-  return posts.map((post) => ({
-    ...post,
-    author: post.author
-      ? { ...post.author, username: post.user_id ? usernameById.get(post.user_id) ?? null : null }
-      : null,
-  }))
+  return posts.map((post) => {
+    if (!post.author || !post.user_id) return post
+    const profile = profileById.get(post.user_id)
+    if (!profile) return post
+    return {
+      ...post,
+      author: {
+        ...post.author,
+        username: profile.username,
+        // Prefer non-empty live profile fields when the denormalized post row is blank.
+        full_name: post.author.full_name?.trim() || profile.full_name,
+        avatar_url: post.author.avatar_url?.trim() || profile.avatar_url,
+      },
+    }
+  })
 }
 
 function toRecord(value: unknown): Record<string, unknown> | null {
