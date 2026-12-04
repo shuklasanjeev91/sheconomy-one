@@ -1,56 +1,91 @@
 import { useCallback, useEffect, useState } from 'react'
 
 import {
-  fetchCompanyFollowState,
-  fetchManagedCompanyIds,
+  ensureCompanyFollowState,
+  getCompanyFollowSnapshot,
+  hasCompanyFollowState,
+  resetCompanyFollowStatusStore,
+  setCompanyFollowState,
+  subscribeCompanyFollowState,
+  type CompanyFollowStatus,
+} from '~/community/lib/company-follow-status-store'
+import {
   followCompany,
   unfollowCompany,
   type CompanyPage,
 } from '~/community/lib/companies'
 import { useSupabase } from '~/providers/SupabaseProvider'
 
+const EMPTY: CompanyFollowStatus = { isFollowing: false, isManager: false }
+
 /** Accepts a loaded page or a bare id so suggestion rows can follow without fetching the page. */
 export function useCompanyFollow(company?: CompanyPage | string | null) {
-  const { user } = useSupabase()
+  const { user, isLoading: authLoading } = useSupabase()
   const companyId = typeof company === 'string' ? company : company?.id ?? null
-  const [isFollowing, setIsFollowing] = useState(false)
-  const [isManager, setIsManager] = useState(false)
-  const [isLoading, setIsLoading] = useState(true)
+  const [state, setState] = useState<CompanyFollowStatus>(() =>
+    getCompanyFollowSnapshot(companyId),
+  )
+  const [isLoading, setIsLoading] = useState(() => !hasCompanyFollowState(companyId))
   const [isToggling, setIsToggling] = useState(false)
 
-  const load = useCallback(async () => {
-    if (!user || !companyId) {
-      setIsFollowing(false)
-      setIsManager(false)
+  useEffect(() => {
+    return subscribeCompanyFollowState(companyId, () => {
+      setState(getCompanyFollowSnapshot(companyId))
+    })
+  }, [companyId])
+
+  const load = useCallback(
+    async (options?: { force?: boolean }) => {
+      if (!user || !companyId) {
+        if (!user) resetCompanyFollowStatusStore()
+        setState(EMPTY)
+        setIsLoading(false)
+        return
+      }
+
+      const soft = hasCompanyFollowState(companyId) && !options?.force
+      if (!soft) setIsLoading(true)
+      const next = await ensureCompanyFollowState(user.id, companyId, {
+        force: options?.force,
+      })
+      setState(next)
       setIsLoading(false)
-      return
-    }
-    const [state, managedIds] = await Promise.all([
-      fetchCompanyFollowState(companyId, user.id),
-      fetchManagedCompanyIds(user.id),
-    ])
-    setIsFollowing(state.isFollowing)
-    setIsManager(managedIds.has(companyId))
-    setIsLoading(false)
-  }, [companyId, user])
+    },
+    [companyId, user],
+  )
 
   useEffect(() => {
-    load()
-  }, [load])
+    if (authLoading) return
+    void load()
+  }, [authLoading, load])
 
   const toggle = useCallback(async () => {
     if (!user || !companyId) return { error: 'Sign in to follow' }
     setIsToggling(true)
-    const wasFollowing = isFollowing
-    // Flip first so compact rows do not swap the button for a spinner mid-press.
-    setIsFollowing(!wasFollowing)
+    const wasFollowing = state.isFollowing
+    setCompanyFollowState(companyId, {
+      isFollowing: !wasFollowing,
+      isManager: state.isManager,
+    })
     const result = wasFollowing
       ? await unfollowCompany(companyId, user.id)
       : await followCompany(companyId, user.id)
     setIsToggling(false)
-    if (result.error) setIsFollowing(wasFollowing)
+    if (result.error) {
+      setCompanyFollowState(companyId, {
+        isFollowing: wasFollowing,
+        isManager: state.isManager,
+      })
+    }
     return result
-  }, [companyId, isFollowing, user])
+  }, [companyId, state.isFollowing, state.isManager, user])
 
-  return { isFollowing, isManager, isLoading, isToggling, isAuthenticated: !!user, toggle }
+  return {
+    isFollowing: state.isFollowing,
+    isManager: state.isManager,
+    isLoading: authLoading || isLoading,
+    isToggling,
+    isAuthenticated: !!user,
+    toggle,
+  }
 }

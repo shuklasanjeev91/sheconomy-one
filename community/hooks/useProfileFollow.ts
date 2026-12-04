@@ -1,37 +1,60 @@
 import { useCallback, useEffect, useState } from 'react'
 
 import {
+  ensureProfileFollowState,
+  getProfileFollowSnapshot,
+  hasProfileFollowState,
+  resetProfileFollowStatusStore,
+  setProfileFollowState,
+  subscribeProfileFollowState,
+  type ProfileFollowStatus,
+} from '~/community/lib/profile-follow-status-store'
+import {
   followProfile,
   fetchProfileFollowState,
   unfollowProfile,
 } from '~/community/lib/profile-follows'
 import { useSupabase } from '~/providers/SupabaseProvider'
 
+const EMPTY: ProfileFollowStatus = { isFollowing: false, followId: null }
+
 export function useProfileFollow(targetUserId?: string | null) {
   const { user, isLoading: authLoading } = useSupabase()
-  const [isFollowing, setIsFollowing] = useState(false)
-  const [followId, setFollowId] = useState<string | null>(null)
-  const [isLoading, setIsLoading] = useState(true)
+  const [state, setState] = useState<ProfileFollowStatus>(() =>
+    getProfileFollowSnapshot(targetUserId),
+  )
+  const [isLoading, setIsLoading] = useState(() => !hasProfileFollowState(targetUserId))
   const [isToggling, setIsToggling] = useState(false)
 
-  const load = useCallback(async () => {
-    if (!user || !targetUserId || user.id === targetUserId) {
-      setIsFollowing(false)
-      setFollowId(null)
-      setIsLoading(false)
-      return
-    }
+  useEffect(() => {
+    return subscribeProfileFollowState(targetUserId, () => {
+      setState(getProfileFollowSnapshot(targetUserId))
+    })
+  }, [targetUserId])
 
-    setIsLoading(true)
-    const state = await fetchProfileFollowState(user.id, targetUserId)
-    setIsFollowing(state.isFollowing)
-    setFollowId(state.followId)
-    setIsLoading(false)
-  }, [targetUserId, user])
+  const load = useCallback(
+    async (options?: { force?: boolean }) => {
+      if (!targetUserId || !user || user.id === targetUserId) {
+        if (!user) resetProfileFollowStatusStore()
+        setState(EMPTY)
+        setIsLoading(false)
+        return
+      }
+
+      const soft = hasProfileFollowState(targetUserId) && !options?.force
+      if (!soft) setIsLoading(true)
+      const next = await ensureProfileFollowState(user.id, targetUserId, {
+        force: options?.force,
+      })
+      setState(next)
+      setIsLoading(false)
+    },
+    [targetUserId, user],
+  )
 
   useEffect(() => {
     if (authLoading) return
-    load()
+    void load()
   }, [authLoading, load])
 
   const toggleFollow = useCallback(async () => {
@@ -39,33 +62,36 @@ export function useProfileFollow(targetUserId?: string | null) {
     if (user.id === targetUserId) return { error: 'Cannot follow yourself' }
 
     setIsToggling(true)
-    const result = isFollowing
+    const wasFollowing = state.isFollowing
+    const result = wasFollowing
       ? await unfollowProfile(user.id, targetUserId)
       : await followProfile(user.id, targetUserId)
     setIsToggling(false)
 
     if (!result.error) {
-      setIsFollowing(!isFollowing)
-      if (isFollowing) {
-        setFollowId(null)
+      if (wasFollowing) {
+        const next = EMPTY
+        setProfileFollowState(targetUserId, next)
+        setState(next)
       } else {
-        const state = await fetchProfileFollowState(user.id, targetUserId)
-        setFollowId(state.followId)
+        const fetched = await fetchProfileFollowState(user.id, targetUserId)
+        setProfileFollowState(targetUserId, fetched)
+        setState(fetched)
       }
     }
 
     return result
-  }, [isFollowing, targetUserId, user])
+  }, [state.isFollowing, targetUserId, user])
 
   return {
     user,
     isAuthenticated: !!user,
     isSelf: !!user && !!targetUserId && user.id === targetUserId,
-    isFollowing,
-    followId,
+    isFollowing: state.isFollowing,
+    followId: state.followId,
     isLoading: authLoading || isLoading,
     isToggling,
     toggleFollow,
-    reload: load,
+    reload: () => load({ force: true }),
   }
 }

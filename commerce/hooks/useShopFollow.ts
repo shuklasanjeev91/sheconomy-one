@@ -1,32 +1,45 @@
 import { useCallback, useEffect, useState } from 'react'
 
 import {
-  fetchShopFollowState,
-  followShop,
-  unfollowShop,
-} from '~/commerce/lib/shop-follows'
+  ensureShopFollowState,
+  getShopFollowSnapshot,
+  hasShopFollowState,
+  resetShopFollowStatusStore,
+  setShopFollowState,
+  subscribeShopFollowState,
+  type ShopFollowStatus,
+} from '~/commerce/lib/shop-follow-status-store'
+import { followShop, unfollowShop } from '~/commerce/lib/shop-follows'
 import { useSupabase } from '~/providers/SupabaseProvider'
+
+const EMPTY: ShopFollowStatus = { isFollowing: false, error: null }
 
 export function useShopFollow(shopId?: string | null) {
   const { user, isLoading: authLoading } = useSupabase()
   const userId = user?.id ?? null
-  const [isFollowing, setIsFollowing] = useState(false)
-  const [isLoading, setIsLoading] = useState(true)
+  const [state, setState] = useState<ShopFollowStatus>(() => getShopFollowSnapshot(shopId))
+  const [isLoading, setIsLoading] = useState(() => !hasShopFollowState(shopId))
   const [isToggling, setIsToggling] = useState(false)
-  const [error, setError] = useState<string | null>(null)
+
+  useEffect(() => {
+    return subscribeShopFollowState(shopId, () => {
+      setState(getShopFollowSnapshot(shopId))
+    })
+  }, [shopId])
 
   const reload = useCallback(
-    async (showLoading = true) => {
+    async (options?: { force?: boolean; showLoading?: boolean }) => {
       if (!shopId || !userId) {
-        setIsFollowing(false)
+        if (!userId) resetShopFollowStatusStore()
+        setState(EMPTY)
         setIsLoading(false)
         return
       }
 
-      if (showLoading) setIsLoading(true)
-      const result = await fetchShopFollowState(userId, shopId)
-      setIsFollowing(result.isFollowing)
-      setError(result.error)
+      const soft = hasShopFollowState(shopId) && !options?.force
+      if (!soft && options?.showLoading !== false) setIsLoading(true)
+      const next = await ensureShopFollowState(userId, shopId, { force: options?.force })
+      setState(next)
       setIsLoading(false)
     },
     [shopId, userId],
@@ -34,61 +47,40 @@ export function useShopFollow(shopId?: string | null) {
 
   useEffect(() => {
     if (authLoading) return
-    let cancelled = false
-
-    void (async () => {
-      if (!shopId || !userId) {
-        if (!cancelled) {
-          setIsFollowing(false)
-          setIsLoading(false)
-        }
-        return
-      }
-
-      setIsLoading(true)
-      const result = await fetchShopFollowState(userId, shopId)
-      if (cancelled) return
-      setIsFollowing(result.isFollowing)
-      setError(result.error)
-      setIsLoading(false)
-    })()
-
-    return () => {
-      cancelled = true
-    }
-  }, [authLoading, shopId, userId])
+    void reload()
+  }, [authLoading, reload])
 
   const toggleFollow = useCallback(async () => {
     if (!userId || !shopId) return { error: 'Sign in to follow shops' }
 
     setIsToggling(true)
-    setError(null)
+    const wasFollowing = state.isFollowing
+    // Optimistic flip so every sibling card updates immediately.
+    setShopFollowState(shopId, { isFollowing: !wasFollowing, error: null })
 
-    const result = isFollowing
+    const result = wasFollowing
       ? await unfollowShop(userId, shopId)
       : await followShop(userId, shopId)
 
-    if (!result.error) {
-      // Keep the existing button mounted while confirming the new state.
-      // Replacing it with an un-sized spinner makes compact rails visibly jump.
-      setIsFollowing(!isFollowing)
-      await reload(false)
-    } else {
-      setError(result.error)
+    if (result.error) {
+      setShopFollowState(shopId, { isFollowing: wasFollowing, error: result.error })
+      setIsToggling(false)
+      return result
     }
 
+    await reload({ force: true, showLoading: false })
     setIsToggling(false)
     return result
-  }, [isFollowing, reload, shopId, userId])
+  }, [reload, shopId, state.isFollowing, userId])
 
   return {
     user,
     isAuthenticated: !!userId,
-    isFollowing,
+    isFollowing: state.isFollowing,
     isLoading: authLoading || isLoading,
     isToggling,
-    error,
+    error: state.error,
     toggleFollow,
-    reload,
+    reload: () => reload({ force: true }),
   }
 }

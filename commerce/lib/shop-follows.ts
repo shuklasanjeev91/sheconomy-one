@@ -147,7 +147,12 @@ export async function followShop(
     { onConflict: 'user_id,shop_id' },
   )
 
-  if (!error) notifyShopFollowChanged()
+  if (!error) {
+    void import('~/commerce/lib/shop-follow-status-store').then(({ setShopFollowState }) => {
+      setShopFollowState(shopId, { isFollowing: true, error: null })
+    })
+    notifyShopFollowChanged()
+  }
   return { error: error?.message ?? null }
 }
 
@@ -161,6 +166,11 @@ export async function unfollowShop(
     .eq('user_id', userId)
     .eq('shop_id', shopId)
 
-  if (!error) notifyShopFollowChanged()
+  if (!error) {
+    void import('~/commerce/lib/shop-follow-status-store').then(({ setShopFollowState }) => {
+      setShopFollowState(shopId, { isFollowing: false, error: null })
+    })
+    notifyShopFollowChanged()
+  }
   return { error: error?.message ?? null }
 }

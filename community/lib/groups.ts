@@ -216,6 +216,17 @@ export async function joinGroup(
       status: 'pending',
       requested_at: new Date().toISOString(),
     })
+    if (!error) {
+      void import('~/community/lib/group-membership-status-store').then(
+        ({ setGroupMembershipState }) => {
+          setGroupMembershipState(groupId, {
+            isMember: false,
+            isPending: true,
+            role: null,
+          })
+        },
+      )
+    }
     return { error: error?.message ?? null, pending: true }
   }
 
@@ -226,6 +237,17 @@ export async function joinGroup(
     status: 'active',
     joined_at: new Date().toISOString(),
   })
+  if (!error) {
+    void import('~/community/lib/group-membership-status-store').then(
+      ({ setGroupMembershipState }) => {
+        setGroupMembershipState(groupId, {
+          isMember: true,
+          isPending: false,
+          role: 'member',
+        })
+      },
+    )
+  }
   return { error: error?.message ?? null }
 }
 
@@ -238,6 +260,17 @@ export async function leaveGroup(
     .delete()
     .eq('group_id', groupId)
     .eq('user_id', userId)
+  if (!error) {
+    void import('~/community/lib/group-membership-status-store').then(
+      ({ setGroupMembershipState }) => {
+        setGroupMembershipState(groupId, {
+          isMember: false,
+          isPending: false,
+          role: null,
+        })
+      },
+    )
+  }
   return { error: error?.message ?? null }
 }
 

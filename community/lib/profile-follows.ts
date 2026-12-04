@@ -27,6 +27,15 @@ export async function followProfile(
     status: 'active',
   })
 
+  if (!error) {
+    void import('~/community/lib/profile-follow-status-store').then(
+      async ({ setProfileFollowState }) => {
+        const state = await fetchProfileFollowState(followerId, followingId)
+        setProfileFollowState(followingId, state)
+      },
+    )
+  }
+
   return { error: error?.message ?? null }
 }
 
@@ -39,6 +48,12 @@ export async function unfollowProfile(
     .delete()
     .eq('follower_id', followerId)
     .eq('following_id', followingId)
+
+  if (!error) {
+    void import('~/community/lib/profile-follow-status-store').then(({ setProfileFollowState }) => {
+      setProfileFollowState(followingId, { isFollowing: false, followId: null })
+    })
+  }
 
   return { error: error?.message ?? null }
 }

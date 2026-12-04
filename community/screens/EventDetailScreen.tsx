@@ -13,11 +13,17 @@ import {
   fetchEvent,
   fetchEventAttendeeCount,
   fetchEventAttendees,
-  fetchEventRegistrationState,
   registerForEvent,
   type CommunityEvent,
   type EventAttendee,
 } from '~/community/lib/events'
+import {
+  ensureEventRegistrationState,
+  getEventRegistrationSnapshot,
+  hasEventRegistrationState,
+  setEventRegistrationState,
+  subscribeEventRegistrationState,
+} from '~/community/lib/event-rsvp-status-store'
 import { useCommunityUi } from '~/community/lib/community-theme'
 import { Avatar, Button, Icons, Spinner, Text, XStack, YStack, useAppToast } from '~/components/ui'
 import { ShareButton } from '~/components/share'
@@ -34,12 +40,18 @@ export function EventDetailScreen() {
   const toast = useAppToast()
   const { user } = useSupabase()
   const [event, setEvent] = useState<CommunityEvent | null>(null)
-  const [isRegistered, setIsRegistered] = useState(false)
+  const [isRegistered, setIsRegistered] = useState(() => getEventRegistrationSnapshot(id).isGoing)
   const [attendees, setAttendees] = useState(0)
   const [attendeeRows, setAttendeeRows] = useState<EventAttendee[]>([])
   const [tab, setTab] = useState<Tab>('about')
   const [isLoading, setIsLoading] = useState(true)
   const [isToggling, setIsToggling] = useState(false)
+
+  useEffect(() => {
+    return subscribeEventRegistrationState(id, () => {
+      setIsRegistered(getEventRegistrationSnapshot(id).isGoing)
+    })
+  }, [id])
 
   usePageSeo(
     useMemo(() => {
@@ -61,12 +73,16 @@ export function EventDetailScreen() {
       fetchEvent(id),
       fetchEventAttendeeCount(id),
       fetchEventAttendees(id),
-      user ? fetchEventRegistrationState(id, user.id) : Promise.resolve({ isRegistered: false }),
+      user
+        ? ensureEventRegistrationState(user.id, id, {
+            force: !hasEventRegistrationState(id),
+          })
+        : Promise.resolve({ isGoing: false }),
     ]).then(([eventResult, count, attendeeList, reg]) => {
       setEvent(eventResult.data)
       setAttendees(count)
       setAttendeeRows(attendeeList)
-      setIsRegistered(reg.isRegistered)
+      setIsRegistered(reg.isGoing)
       setIsLoading(false)
     })
   }, [id, user])
@@ -74,17 +90,17 @@ export function EventDetailScreen() {
   async function toggleRsvp() {
     if (!user || !event) return
     setIsToggling(true)
-    const result = isRegistered
+    const wasRegistered = isRegistered
+    setEventRegistrationState(event.id, { isGoing: !wasRegistered })
+    const result = wasRegistered
       ? await cancelEventRegistration(event.id, user.id)
       : await registerForEvent(event.id, user.id)
     setIsToggling(false)
-    if (result.error) toast.show('RSVP failed', { tone: 'danger', message: result.error })
-    else {
-      setIsRegistered(!isRegistered)
-      setAttendees((count) => (isRegistered ? Math.max(0, count - 1) : count + 1))
-      if (!isRegistered) {
-        setAttendeeRows((rows) => rows)
-      }
+    if (result.error) {
+      setEventRegistrationState(event.id, { isGoing: wasRegistered })
+      toast.show('RSVP failed', { tone: 'danger', message: result.error })
+    } else {
+      setAttendees((count) => (wasRegistered ? Math.max(0, count - 1) : count + 1))
     }
   }
 

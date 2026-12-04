@@ -397,6 +397,17 @@ export async function followCompany(
     company_id: companyId,
     follower_id: userId,
   })
+  if (!error) {
+    void import('~/community/lib/company-follow-status-store').then(
+      ({ getCompanyFollowSnapshot, setCompanyFollowState }) => {
+        const current = getCompanyFollowSnapshot(companyId)
+        setCompanyFollowState(companyId, {
+          isFollowing: true,
+          isManager: current.isManager,
+        })
+      },
+    )
+  }
   return { error: error?.message ?? null }
 }
 
@@ -409,6 +420,17 @@ export async function unfollowCompany(
     .delete()
     .eq('company_id', companyId)
     .eq('follower_id', userId)
+  if (!error) {
+    void import('~/community/lib/company-follow-status-store').then(
+      ({ getCompanyFollowSnapshot, setCompanyFollowState }) => {
+        const current = getCompanyFollowSnapshot(companyId)
+        setCompanyFollowState(companyId, {
+          isFollowing: false,
+          isManager: current.isManager,
+        })
+      },
+    )
+  }
   return { error: error?.message ?? null }
 }
 

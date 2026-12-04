@@ -18,20 +18,19 @@ import {
   fetchEventsByOrganizers,
   type CommunityEvent,
 } from '~/community/lib/events'
+import { useGroupMembership } from '~/community/hooks/useGroupMembership'
 import {
   fetchGroup,
   fetchGroupAdminUserIds,
   fetchGroupJoinRequests,
   fetchGroupMembers,
-  fetchGroupMembership,
-  joinGroup,
-  leaveGroup,
   respondToGroupJoinRequest,
   setGroupMemberRole,
   updateGroup,
   type Group,
   type GroupJoinRequest,
 } from '~/community/lib/groups'
+import { setGroupMembershipState } from '~/community/lib/group-membership-status-store'
 import type { UserListMember } from '~/community/lib/user-lists'
 import { useCommunityUi } from '~/community/lib/community-theme'
 import {
@@ -74,15 +73,21 @@ export function GroupScreen() {
   const [memberPeople, setMemberPeople] = useState<EntityAdminRosterPerson[]>([])
   const [joinRequests, setJoinRequests] = useState<GroupJoinRequest[]>([])
   const [groupEvents, setGroupEvents] = useState<CommunityEvent[]>([])
-  const [isMember, setIsMember] = useState(false)
-  const [isPending, setIsPending] = useState(false)
-  const [memberRole, setMemberRole] = useState<string | null>(null)
   const [page, setPage] = useState(0)
   const [hasMore, setHasMore] = useState(false)
   const [isLoading, setIsLoading] = useState(true)
   const [isLoadingMore, setIsLoadingMore] = useState(false)
-  const [isToggling, setIsToggling] = useState(false)
   const [isEditing, setIsEditing] = useState(false)
+  const membership = useGroupMembership(id, group?.group_type)
+  const {
+    isMember,
+    isPending,
+    role: memberRole,
+    isToggling,
+    join,
+    leave,
+    refresh: refreshMembership,
+  } = membership
   const [isSaving, setIsSaving] = useState(false)
   const [busyRoleUserId, setBusyRoleUserId] = useState<string | null>(null)
   const [editTitle, setEditTitle] = useState('')
@@ -111,10 +116,10 @@ export function GroupScreen() {
     const { data } = await fetchGroup(id)
     setGroup(data)
     if (data) {
-      const [postResult, memberRows, membership, adminIds] = await Promise.all([
+      const [postResult, memberRows, membershipState, adminIds] = await Promise.all([
         fetchGroupPostsPage(data.id, 0),
         fetchGroupMembers(data.id),
-        user ? fetchGroupMembership(data.id, user.id) : Promise.resolve({ isMember: false, isPending: false, role: null }),
+        refreshMembership(),
         fetchGroupAdminUserIds(data.id),
       ])
       setPosts(postResult.items)
@@ -152,15 +157,13 @@ export function GroupScreen() {
             return a.role === 'admin' ? -1 : 1
           }),
       )
-      setIsMember(membership.isMember)
-      setIsPending(membership.isPending)
-      setMemberRole(membership.role)
+      setGroupMembershipState(data.id, membershipState)
       setEditTitle(data.title)
       setEditDescription(data.description ?? '')
       setEditRules(data.rules ?? '')
       setEditLocation(data.location ?? '')
 
-      if (membership.role === 'admin') {
+      if (membershipState.role === 'admin') {
         const requests = await fetchGroupJoinRequests(data.id)
         setJoinRequests(requests)
       } else {
@@ -171,7 +174,7 @@ export function GroupScreen() {
       setGroupEvents(events)
     }
     setIsLoading(false)
-  }, [id, user])
+  }, [id, refreshMembership])
 
   useEffect(() => {
     reload()
@@ -195,29 +198,17 @@ export function GroupScreen() {
 
   async function toggleMembership() {
     if (!user || !group) return
-    setIsToggling(true)
     if (isMember) {
-      const result = await leaveGroup(group.id, user.id)
+      const result = await leave()
       if (result.error) toast.show('Could not leave', { tone: 'danger', message: result.error })
-      else {
-        setIsMember(false)
-        setMemberRole(null)
-        toast.show('Left group', { tone: 'success' })
-      }
+      else toast.show('Left group', { tone: 'success' })
     } else {
-      const result = await joinGroup(group.id, user.id, group.group_type)
+      const result = await join()
       if (result.error) toast.show('Could not join', { tone: 'danger', message: result.error })
-      else if (result.pending) {
-        setIsPending(true)
-        toast.show('Request sent', { tone: 'success' })
-      } else {
-        setIsMember(true)
-        setMemberRole('member')
-        toast.show('Joined group', { tone: 'success' })
-      }
+      else if (result.pending) toast.show('Request sent', { tone: 'success' })
+      else toast.show('Joined group', { tone: 'success' })
     }
-    setIsToggling(false)
-    reload()
+    void reload()
   }
 
   async function handleJoinRequest(requestId: string, approve: boolean) {

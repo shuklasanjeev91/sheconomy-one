@@ -47,7 +47,14 @@ import { radius } from '~/config/tokens'
 import { commerceRoutes, communityRoutes, routes } from '~/lib/routes'
 import { navigateApp } from '~/lib/platform/navigate'
 import { useSupabase } from '~/providers/SupabaseProvider'
-import { rsvpToPostEvent, cancelPostEventRsvp, fetchPostEventRsvpState } from '~/community/lib/events'
+import { rsvpToPostEvent, cancelPostEventRsvp } from '~/community/lib/events'
+import {
+  ensurePostEventRsvpState,
+  getPostEventRsvpSnapshot,
+  hasPostEventRsvpState,
+  subscribePostEventRsvpState,
+  syncLinkedEventRsvp,
+} from '~/community/lib/event-rsvp-status-store'
 import { CongratulateSheet } from '~/community/components/CongratulateSheet'
 
 import { BRAND_MEMBER_LABEL } from '~/config/brand'
@@ -1044,9 +1051,15 @@ function PostEventCard({
 }) {
   const communityUi = useCommunityUi()
   const { user } = useSupabase()
-  const [isRsvped, setIsRsvped] = useState(false)
-  const [isLoading, setIsLoading] = useState(true)
+  const [isRsvped, setIsRsvped] = useState(() => getPostEventRsvpSnapshot(post.id).isGoing)
+  const [isLoading, setIsLoading] = useState(() => !hasPostEventRsvpState(post.id))
   const [isToggling, setIsToggling] = useState(false)
+
+  useEffect(() => {
+    return subscribePostEventRsvpState(post.id, () => {
+      setIsRsvped(getPostEventRsvpSnapshot(post.id).isGoing)
+    })
+  }, [post.id])
 
   useEffect(() => {
     if (!user) {
@@ -1055,10 +1068,11 @@ function PostEventCard({
       return
     }
     let cancelled = false
-    setIsLoading(true)
-    fetchPostEventRsvpState(post.id, user.id).then((state) => {
+    const soft = hasPostEventRsvpState(post.id)
+    if (!soft) setIsLoading(true)
+    void ensurePostEventRsvpState(user.id, post.id).then((state) => {
       if (cancelled) return
-      setIsRsvped(state.isRsvped)
+      setIsRsvped(state.isGoing)
       setIsLoading(false)
     })
     return () => {
@@ -1072,11 +1086,15 @@ function PostEventCard({
       return
     }
     setIsToggling(true)
+    const nextGoing = !isRsvped
+    syncLinkedEventRsvp(post.id, post.community_event_id, nextGoing)
     const result = isRsvped
       ? await cancelPostEventRsvp(post.id, user.id, post.community_event_id)
       : await rsvpToPostEvent(post.id, user.id, post.community_event_id)
     setIsToggling(false)
-    if (!result.error) setIsRsvped(!isRsvped)
+    if (result.error) {
+      syncLinkedEventRsvp(post.id, post.community_event_id, isRsvped)
+    }
   }
 
   const when = post.event_start_time
