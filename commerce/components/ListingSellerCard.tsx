@@ -7,6 +7,7 @@ import { SellerTrustStrip } from '~/commerce/components/SellerTrustStrip'
 import { RatingSummary } from '~/commerce/components/RatingSummary'
 import { hasVisibleReviews, type ReviewSummary } from '~/commerce/lib/reviews'
 import { Avatar, Button, Icons, Spinner, Text, XStack, YStack, useAppToast } from '~/components/ui'
+import { VerifiedTick } from '~/components/verification/VerifiedTick'
 import { createDirectConversation } from '~/chat/lib/chats'
 import { getShadowStyle, radius } from '~/config/tokens'
 import { commerceRoutes, chatRoutes, appRoutes } from '~/lib/routes'
@@ -20,6 +21,7 @@ type ListingSellerCardProps = {
   logoUrl?: string | null
   verified?: boolean
   ownerVerified?: boolean | null
+  ownerBlueVerified?: boolean | null
   reviewSummary?: ReviewSummary | null
   ownerUserId?: string | null
   listingsCountHint?: string | null
@@ -33,6 +35,7 @@ export function ListingSellerCard({
   logoUrl,
   verified,
   ownerVerified,
+  ownerBlueVerified,
   reviewSummary,
   ownerUserId,
   listingsCountHint,
@@ -97,7 +100,7 @@ export function ListingSellerCard({
               <Text fontWeight="700" fontSize={16} color={ui.text} numberOfLines={1}>
                 {shopName}
               </Text>
-              {verified ? <Icons.BadgeCheck size={16} color={ui.brand} /> : null}
+              {verified ? <VerifiedTick kind="shop" subjectName={shopName} size="md" /> : null}
             </XStack>
             {reviewSummary && hasVisibleReviews(reviewSummary) ? (
               <RatingSummary summary={reviewSummary} size="sm" />
@@ -117,6 +120,7 @@ export function ListingSellerCard({
         ownerUserId={ownerUserId}
         shopVerified={verified}
         ownerVerified={ownerVerified}
+        ownerBlueVerified={ownerBlueVerified}
         averageRating={reviewSummary?.averageRating}
         totalReviews={reviewSummary?.totalReviews}
       />

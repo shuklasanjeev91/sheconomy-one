@@ -1,12 +1,14 @@
 import { useEffect, useState } from 'react'
 
 import { Icons, Text, XStack, YStack } from '~/components/ui'
+import { VerifiedTick } from '~/components/verification/VerifiedTick'
 import { supabase } from '~/lib/supabase/client'
 import type { AppUiTokens } from '~/lib/theme/app-ui'
 
 export type SellerTrustSignals = {
   shopVerified: boolean
   ownerVerified: boolean
+  ownerBlueVerified: boolean
   rating: number | null
   reviewCount: number
   shipsWithTracking: boolean
@@ -17,6 +19,7 @@ export async function fetchSellerTrustSignals(input: {
   ownerUserId?: string | null
   shopVerified?: boolean
   ownerVerified?: boolean | null
+  ownerBlueVerified?: boolean | null
   averageRating?: number | null
   totalReviews?: number | null
 }): Promise<SellerTrustSignals> {
@@ -43,18 +46,24 @@ export async function fetchSellerTrustSignals(input: {
   }
 
   let ownerVerified = Boolean(input.ownerVerified)
-  if (input.ownerUserId && input.ownerVerified == null) {
+  let ownerBlueVerified = Boolean(input.ownerBlueVerified)
+  if (
+    input.ownerUserId &&
+    (input.ownerVerified == null || input.ownerBlueVerified == null)
+  ) {
     const { data } = await supabase
       .from('profiles')
-      .select('is_verified')
+      .select('is_verified, blue_verified')
       .eq('id', input.ownerUserId)
       .maybeSingle()
-    ownerVerified = Boolean(data?.is_verified)
+    if (input.ownerVerified == null) ownerVerified = Boolean(data?.is_verified)
+    if (input.ownerBlueVerified == null) ownerBlueVerified = Boolean(data?.blue_verified)
   }
 
   return {
     shopVerified: Boolean(input.shopVerified),
     ownerVerified,
+    ownerBlueVerified,
     rating:
       typeof input.averageRating === 'number' && Number.isFinite(input.averageRating)
         ? input.averageRating
@@ -70,6 +79,7 @@ type SellerTrustStripProps = {
   ownerUserId?: string | null
   shopVerified?: boolean
   ownerVerified?: boolean | null
+  ownerBlueVerified?: boolean | null
   averageRating?: number | null
   totalReviews?: number | null
 }
@@ -80,6 +90,7 @@ export function SellerTrustStrip({
   ownerUserId,
   shopVerified,
   ownerVerified,
+  ownerBlueVerified,
   averageRating,
   totalReviews,
 }: SellerTrustStripProps) {
@@ -92,6 +103,7 @@ export function SellerTrustStrip({
       ownerUserId,
       shopVerified,
       ownerVerified,
+      ownerBlueVerified,
       averageRating,
       totalReviews,
     }).then((next) => {
@@ -100,12 +112,27 @@ export function SellerTrustStrip({
     return () => {
       cancelled = true
     }
-  }, [averageRating, ownerUserId, ownerVerified, shopId, shopVerified, totalReviews])
+  }, [
+    averageRating,
+    ownerBlueVerified,
+    ownerUserId,
+    ownerVerified,
+    shopId,
+    shopVerified,
+    totalReviews,
+  ])
 
   if (!signals) return null
 
-  const chips: { key: string; label: string; icon: 'check' | 'user' | 'star' | 'truck' }[] = []
-  if (signals.shopVerified) chips.push({ key: 'shop', label: 'Verified shop', icon: 'check' })
+  const chips: {
+    key: string
+    label: string
+    icon: 'shop' | 'identity' | 'user' | 'star' | 'truck'
+  }[] = []
+  if (signals.shopVerified) chips.push({ key: 'shop', label: 'Verified shop', icon: 'shop' })
+  if (signals.ownerBlueVerified) {
+    chips.push({ key: 'identity', label: 'Identity verified', icon: 'identity' })
+  }
   if (signals.ownerVerified) chips.push({ key: 'owner', label: 'Human-verified seller', icon: 'user' })
   if (signals.rating != null && signals.reviewCount > 0) {
     chips.push({
@@ -134,7 +161,9 @@ export function SellerTrustStrip({
           borderWidth={1}
           borderColor={ui.borderSubtle}
         >
-          {chip.icon === 'check' ? <Icons.BadgeCheck size={13} color={ui.brand} /> : null}
+          {chip.icon === 'shop' || chip.icon === 'identity' ? (
+            <VerifiedTick size="sm" />
+          ) : null}
           {chip.icon === 'user' ? <Icons.ShieldCheck size={13} color={ui.brand} /> : null}
           {chip.icon === 'star' ? <Icons.Star size={13} color={ui.brand} /> : null}
           {chip.icon === 'truck' ? <Icons.Truck size={13} color={ui.brand} /> : null}

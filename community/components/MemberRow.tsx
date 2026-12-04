@@ -6,6 +6,7 @@ import { ProfileLink } from '~/community/components/ProfileLink'
 import { useCommunityUi } from '~/community/lib/community-theme'
 import type { NetworkMember } from '~/community/lib/network'
 import { Avatar, Icons, Text, XStack, YStack } from '~/components/ui'
+import { VerifiedTick } from '~/components/verification/VerifiedTick'
 
 const STACK_ACTIONS_BELOW_WIDTH = 520
 
@@ -75,10 +76,8 @@ export function MemberRow({
               >
                 {member.full_name}
               </Text>
-              {member.is_verified ? (
-                <Text flexShrink={0} fontSize={11} color={communityUi.brand} fontWeight="700">
-                  ✓
-                </Text>
+              {member.blue_verified ? (
+                <VerifiedTick kind="identity" subjectName={member.full_name} size="sm" />
               ) : null}
             </XStack>
           </ProfileLink>

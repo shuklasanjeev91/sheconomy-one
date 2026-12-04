@@ -258,6 +258,7 @@ export function ShopScreen(
           description={shop.shop_description}
           verified={shop.verified}
           ownerVerified={shop.owner?.is_verified}
+          ownerBlueVerified={shop.owner?.blue_verified}
           reviewSummary={shopReviewSummary}
           hasReviews={hasVisibleReviews(shopReviewSummary)}
           listingsCount={listingsCount}

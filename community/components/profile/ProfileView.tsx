@@ -4,7 +4,9 @@ import { Platform } from 'react-native'
 
 import { LoadMoreSentinel } from '~/commerce/components/LoadMoreSentinel'
 import { FeedPostCard } from '~/community/components/FeedPostCard'
+import { BlueVerificationApplySheet } from '~/community/components/BlueVerificationApplySheet'
 import { UserListBottomSheet } from '~/community/components/UserListBottomSheet'
+import { VerifiedTick } from '~/components/verification/VerifiedTick'
 import { ProfileBackgroundSections } from '~/community/components/profile/ProfileBackgroundSections'
 import { FeaturedPostsSection } from '~/community/components/profile/FeaturedPostsSection'
 import { ProfileShoppableProductsSection } from '~/community/components/profile/ProfileShoppableProductsSection'
@@ -421,6 +423,7 @@ function ProfileHero({
   const [uploadingAvatar, setUploadingAvatar] = useState(false)
   const [uploadingCover, setUploadingCover] = useState(false)
   const [editIntroOpen, setEditIntroOpen] = useState(false)
+  const [blueVerifyOpen, setBlueVerifyOpen] = useState(false)
   const [founderShop, setFounderShop] = useState<FounderShopSummary | null>(null)
   /**
    * Optimistic URL — local file/blob while uploading, then the public URL until
@@ -678,18 +681,30 @@ function ProfileHero({
             <XStack gap="$2" flexWrap="wrap" alignItems="center" flex={1}>
               {headerActions}
               {isOwnProfile ? (
-                <ShareButton
-                  variant="outline"
-                  label="Share"
-                  sheetTitle="Share profile"
-                  copyLabel="Copy profile link"
-                  copyToastMessage="Profile link copied to clipboard."
-                  payload={{
-                    url: getProfileShareUrl(profile.username),
-                    title: displayName,
-                    text: profile.headline ?? undefined,
-                  }}
-                />
+                <>
+                  <ShareButton
+                    variant="outline"
+                    label="Share"
+                    sheetTitle="Share profile"
+                    copyLabel="Copy profile link"
+                    copyToastMessage="Profile link copied to clipboard."
+                    payload={{
+                      url: getProfileShareUrl(profile.username),
+                      title: displayName,
+                      text: profile.headline ?? undefined,
+                    }}
+                  />
+                  {!profile.blue_verified ? (
+                    <Button
+                      size="$3"
+                      tone="outline"
+                      icon={<VerifiedTick size="sm" />}
+                      onPress={() => setBlueVerifyOpen(true)}
+                    >
+                      Get verified
+                    </Button>
+                  ) : null}
+                </>
               ) : null}
             </XStack>
 
@@ -723,10 +738,8 @@ function ProfileHero({
             <Text fontSize={26} fontWeight="700" color={ui.text} letterSpacing={-0.4}>
               {displayName}
             </Text>
-            {profile.is_verified ? (
-              <Badge tone="brand" size="sm">
-                Verified
-              </Badge>
+            {profile.blue_verified ? (
+              <VerifiedTick kind="identity" subjectName={displayName} size="md" />
             ) : null}
             {isFounderProfileRole(profile.role) ? (
               <Badge tone="brand" size="sm">
@@ -809,6 +822,17 @@ function ProfileHero({
             toast.show('Profile updated', { tone: 'success' })
             setEditIntroOpen(false)
           }}
+        />
+      ) : null}
+
+      {isOwnProfile ? (
+        <BlueVerificationApplySheet
+          open={blueVerifyOpen}
+          onOpenChange={setBlueVerifyOpen}
+          userId={profile.id}
+          isVerified={profile.is_verified}
+          blueVerified={Boolean(profile.blue_verified)}
+          profileCompletion={profile.profile_completion_percentage}
         />
       ) : null}
     </YStack>

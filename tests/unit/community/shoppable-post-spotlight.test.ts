@@ -26,6 +26,7 @@ describe('buildShoppableSpotlightCards', () => {
         total_reactions: 0,
         reaction_counts: null,
         author_verified: false,
+        author_blue_verified: false,
         author: {
           id: 'user-1',
           username: 'jane',
@@ -86,6 +87,7 @@ describe('buildShoppableSpotlightCards', () => {
         total_reactions: 0,
         reaction_counts: null,
         author_verified: false,
+        author_blue_verified: false,
         author: null,
         company: null,
         group: null,

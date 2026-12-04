@@ -57,7 +57,7 @@ export const SHOP_DETAIL_SELECT = `
 `
 
 const OWNER_SELECT =
-  'id, full_name, username, avatar_url, headline, location, is_verified'
+  'id, full_name, username, avatar_url, headline, location, is_verified, blue_verified'
 
 type ShopRow = Omit<ShopDetail, 'owner' | 'address'> & {
   shop_addresses?: unknown

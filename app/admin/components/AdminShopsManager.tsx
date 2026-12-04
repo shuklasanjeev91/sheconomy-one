@@ -72,6 +72,7 @@ type OwnerProfile = {
   location: string | null
   bio: string | null
   is_verified: boolean | null
+  blue_verified?: boolean | null
   follower_count: number | null
 }
 
@@ -175,7 +176,7 @@ export function AdminShopsManager() {
       const { data } = await supabase
         .from('profiles')
         .select(
-          'id, username, full_name, avatar_url, email, phone, role, occupation, business_name, location, bio, is_verified, follower_count',
+          'id, username, full_name, avatar_url, email, phone, role, occupation, business_name, location, bio, is_verified, blue_verified, follower_count',
         )
         .in('id', userIds)
 
@@ -814,7 +815,7 @@ export function ShopDetailsPanel({
           onPress={onToggleVerified}
           disabled={busy || (!shop.verified && kycBlocksPublish)}
         >
-          {shop.verified ? 'Unverify' : 'Verify'}
+          {shop.verified ? 'Remove shop blue tick' : 'Grant shop blue tick'}
         </Button>
         <Button size="$3" tone="outline" onPress={onToggleActive} disabled={busy}>
           {shop.is_active ? 'Deactivate' : 'Activate'}
@@ -837,7 +838,8 @@ export function ShopDetailsPanel({
               {owner?.username ? `@${owner.username}` : shop.user_id}
             </Text>
           </YStack>
-          {owner?.is_verified ? <Badge tone="success">Profile verified</Badge> : null}
+          {owner?.is_verified ? <Badge tone="success">Human verified</Badge> : null}
+          {owner?.blue_verified ? <Badge tone="success">Blue tick</Badge> : null}
         </XStack>
         <DetailRow label="Owner user id" value={shop.user_id} />
         <DetailRow label="Name" value={owner?.full_name ?? 'Not available'} />

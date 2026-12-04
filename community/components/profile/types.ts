@@ -12,6 +12,8 @@ export type ProfileDisplay = {
   /** Vendor/admin shop owners — profile is the founder, not the shop. */
   role?: string | null
   is_verified: boolean
+  /** Identity / notable blue tick — separate from human `is_verified`. */
+  blue_verified?: boolean
   follower_count: number | null
   following_count: number | null
   connections_count: number | null

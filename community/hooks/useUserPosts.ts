@@ -46,6 +46,7 @@ function mapPost(row: PostRow): CommunityPost {
     total_reactions: row.like_count,
     reaction_counts: null,
     author_verified: null,
+    author_blue_verified: null,
     author: {
       full_name: row.author_name?.trim() || null,
       username: null,

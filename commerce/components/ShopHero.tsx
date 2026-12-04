@@ -1,6 +1,7 @@
 import { Platform } from 'react-native'
 
 import { Avatar, Button, Icons, Image, Text, XStack, YStack } from '~/components/ui'
+import { VerifiedTick } from '~/components/verification/VerifiedTick'
 import { ShopActionButtons } from '~/commerce/components/ShopActionButtons'
 import { SellerTrustStrip } from '~/commerce/components/SellerTrustStrip'
 import { StarRating } from '~/commerce/components/StarRating'
@@ -19,6 +20,7 @@ type ShopHeroProps = {
   description?: string | null
   verified?: boolean
   ownerVerified?: boolean | null
+  ownerBlueVerified?: boolean | null
   reviewSummary?: ReviewSummary
   hasReviews: boolean
   listingsCount: number
@@ -40,6 +42,7 @@ export function ShopHero({
   description,
   verified,
   ownerVerified,
+  ownerBlueVerified,
   reviewSummary,
   hasReviews,
   listingsCount,
@@ -172,14 +175,7 @@ export function ShopHero({
             >
               {shopName}
             </Text>
-            {verified ? (
-              <XStack gap={4} alignItems="center" flexShrink={0}>
-                <Icons.BadgeCheck size={16} color={ui.brand} />
-                <Text fontSize={12} fontWeight="600" color={ui.brand}>
-                  Verified
-                </Text>
-              </XStack>
-            ) : null}
+            {verified ? <VerifiedTick kind="shop" subjectName={shopName} size="md" /> : null}
           </XStack>
 
           <XStack gap="$2" alignItems="center" flexWrap="wrap" rowGap="$1.5">
@@ -222,6 +218,7 @@ export function ShopHero({
             ownerUserId={ownerUserId}
             shopVerified={verified}
             ownerVerified={ownerVerified}
+            ownerBlueVerified={ownerBlueVerified}
             averageRating={reviewSummary?.averageRating}
             totalReviews={reviewSummary?.totalReviews}
           />

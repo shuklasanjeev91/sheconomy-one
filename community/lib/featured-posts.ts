@@ -75,6 +75,7 @@ function mapFeatured(row: {
     total_reactions: row.total_reactions ?? row.like_count,
     reaction_counts: mapFeaturedReactionCounts(row),
     author_verified: null,
+    author_blue_verified: null,
     author: {
       full_name: row.author_name?.trim() || null,
       username: null,

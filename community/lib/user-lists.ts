@@ -38,6 +38,7 @@ type ProfileRow = {
   location: string | null
   industry: string | null
   is_verified: boolean
+  blue_verified?: boolean | null
 }
 
 type ConnectionRpcRow = {
@@ -62,6 +63,7 @@ function mapProfile(row: ProfileRow, extra?: Partial<UserListMember>): UserListM
     location: row.location,
     industry: row.industry,
     is_verified: row.is_verified,
+    blue_verified: Boolean(row.blue_verified),
     mutual_count: extra?.mutual_count ?? 0,
     connection_id: extra?.connection_id ?? null,
     connection_status: extra?.connection_status ?? null,
@@ -85,7 +87,9 @@ async function fetchProfilesByIds(ids: string[]): Promise<UserListMember[]> {
   const uniqueIds = [...new Set(ids.filter(Boolean))]
   const { data, error } = await supabase
     .from('profiles')
-    .select('id, full_name, username, headline, avatar_url, location, industry, is_verified')
+    .select(
+      'id, full_name, username, headline, avatar_url, location, industry, is_verified, blue_verified',
+    )
     .in('id', uniqueIds)
     .eq('is_deleted', false)
 

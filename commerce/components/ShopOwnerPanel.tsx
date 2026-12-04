@@ -1,5 +1,6 @@
 import { AppLink } from '~/components/navigation/AppLink'
 import { Avatar, Button, Icons, Text, XStack, YStack, useMedia } from '~/components/ui'
+import { VerifiedTick } from '~/components/verification/VerifiedTick'
 import { ProfileLink } from '~/community/components/ProfileLink'
 import type { ShopAddress, ShopOwnerProfile } from '~/commerce/lib/shop-location'
 import { formatShopCountry, formatShopLocation } from '~/commerce/lib/shop-location'
@@ -131,20 +132,8 @@ export function ShopOwnerPanel({
                   >
                     {ownerDisplayName(owner)}
                   </Text>
-                  {owner.is_verified ? (
-                    <XStack
-                      gap={4}
-                      alignItems="center"
-                      paddingHorizontal={8}
-                      paddingVertical={2}
-                      borderRadius={999}
-                      backgroundColor={ui.badgeSuccessBg}
-                    >
-                      <Icons.Check size={11} color={ui.badgeSuccessText} />
-                      <Text fontSize={10} color={ui.badgeSuccessText} fontWeight="600">
-                        Verified
-                      </Text>
-                    </XStack>
+                  {owner.blue_verified ? (
+                    <VerifiedTick kind="identity" subjectName={ownerDisplayName(owner)} size="sm" />
                   ) : null}
                 </XStack>
               </ProfileLink>

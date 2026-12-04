@@ -68,6 +68,7 @@ function makePost(overrides: Partial<CommunityPost>): CommunityPost {
     engagement_score: 0,
     total_reactions: 0,
     author_verified: false,
+    author_blue_verified: false,
     author: null,
     company: null,
     group: null,
@@ -129,6 +130,7 @@ describe('saved posts', () => {
         id: 'creator-post',
         content: 'My weekly founder stack',
         author_verified: true,
+        author_blue_verified: false,
       }),
     )
     const article = makeEntry(
@@ -251,6 +253,7 @@ describe('saved posts', () => {
       makePost({
         id: 'dup-post',
         author_verified: true,
+        author_blue_verified: false,
         products: [
           {
             listingId: 'l1',

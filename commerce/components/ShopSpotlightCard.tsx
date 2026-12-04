@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { AppLink } from '~/components/navigation/AppLink'
 
 import { Avatar, Icons, Image, Text, XStack, YStack } from '~/components/ui'
+import { VerifiedTick } from '~/components/verification/VerifiedTick'
 import { radius } from '~/config/tokens'
 import { formatRating } from '~/lib/format'
 import { useThemedShadowStyle } from '~/lib/theme/useThemedShadowStyle'
@@ -156,7 +157,7 @@ export function ShopSpotlightCard({ shop, fill = false }: ShopSpotlightCardProps
           )}
           {shop.verified ? (
             <XStack gap={4} alignItems="center" marginTop={2}>
-              <Icons.BadgeCheck size={13} color={ui.brand} />
+              <VerifiedTick kind="shop" subjectName={shop.shop_name} size="sm" />
               <Text fontSize={11} color={ui.textMuted} fontWeight="600">
                 Verified shop
               </Text>

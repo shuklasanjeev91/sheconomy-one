@@ -126,6 +126,7 @@ export type CommunityPost = {
   /** Per-type reaction counts from `posts_with_stats` (LinkedIn-style facepile). */
   reaction_counts: Partial<Record<string, number>> | null
   author_verified: boolean | null
+  author_blue_verified: boolean | null
   author: CommunityAuthor | null
   company: PostCompanyContext | null
   group: PostGroupContext | null
@@ -242,7 +243,7 @@ export type CreatePostInput = {
 
 /** Columns available on `posts_with_stats` (includes image_urls / video_urls from posts). */
 const POST_STATS_SELECT =
-  'id, content, image_url, image_urls, media_urls, video_url, video_urls, created_at, post_type, user_id, like_count, love_count, celebrate_count, support_count, insightful_count, funny_count, total_comments, engagement_score, total_reactions, author_verified, author_name, author_headline, author_avatar, event_title, event_description, event_start_time, event_end_time, event_location, event_rsvp_enabled, original_post_id, repost_comment, is_pinned, visibility'
+  'id, content, image_url, image_urls, media_urls, video_url, video_urls, created_at, post_type, user_id, like_count, love_count, celebrate_count, support_count, insightful_count, funny_count, total_comments, engagement_score, total_reactions, author_verified, author_blue_verified, author_name, author_headline, author_avatar, event_title, event_description, event_start_time, event_end_time, event_location, event_rsvp_enabled, original_post_id, repost_comment, is_pinned, visibility'
 
 type PostRow = {
   id: string
@@ -266,6 +267,7 @@ type PostRow = {
   engagement_score: number | null
   total_reactions: number | null
   author_verified: boolean | null
+  author_blue_verified?: boolean | null
   author_name: string | null
   author_headline: string | null
   author_avatar: string | null
@@ -320,6 +322,7 @@ function mapPost(row: PostRow, username?: string | null): CommunityPost {
     total_reactions: row.total_reactions,
     reaction_counts: Object.keys(reactionCounts).length ? reactionCounts : null,
     author_verified: row.author_verified,
+    author_blue_verified: row.author_blue_verified ?? null,
     author: {
       full_name: row.author_name?.trim() || null,
       username: username?.trim() || null,

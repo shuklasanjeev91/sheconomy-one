@@ -4,6 +4,7 @@ import { Share } from 'react-native'
 import { FullWidthLayout, PageSection } from '~/components/layout'
 import { AppLink } from '~/components/navigation/AppLink'
 import { Avatar, Button, Icons, Spinner, Text, XStack, YStack, useAppToast } from '~/components/ui'
+import { VerifiedTick } from '~/components/verification/VerifiedTick'
 import { BRAND_NAME } from '~/config/brand'
 import { fetchPublishedProgramsPage } from '~/class/lib/programs'
 import { fetchUserPosts } from '~/community/lib/user-activity'
@@ -31,6 +32,7 @@ type HubProfile = {
   headline: string | null
   bio: string | null
   is_verified: boolean | null
+  blue_verified?: boolean | null
 }
 
 type HubShop = {
@@ -65,7 +67,7 @@ export function CreatorHubScreen({ username }: CreatorHubScreenProps) {
 
       const { data: row, error: profileError } = await supabase
         .from('profiles')
-        .select('id, full_name, username, avatar_url, headline, bio, is_verified')
+        .select('id, full_name, username, avatar_url, headline, bio, is_verified, blue_verified')
         .ilike('username', handle)
         .maybeSingle()
 
@@ -197,7 +199,9 @@ export function CreatorHubScreen({ username }: CreatorHubScreenProps) {
               <Text fontSize={24} fontWeight="800" color={ui.text} textAlign="center">
                 {displayName}
               </Text>
-              {profile.is_verified ? <Icons.BadgeCheck size={18} color={ui.brand} /> : null}
+              {profile.blue_verified ? (
+                <VerifiedTick kind="identity" subjectName={displayName} size="md" />
+              ) : null}
             </XStack>
             <Text fontSize={14} color={ui.textMuted}>
               @{profile.username}

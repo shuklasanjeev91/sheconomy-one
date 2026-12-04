@@ -10971,6 +10971,60 @@ export type Database = {
           },
         ]
       }
+      profile_blue_verification_requests: {
+        Row: {
+          id: string
+          user_id: string
+          status: string
+          category: string
+          statement: string
+          evidence_urls: string[]
+          reviewer_id: string | null
+          review_note: string | null
+          created_at: string
+          reviewed_at: string | null
+        }
+        Insert: {
+          id?: string
+          user_id: string
+          status?: string
+          category?: string
+          statement: string
+          evidence_urls?: string[]
+          reviewer_id?: string | null
+          review_note?: string | null
+          created_at?: string
+          reviewed_at?: string | null
+        }
+        Update: {
+          id?: string
+          user_id?: string
+          status?: string
+          category?: string
+          statement?: string
+          evidence_urls?: string[]
+          reviewer_id?: string | null
+          review_note?: string | null
+          created_at?: string
+          reviewed_at?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "profile_blue_verification_requests_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "profile_blue_verification_requests_reviewer_id_fkey"
+            columns: ["reviewer_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       profiles: {
         Row: {
           account_status: string
@@ -11009,6 +11063,9 @@ export type Database = {
           is_deleted: boolean | null
           is_online: boolean | null
           is_verified: boolean
+          blue_verified: boolean
+          blue_verified_at: string | null
+          blue_verified_by: string | null
           job_preferences: Json | null
           last_login_ip: string | null
           last_login_location: Json
@@ -11088,6 +11145,9 @@ export type Database = {
           is_deleted?: boolean | null
           is_online?: boolean | null
           is_verified?: boolean
+          blue_verified?: boolean
+          blue_verified_at?: string | null
+          blue_verified_by?: string | null
           job_preferences?: Json | null
           last_login_ip?: string | null
           last_login_location?: Json
@@ -11167,6 +11227,9 @@ export type Database = {
           is_deleted?: boolean | null
           is_online?: boolean | null
           is_verified?: boolean
+          blue_verified?: boolean
+          blue_verified_at?: string | null
+          blue_verified_by?: string | null
           job_preferences?: Json | null
           last_login_ip?: string | null
           last_login_location?: Json
@@ -17217,6 +17280,7 @@ export type Database = {
           author_headline: string | null
           author_name: string | null
           author_verified: boolean | null
+          author_blue_verified: boolean | null
           celebrate_count: number | null
           celebration_data: Json | null
           content: string | null
@@ -17778,6 +17842,22 @@ export type Database = {
       }
     }
     Functions: {
+      admin_set_profile_blue_verified: {
+        Args: { p_user_id: string; p_verified: boolean; p_note?: string | null }
+        Returns: Database["public"]["Tables"]["profiles"]["Row"]
+      }
+      admin_review_blue_verification_request: {
+        Args: { p_request_id: string; p_approve: boolean; p_note?: string | null }
+        Returns: Database["public"]["Tables"]["profile_blue_verification_requests"]["Row"]
+      }
+      submit_blue_verification_request: {
+        Args: { p_category: string; p_statement: string; p_evidence_urls?: string[] }
+        Returns: Database["public"]["Tables"]["profile_blue_verification_requests"]["Row"]
+      }
+      cancel_blue_verification_request: {
+        Args: { p_request_id: string }
+        Returns: Database["public"]["Tables"]["profile_blue_verification_requests"]["Row"]
+      }
       assign_meeting_co_host: {
         Args: { meeting_id_input: string; target_user_id_input: string }
         Returns: undefined

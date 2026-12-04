@@ -27,7 +27,10 @@ import {
   XStack,
   YStack,
 } from '~/components/ui'
+import { AdminBlueTickQueue } from '~/app/admin/components/AdminBlueTickQueue'
 import { PhoneInput } from '~/components/forms/PhoneInput'
+import { VerifiedTick } from '~/components/verification/VerifiedTick'
+import { adminSetProfileBlueVerified } from '~/community/lib/blue-verification'
 import { getShadowStyle, radius } from '~/config/tokens'
 import { useAppLayout } from '~/hooks/useAppLayout'
 import { commerceRoutes } from '~/lib/routes'
@@ -295,6 +298,25 @@ function AdminUsersManager() {
     await patchUser(user.id, { is_verified: !user.is_verified })
   }
 
+  async function toggleBlueVerified(user: ProfileRow) {
+    setSaving(true)
+    setError(null)
+    const next = !user.blue_verified
+    const { error: rpcError } = await adminSetProfileBlueVerified({
+      userId: user.id,
+      verified: next,
+    })
+    if (rpcError) {
+      setSaving(false)
+      setError(rpcError)
+      toast.show('Blue tick update failed', { tone: 'danger', message: rpcError })
+      return
+    }
+    await loadUsers({ reset: true })
+    setSaving(false)
+    toast.show(next ? 'Blue tick granted' : 'Blue tick removed', { tone: 'success' })
+  }
+
   async function softDeleteUser(user: ProfileRow) {
     await patchUser(user.id, {
       is_active: false,
@@ -365,6 +387,8 @@ function AdminUsersManager() {
         onStatusChange={setStatusFilter}
       />
 
+      <AdminBlueTickQueue onChanged={() => void loadUsers({ reset: true })} />
+
       <AdminUserList
         users={users}
         shopsByUserId={shopsByUserId}
@@ -385,6 +409,7 @@ function AdminUsersManager() {
         onEdit={() => selectedUser && openEditForm(selectedUser)}
         onToggleActive={() => selectedUser && toggleActive(selectedUser)}
         onToggleVerified={() => selectedUser && toggleVerified(selectedUser)}
+        onToggleBlueVerified={() => selectedUser && toggleBlueVerified(selectedUser)}
         onDelete={() => selectedUser && softDeleteUser(selectedUser)}
         onRestore={() => selectedUser && restoreUser(selectedUser)}
         onOpenShop={openShop}
@@ -640,9 +665,10 @@ function UserRow({ user, shops, active, onPress }: { user: ProfileRow; shops: Sh
           </Badge>
           {user.is_verified ? (
             <Badge tone="success" size="sm">
-              Verified
+              Human verified
             </Badge>
           ) : null}
+          {user.blue_verified ? <VerifiedTick size="sm" /> : null}
         </XStack>
         <Text color="$color10" numberOfLines={1}>
           {user.email || user.phone || user.id}
@@ -665,6 +691,7 @@ function UserDetailsDialog({
   onEdit,
   onToggleActive,
   onToggleVerified,
+  onToggleBlueVerified,
   onDelete,
   onRestore,
   onOpenShop,
@@ -677,6 +704,7 @@ function UserDetailsDialog({
   onEdit: () => void
   onToggleActive: () => void
   onToggleVerified: () => void
+  onToggleBlueVerified: () => void
   onDelete: () => void
   onRestore: () => void
   onOpenShop: (shop: ShopRow) => void
@@ -701,6 +729,7 @@ function UserDetailsDialog({
                 onEdit={onEdit}
                 onToggleActive={onToggleActive}
                 onToggleVerified={onToggleVerified}
+                onToggleBlueVerified={onToggleBlueVerified}
                 onDelete={onDelete}
                 onRestore={onRestore}
                 onOpenShop={onOpenShop}
@@ -722,6 +751,7 @@ function UserDetailsPanel({
   onEdit,
   onToggleActive,
   onToggleVerified,
+  onToggleBlueVerified,
   onDelete,
   onRestore,
   onOpenShop,
@@ -732,6 +762,7 @@ function UserDetailsPanel({
   onEdit: () => void
   onToggleActive: () => void
   onToggleVerified: () => void
+  onToggleBlueVerified: () => void
   onDelete: () => void
   onRestore: () => void
   onOpenShop: (shop: ShopRow) => void
@@ -763,7 +794,15 @@ function UserDetailsPanel({
           Edit
         </Button>
         <Button size="$3" tone={user.is_verified ? 'outline' : 'primary'} onPress={onToggleVerified} disabled={busy}>
-          {user.is_verified ? 'Unverify' : 'Verify'}
+          {user.is_verified ? 'Remove human verify' : 'Human verify'}
+        </Button>
+        <Button
+          size="$3"
+          tone={user.blue_verified ? 'outline' : 'primary'}
+          onPress={onToggleBlueVerified}
+          disabled={busy}
+        >
+          {user.blue_verified ? 'Remove blue tick' : 'Grant blue tick'}
         </Button>
         <Button size="$3" tone="outline" onPress={onToggleActive} disabled={busy || !!user.is_deleted}>
           {user.is_active ? 'Deactivate' : 'Activate'}
@@ -816,7 +855,9 @@ function UserDetailsPanel({
         <DetailRow label="Email" value={user.email ?? 'Not set'} />
         <DetailRow label="Phone" value={user.phone ?? 'Not set'} />
         <DetailRow label="Website" value={user.website_url ?? 'Not set'} />
-        <DetailRow label="Profile verified" value={yesNo(user.is_verified)} />
+        <DetailRow label="Human verified" value={yesNo(user.is_verified)} />
+        <DetailRow label="Blue tick" value={yesNo(user.blue_verified)} />
+        <DetailRow label="Blue tick at" value={formatDate(user.blue_verified_at)} />
         <DetailRow label="Email verified" value={yesNo(user.email_verified)} />
         <DetailRow label="Phone verified" value={yesNo(user.phone_verified)} />
         <DetailRow label="Gender verified at" value={formatDate(user.gender_verified_at)} />
@@ -1096,7 +1137,11 @@ function UserEditorDialog({
 
               <XStack gap="$3" flexWrap="wrap">
                 <ToggleField label="Active" value={form.is_active} onChange={(is_active) => patchField({ is_active })} />
-                <ToggleField label="Verified" value={form.is_verified} onChange={(is_verified) => patchField({ is_verified })} />
+                <ToggleField
+                  label="Human verified"
+                  value={form.is_verified}
+                  onChange={(is_verified) => patchField({ is_verified })}
+                />
                 <ToggleField label="Email verified" value={form.email_verified} onChange={(email_verified) => patchField({ email_verified })} />
                 <ToggleField label="Phone verified" value={form.phone_verified} onChange={(phone_verified) => patchField({ phone_verified })} />
                 <ToggleField label="Banned" value={form.is_banned} onChange={(is_banned) => patchField({ is_banned })} />

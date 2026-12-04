@@ -57,6 +57,7 @@ export type PublicProfile = {
   /** `V` / admin shop owners — person profile is treated as founder. */
   role?: string | null
   is_verified: boolean
+  blue_verified?: boolean
   follower_count: number | null
   following_count: number | null
   connections_count: number | null
@@ -73,7 +74,7 @@ export type PublicProfile = {
 }
 
 const PUBLIC_PROFILE_SELECT =
-  'id, full_name, username, avatar_url, cover_url, headline, bio, location, industry, occupation, role, is_verified, follower_count, following_count, connections_count, website_url, portfolio_url, instagram_url, twitter_url, youtube_url, github_url, interests, profile_completion_percentage'
+  'id, full_name, username, avatar_url, cover_url, headline, bio, location, industry, occupation, role, is_verified, blue_verified, follower_count, following_count, connections_count, website_url, portfolio_url, instagram_url, twitter_url, youtube_url, github_url, interests, profile_completion_percentage'
 
 export type NetworkMember = {
   user_id: string
@@ -84,6 +85,7 @@ export type NetworkMember = {
   location: string | null
   industry: string | null
   is_verified: boolean
+  blue_verified?: boolean
   mutual_count: number
   connection_id: string | null
   connection_status: string | null
@@ -127,6 +129,7 @@ type ProfileRow = {
   location: string | null
   industry: string | null
   is_verified: boolean
+  blue_verified?: boolean | null
   connections_count: number | null
 }
 
@@ -140,6 +143,7 @@ function mapConnectionRow(row: ConnectionRpcRow): NetworkMember {
     location: null,
     industry: null,
     is_verified: false,
+    blue_verified: false,
     mutual_count: row.mutual_count ?? 0,
     connection_id: row.connection_id,
     connection_status: row.status,
@@ -157,6 +161,7 @@ function mapSuggestionRow(row: SuggestionRpcRow): NetworkMember {
     location: null,
     industry: null,
     is_verified: false,
+    blue_verified: false,
     mutual_count: row.mutual_count ?? 0,
     connection_id: null,
     connection_status: null,
@@ -174,11 +179,53 @@ function mapProfileRow(row: ProfileRow): NetworkMember {
     location: row.location,
     industry: row.industry,
     is_verified: row.is_verified,
+    blue_verified: Boolean(row.blue_verified),
     mutual_count: 0,
     connection_id: null,
     connection_status: null,
     is_sender: false,
   }
+}
+
+async function enrichMembersWithBlueVerified(
+  members: NetworkMember[],
+): Promise<NetworkMember[]> {
+  const ids = [...new Set(members.map((m) => m.user_id).filter(Boolean))]
+  if (!ids.length) return members
+
+  const { data, error } = await supabase
+    .from('profiles')
+    .select('id, is_verified, blue_verified, username, location, industry')
+    .in('id', ids)
+
+  if (error || !data?.length) return members
+
+  const byId = new Map(
+    data.map((row) => [
+      row.id as string,
+      row as {
+        id: string
+        is_verified: boolean
+        blue_verified: boolean | null
+        username: string | null
+        location: string | null
+        industry: string | null
+      },
+    ]),
+  )
+
+  return members.map((member) => {
+    const row = byId.get(member.user_id)
+    if (!row) return member
+    return {
+      ...member,
+      username: member.username ?? row.username,
+      location: member.location ?? row.location,
+      industry: member.industry ?? row.industry,
+      is_verified: Boolean(row.is_verified),
+      blue_verified: Boolean(row.blue_verified),
+    }
+  })
 }
 
 export async function fetchPublicProfile(
@@ -520,7 +567,7 @@ export async function fetchDiscoverMembers(
   let query = supabase
     .from('profiles')
     .select(
-      'id, full_name, username, headline, avatar_url, location, industry, is_verified, connections_count',
+      'id, full_name, username, headline, avatar_url, location, industry, is_verified, blue_verified, connections_count',
       { count: 'exact' },
     )
     .eq('is_deleted', false)
@@ -581,10 +628,11 @@ export async function fetchNetworkSummary(userId: string): Promise<NetworkSummar
   }
 
   const pendingRows = (pendingResult.data ?? []) as ConnectionRpcRow[]
-  const pendingReceived = pendingRows
+  let pendingReceived = pendingRows
     .filter((row) => !row.is_sender)
     .map(mapConnectionRow)
-  const pendingSent = pendingRows.filter((row) => row.is_sender).map(mapConnectionRow)
+  let pendingSent = pendingRows.filter((row) => row.is_sender).map(mapConnectionRow)
+  let connections = ((acceptedResult.data ?? []) as ConnectionRpcRow[]).map(mapConnectionRow)
 
   let suggestions = ((suggestionsResult.data ?? []) as SuggestionRpcRow[]).map(mapSuggestionRow)
 
@@ -601,8 +649,15 @@ export async function fetchNetworkSummary(userId: string): Promise<NetworkSummar
     }
   }
 
+  ;[connections, pendingReceived, pendingSent, suggestions] = await Promise.all([
+    enrichMembersWithBlueVerified(connections),
+    enrichMembersWithBlueVerified(pendingReceived),
+    enrichMembersWithBlueVerified(pendingSent),
+    enrichMembersWithBlueVerified(suggestions),
+  ])
+
   return {
-    connections: ((acceptedResult.data ?? []) as ConnectionRpcRow[]).map(mapConnectionRow),
+    connections,
     pendingReceived,
     pendingSent,
     suggestions,

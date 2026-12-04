@@ -16,6 +16,7 @@ import { PostMediaSlide } from '~/community/components/PostMediaSlide'
 import { PostProductStack } from '~/community/components/PostProductStack'
 import type { CommunityCommerceSource } from '~/community/lib/community-commerce-analytics'
 import { ProfileLink } from '~/community/components/ProfileLink'
+import { VerifiedTick } from '~/components/verification/VerifiedTick'
 import { ProfileConnectButton } from '~/community/components/ProfileConnectButton'
 import { usePostEngagement } from '~/community/hooks/usePostEngagement'
 import {
@@ -241,47 +242,51 @@ export const FeedPostCard = memo(function FeedPostCard({
             </ProfileLink>
           )}
           <YStack flex={1} gap={2} minWidth={0}>
-            {post.company ? (
-              <AppLink href={communityRoutes.company(post.company.id)}>
-                <Text
-                  fontWeight="600"
-                  fontSize={14}
-                  color={communityUi.text}
-                  cursor="pointer"
-                  numberOfLines={1}
-                  hoverStyle={{ color: communityUi.brand, textDecorationLine: 'underline' }}
-                >
-                  {authorName}
-                </Text>
-              </AppLink>
-            ) : post.group ? (
-              <AppLink href={communityRoutes.group(post.group.id)}>
-                <Text
-                  fontWeight="600"
-                  fontSize={14}
-                  color={communityUi.text}
-                  cursor="pointer"
-                  numberOfLines={1}
-                  hoverStyle={{ color: communityUi.brand, textDecorationLine: 'underline' }}
-                >
-                  {authorName}
-                </Text>
-              </AppLink>
-            ) : (
-              <ProfileLink userId={post.user_id} username={post.author?.username}>
-                <Text
-                  fontWeight="600"
-                  fontSize={14}
-                  color={communityUi.text}
-                  cursor="pointer"
-                  numberOfLines={1}
-                  hoverStyle={{ color: communityUi.brand, textDecorationLine: 'underline' }}
-                >
-                  {authorName}
-                  {post.author_verified ? ' · ✓' : ''}
-                </Text>
-              </ProfileLink>
-            )}
+            <XStack gap={4} alignItems="center" minWidth={0}>
+              {post.company ? (
+                <AppLink href={communityRoutes.company(post.company.id)}>
+                  <Text
+                    fontWeight="600"
+                    fontSize={14}
+                    color={communityUi.text}
+                    cursor="pointer"
+                    numberOfLines={1}
+                    hoverStyle={{ color: communityUi.brand, textDecorationLine: 'underline' }}
+                  >
+                    {authorName}
+                  </Text>
+                </AppLink>
+              ) : post.group ? (
+                <AppLink href={communityRoutes.group(post.group.id)}>
+                  <Text
+                    fontWeight="600"
+                    fontSize={14}
+                    color={communityUi.text}
+                    cursor="pointer"
+                    numberOfLines={1}
+                    hoverStyle={{ color: communityUi.brand, textDecorationLine: 'underline' }}
+                  >
+                    {authorName}
+                  </Text>
+                </AppLink>
+              ) : (
+                <ProfileLink userId={post.user_id} username={post.author?.username}>
+                  <Text
+                    fontWeight="600"
+                    fontSize={14}
+                    color={communityUi.text}
+                    cursor="pointer"
+                    numberOfLines={1}
+                    hoverStyle={{ color: communityUi.brand, textDecorationLine: 'underline' }}
+                  >
+                    {authorName}
+                  </Text>
+                </ProfileLink>
+              )}
+              {post.author_blue_verified ? (
+                <VerifiedTick kind="identity" subjectName={authorName} size="sm" />
+              ) : null}
+            </XStack>
             {post.company ? (
               <XStack alignItems="center" gap={4} flexWrap="wrap">
                 <Text fontSize={12} color={communityUi.textMuted}>

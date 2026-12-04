@@ -15,6 +15,7 @@ export type ShopOwnerProfile = {
   headline: string | null
   location: string | null
   is_verified: boolean
+  blue_verified?: boolean
 }
 
 export function normalizeShopAddress(value: unknown): ShopAddress | null {
