@@ -148,7 +148,11 @@ export function HomeScreen({ data, error, loading = false }: HomeScreenProps) {
   }
 
   const stats = data?.stats ?? EMPTY_STATS
-  const heroImages = data?.heroImages ?? EMPTY_HERO_IMAGES
+  // Cached native home payloads may predate categories/products hero fields.
+  const heroImages = {
+    ...EMPTY_HERO_IMAGES,
+    ...(data?.heroImages ?? null),
+  }
   const heroSlides = buildHomeHeroSlides(stats, {
     includeSellerSlide: canManageShops,
     includeAppSlide: Platform.OS === 'web',

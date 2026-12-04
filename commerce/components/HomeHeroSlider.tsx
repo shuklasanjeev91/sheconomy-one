@@ -59,16 +59,30 @@ const EMPTY_HERO_IMAGES: HomeHeroImageSet = {
   categoryHref: null,
 }
 
+/** Native cold start can paint a cached home payload older than the current slide schema. */
+function normalizeHeroImages(images?: Partial<HomeHeroImageSet> | null): HomeHeroImageSet {
+  return {
+    shops: images?.shops ?? [],
+    physical: images?.physical ?? [],
+    digital: images?.digital ?? [],
+    trending: images?.trending ?? [],
+    sell: images?.sell ?? [],
+    categories: images?.categories ?? [],
+    products: images?.products ?? [],
+    categoryHref: images?.categoryHref ?? null,
+  }
+}
+
 export function buildHomeHeroSlides(
   stats: CommerceStats,
   options?: {
     includeSellerSlide?: boolean
     /** Web-only: promote App Store / Play Store in the hero. */
     includeAppSlide?: boolean
-    images?: HomeHeroImageSet
+    images?: HomeHeroImageSet | Partial<HomeHeroImageSet> | null
   },
 ): HomeHeroSlide[] {
-  const images = options?.images ?? EMPTY_HERO_IMAGES
+  const images = normalizeHeroImages(options?.images ?? EMPTY_HERO_IMAGES)
   const slides: HomeHeroSlide[] = []
 
   // Lead with category + product promo art so the home hero feels like a campaign.
