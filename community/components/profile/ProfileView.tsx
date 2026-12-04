@@ -367,8 +367,6 @@ export function ProfileView({
         connectionsCount={connectionsCount}
         headerActions={resolvedHeaderActions}
         isOwnProfile={isOwnProfile}
-        openToWork={openToWork.enabled}
-        openToServices={openToServices.enabled}
         creatorMode={creatorMode.enabled}
         onOpenConnections={() => openUserList('connections')}
       />
@@ -407,8 +405,6 @@ function ProfileHero({
   connectionsCount,
   headerActions,
   isOwnProfile,
-  openToWork,
-  openToServices,
   creatorMode,
   onOpenConnections,
 }: {
@@ -417,8 +413,6 @@ function ProfileHero({
   connectionsCount: number
   headerActions?: ReactNode
   isOwnProfile: boolean
-  openToWork: boolean
-  openToServices: boolean
   creatorMode: boolean
   onOpenConnections: () => void
 }) {
@@ -737,16 +731,6 @@ function ProfileHero({
             {isFounderProfileRole(profile.role) ? (
               <Badge tone="brand" size="sm">
                 Founder
-              </Badge>
-            ) : null}
-            {openToWork ? (
-              <Badge tone="success" size="sm">
-                Open to work
-              </Badge>
-            ) : null}
-            {openToServices ? (
-              <Badge tone="brand" size="sm">
-                Providing services
               </Badge>
             ) : null}
             {creatorMode ? (
