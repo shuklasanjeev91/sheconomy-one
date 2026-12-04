@@ -1,7 +1,14 @@
 import { useCallback, useEffect, useState } from 'react'
 
 import {
-  fetchConnectionState,
+  ensureConnectionState,
+  getConnectionStateSnapshot,
+  hasConnectionState,
+  resetConnectionStatusStore,
+  setConnectionState,
+  subscribeConnectionState,
+} from '~/community/lib/connection-status-store'
+import {
   removeConnection,
   respondToConnection,
   sendConnectionRequest,
@@ -9,35 +16,58 @@ import {
 } from '~/community/lib/network'
 import { useSupabase } from '~/providers/SupabaseProvider'
 
+const EMPTY: ProfileConnectionState = {
+  status: 'none',
+  connectionId: null,
+  isSender: false,
+}
+
 export function useProfileConnection(targetUserId?: string | null) {
   const { user, isLoading: authLoading } = useSupabase()
-  const [state, setState] = useState<ProfileConnectionState>({
-    status: 'none',
-    connectionId: null,
-    isSender: false,
-  })
-  const [isLoading, setIsLoading] = useState(true)
+  const [state, setState] = useState<ProfileConnectionState>(() =>
+    getConnectionStateSnapshot(targetUserId),
+  )
+  const [isLoading, setIsLoading] = useState(() => !hasConnectionState(targetUserId))
   const [isActing, setIsActing] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
-  const reload = useCallback(async () => {
-    if (!targetUserId) {
-      setState({ status: 'none', connectionId: null, isSender: false })
-      setIsLoading(false)
-      return
-    }
+  useEffect(() => {
+    return subscribeConnectionState(targetUserId, () => {
+      setState(getConnectionStateSnapshot(targetUserId))
+    })
+  }, [targetUserId])
 
-    setIsLoading(true)
-    setError(null)
-    const next = await fetchConnectionState(user?.id, targetUserId)
-    setState(next)
-    setIsLoading(false)
-  }, [targetUserId, user?.id])
+  const reload = useCallback(
+    async (options?: { force?: boolean }) => {
+      if (!targetUserId) {
+        setState(EMPTY)
+        setIsLoading(false)
+        return
+      }
+
+      const soft = hasConnectionState(targetUserId) && !options?.force
+      if (!soft) setIsLoading(true)
+      setError(null)
+
+      const next = await ensureConnectionState(user?.id, targetUserId, {
+        force: options?.force,
+      })
+      setState(next)
+      setIsLoading(false)
+    },
+    [targetUserId, user?.id],
+  )
 
   useEffect(() => {
     if (authLoading) return
-    reload()
-  }, [authLoading, reload])
+    if (!user?.id) {
+      resetConnectionStatusStore()
+      setState(EMPTY)
+      setIsLoading(false)
+      return
+    }
+    void reload()
+  }, [authLoading, reload, user?.id])
 
   const connect = useCallback(async () => {
     if (!user || !targetUserId) {
@@ -54,17 +84,18 @@ export function useProfileConnection(targetUserId?: string | null) {
       return result
     }
 
-    setState({
+    const next: ProfileConnectionState = {
       status: 'pending_sent',
       connectionId: result.connectionId,
       isSender: true,
-    })
-
+    }
+    setConnectionState(targetUserId, next)
+    setState(next)
     return result
   }, [targetUserId, user])
 
   const accept = useCallback(async () => {
-    if (!state.connectionId) return { error: 'Missing connection' }
+    if (!state.connectionId || !targetUserId) return { error: 'Missing connection' }
 
     setIsActing(true)
     setError(null)
@@ -76,12 +107,17 @@ export function useProfileConnection(targetUserId?: string | null) {
       return result
     }
 
-    setState((current) => ({ ...current, status: 'connected' }))
+    const next: ProfileConnectionState = {
+      ...state,
+      status: 'connected',
+    }
+    setConnectionState(targetUserId, next)
+    setState(next)
     return result
-  }, [state.connectionId])
+  }, [state, targetUserId])
 
   const ignore = useCallback(async () => {
-    if (!state.connectionId) return { error: 'Missing connection' }
+    if (!state.connectionId || !targetUserId) return { error: 'Missing connection' }
 
     setIsActing(true)
     setError(null)
@@ -93,14 +129,15 @@ export function useProfileConnection(targetUserId?: string | null) {
       return result
     }
 
-    setState({ status: 'none', connectionId: null, isSender: false })
+    setConnectionState(targetUserId, EMPTY)
+    setState(EMPTY)
     return result
-  }, [state.connectionId])
+  }, [state.connectionId, targetUserId])
 
   // Remove an accepted connection (disconnect) or withdraw a pending outgoing
   // request — both simply delete the underlying connection row.
   const remove = useCallback(async () => {
-    if (!state.connectionId) return { error: 'Missing connection' }
+    if (!state.connectionId || !targetUserId) return { error: 'Missing connection' }
 
     setIsActing(true)
     setError(null)
@@ -112,9 +149,10 @@ export function useProfileConnection(targetUserId?: string | null) {
       return result
     }
 
-    setState({ status: 'none', connectionId: null, isSender: false })
+    setConnectionState(targetUserId, EMPTY)
+    setState(EMPTY)
     return result
-  }, [state.connectionId])
+  }, [state.connectionId, targetUserId])
 
   return {
     user,
@@ -128,6 +166,6 @@ export function useProfileConnection(targetUserId?: string | null) {
     ignore,
     disconnect: remove,
     withdraw: remove,
-    reload,
+    reload: () => reload({ force: true }),
   }
 }

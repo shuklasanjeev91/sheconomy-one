@@ -2,6 +2,32 @@ import { isUuid } from '~/commerce/lib/seo-urls'
 import { INVALIDATION_TOPICS, invalidateCache } from '~/lib/cache/invalidation'
 import { supabase } from '~/lib/supabase/client'
 
+async function syncConnectionStatusStore(
+  action:
+    | { type: 'pending_sent'; receiverId: string; connectionId: string }
+    | { type: 'accepted'; connectionId: string }
+    | { type: 'clear'; connectionId: string },
+) {
+  const store = await import('~/community/lib/connection-status-store')
+  if (action.type === 'pending_sent') {
+    store.setConnectionState(action.receiverId, {
+      status: 'pending_sent',
+      connectionId: action.connectionId,
+      isSender: true,
+    })
+    return
+  }
+  if (action.type === 'accepted') {
+    store.patchConnectionById(action.connectionId, {
+      status: 'connected',
+      connectionId: action.connectionId,
+      isSender: false,
+    })
+    return
+  }
+  store.patchConnectionById(action.connectionId, 'clear')
+}
+
 export const NETWORK_PAGE_SIZE = 12
 
 export type ProfileConnectionStatus =
@@ -600,8 +626,16 @@ export async function sendConnectionRequest(senderId: string, receiverId: string
     .maybeSingle()
 
   if (error) return { connectionId: null, error: error.message ?? null }
+  const connectionId = data?.id ?? null
+  if (connectionId) {
+    void syncConnectionStatusStore({
+      type: 'pending_sent',
+      receiverId,
+      connectionId,
+    })
+  }
   invalidateCache(INVALIDATION_TOPICS.communityNetwork)
-  return { connectionId: data?.id ?? null, error: null }
+  return { connectionId, error: null }
 }
 
 export async function respondToConnection(connectionId: string, status: 'accepted' | 'rejected') {
@@ -610,7 +644,14 @@ export async function respondToConnection(connectionId: string, status: 'accepte
     .update({ status, updated_at: new Date().toISOString() })
     .eq('id', connectionId)
 
-  if (!error) invalidateCache(INVALIDATION_TOPICS.communityNetwork)
+  if (!error) {
+    void syncConnectionStatusStore(
+      status === 'accepted'
+        ? { type: 'accepted', connectionId }
+        : { type: 'clear', connectionId },
+    )
+    invalidateCache(INVALIDATION_TOPICS.communityNetwork)
+  }
   return { error: error?.message ?? null }
 }
 
@@ -620,6 +661,9 @@ export async function respondToConnection(connectionId: string, status: 'accepte
  */
 export async function removeConnection(connectionId: string) {
   const { error } = await supabase.from('connections').delete().eq('id', connectionId)
-  if (!error) invalidateCache(INVALIDATION_TOPICS.communityNetwork)
+  if (!error) {
+    void syncConnectionStatusStore({ type: 'clear', connectionId })
+    invalidateCache(INVALIDATION_TOPICS.communityNetwork)
+  }
   return { error: error?.message ?? null }
 }
