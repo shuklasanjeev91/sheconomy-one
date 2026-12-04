@@ -79,7 +79,7 @@ import { readPickedImageBytes, type PickedImage } from '~/lib/media/pick-image'
 import { cropIfNeeded, pickImagesWithCrop } from '~/lib/media/pick-and-crop'
 import { patchSessionProfile } from '~/lib/profile/profile-store'
 import { commerceRoutes, communityRoutes, vendorRoutes } from '~/lib/routes'
-import { getCreatorHubShareUrl, getProfileShareUrl } from '~/lib/share'
+import { getProfileShareUrl } from '~/lib/share'
 import { supabase } from '~/lib/supabase/client'
 import { uploadProfileAvatarImage, uploadProfileCoverImage } from '~/lib/supabase/storage-upload'
 import { MediaDropZone } from '~/components/media/MediaDropZone'
@@ -684,32 +684,18 @@ function ProfileHero({
             <XStack gap="$2" flexWrap="wrap" alignItems="center" flex={1}>
               {headerActions}
               {isOwnProfile ? (
-                <XStack gap="$2" flexWrap="wrap">
-                  <ShareButton
-                    variant="outline"
-                    label="Share"
-                    sheetTitle="Share profile"
-                    copyLabel="Copy profile link"
-                    copyToastMessage="Profile link copied to clipboard."
-                    payload={{
-                      url: getProfileShareUrl(profile.username),
-                      title: displayName,
-                      text: profile.headline ?? undefined,
-                    }}
-                  />
-                  <ShareButton
-                    variant="outline"
-                    label="Link in bio"
-                    sheetTitle="Share your hub"
-                    copyLabel="Copy hub link"
-                    copyToastMessage="Creator hub link copied."
-                    payload={{
-                      url: getCreatorHubShareUrl(profile.username),
-                      title: `${displayName} on SHEconomy`,
-                      text: 'Shop, community, Class, and Co-Work in one link.',
-                    }}
-                  />
-                </XStack>
+                <ShareButton
+                  variant="outline"
+                  label="Share"
+                  sheetTitle="Share profile"
+                  copyLabel="Copy profile link"
+                  copyToastMessage="Profile link copied to clipboard."
+                  payload={{
+                    url: getProfileShareUrl(profile.username),
+                    title: displayName,
+                    text: profile.headline ?? undefined,
+                  }}
+                />
               ) : null}
             </XStack>
 
