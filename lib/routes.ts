@@ -99,6 +99,7 @@ export const commerceRoutes = {
   },
   paymentMethods: '/payment-methods' as Href,
   wallet: '/wallet' as Href,
+  rewards: '/rewards' as Href,
   addresses: '/addresses' as Href,
   search: (query?: string, scope?: string) => appRoutes.search(query, scope ?? 'listings'),
   category: (slug: string) => `/category/${encodeURIComponent(slug)}` as Href,

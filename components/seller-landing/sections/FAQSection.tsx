@@ -9,7 +9,7 @@ import { useAppUi } from '~/lib/theme/useAppUi'
 const FAQS = [
   {
     q: 'Is it really free? No commission ever?',
-    a: `Yes — 100% free. No commission, no hidden fees, no subscription. ${BRAND_NAME} earns through optional premium tools and advertising, not by taking your money.`,
+    a: `Yes — 100% free. No commission, no hidden fees, no subscription. ${BRAND_NAME} earns through optional premium tools and advertising, not by taking your money. Buyers earn Rewards (cashback & ShePoints) funded the same way — never from your sales cut.`,
   },
   {
     q: 'Who can sell on SHEconomy?',

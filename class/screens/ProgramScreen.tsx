@@ -33,6 +33,7 @@ import { useAppUi } from '~/lib/theme/useAppUi'
 import { usePageSeo } from '~/components/seo/RouteSeo'
 import { useSupabase } from '~/providers/SupabaseProvider'
 import { navigateApp } from '~/lib/platform/navigate'
+import { markClassProgramComplete } from '~/lib/rewards'
 
 const NEXT_COUNTDOWN_SECONDS = 5
 
@@ -200,9 +201,19 @@ export function ProgramScreen() {
   }, [clearCountdown])
 
   const handleEnded = useCallback(() => {
+    if (user?.id && program?.id) {
+      void markClassProgramComplete(program.id).then((result) => {
+        if (result.ok && (result.pointsAwarded ?? 0) > 0) {
+          toast.show('ShePoints earned', {
+            tone: 'success',
+            message: `+${result.pointsAwarded} for finishing this class.`,
+          })
+        }
+      })
+    }
     if (!autoplay.enabled || !nextProgram) return
     startCountdown(nextProgram)
-  }, [autoplay.enabled, nextProgram, startCountdown])
+  }, [autoplay.enabled, nextProgram, program?.id, startCountdown, toast, user?.id])
 
   if (isLoading) {
     return (

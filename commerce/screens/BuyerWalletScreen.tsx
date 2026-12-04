@@ -18,8 +18,10 @@ import {
   ensureReferralCode,
   getInviteShareUrl,
 } from '~/lib/referral/invite'
+import { commerceRoutes } from '~/lib/routes'
 import { useAppUi } from '~/lib/theme/useAppUi'
 import { useSupabase } from '~/providers/SupabaseProvider'
+import { AppLink } from '~/components/navigation/AppLink'
 import {
   WALLET_MIN_TOPUP,
   WALLET_TOPUP_PRESETS,
@@ -152,6 +154,11 @@ export function BuyerWalletScreen() {
         <Text fontSize={13} color={ui.textSecondary} lineHeight={19}>
           Prepaid INR for shopping checkout and referral rewards. Top up with PayU on the website.
         </Text>
+        <AppLink href={commerceRoutes.rewards}>
+          <Text fontSize={13} color={ui.brand} fontWeight="600">
+            Open Rewards · ShePoints & cashback
+          </Text>
+        </AppLink>
       </YStack>
 
       <YStack

@@ -214,6 +214,13 @@ export function CommerceSettingsPanel() {
           title="Wallet"
           subtitle="Prepaid balance, top-ups, and referral rewards"
         />
+        <Separator />
+        <DeepLinkRow
+          href={commerceRoutes.rewards}
+          icon={Icons.Gift}
+          title="Rewards"
+          subtitle="ShePoints, cashback, and how we stay free"
+        />
       </SurfaceCard>
     </SettingsPanel>
   )

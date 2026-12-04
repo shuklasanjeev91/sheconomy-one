@@ -266,6 +266,12 @@ export function ledgerLabel(entryType: string, direction: string): string {
       return 'Referral reward'
     case 'referral_clawback':
       return 'Referral clawback'
+    case 'cashback_credit':
+      return 'Order cashback'
+    case 'cashback_clawback':
+      return 'Cashback clawback'
+    case 'points_redeem':
+      return 'ShePoints redeemed'
     case 'migration':
       return 'Migrated balance'
     case 'adjustment':

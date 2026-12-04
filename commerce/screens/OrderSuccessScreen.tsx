@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { Share } from 'react-native'
 import { useRouter } from 'one'
 import { AppLink } from '~/components/navigation/AppLink'
 
@@ -29,6 +30,8 @@ import { useAppLayout } from '~/hooks/useAppLayout'
 import { formatCurrency } from '~/lib/format'
 import { formatOrderDate } from '~/lib/orders/order.utils'
 import { openExternalUrl } from '~/lib/platform/openUrl'
+import { getInviteShareUrlWithRewardsUtm, REWARDS_BRAND } from '~/lib/rewards'
+import { ensureReferralCode } from '~/lib/referral/invite'
 import { commerceRoutes } from '~/lib/routes'
 import { useProfile } from '~/hooks/useProfile'
 import { useAppUi } from '~/lib/theme/useAppUi'
@@ -435,6 +438,52 @@ export function OrderSuccessScreen() {
             })}
           </YStack>
         )}
+
+        {orders.length > 0 && !awaitingPayment ? (
+          <CommercePanel gap="$3">
+            <Text fontWeight="700" fontSize={15} color={ui.text}>
+              Earn Rewards & grow SHEconomy
+            </Text>
+            <Text fontSize={13} color={ui.textSecondary} lineHeight={18}>
+              Cashback lands when your order is delivered. Invite friends — sellers keep 100%,
+              and you both earn Rewards.
+            </Text>
+            <XStack gap="$2" flexWrap="wrap">
+              <Button
+                tone="primary"
+                size="$3"
+                borderRadius={999}
+                icon={<Icons.Share size={14} />}
+                onPress={() => {
+                  void (async () => {
+                    if (!user?.id) return
+                    const codeResult = await ensureReferralCode(user.id)
+                    if (!codeResult.code) {
+                      toast.show('Invite not ready', { tone: 'warning' })
+                      return
+                    }
+                    const url = getInviteShareUrlWithRewardsUtm(codeResult.code)
+                    try {
+                      await Share.share({
+                        message: `${REWARDS_BRAND.tagline}\n${url}`,
+                        url,
+                      })
+                    } catch {
+                      // cancelled
+                    }
+                  })()
+                }}
+              >
+                Invite for Rewards
+              </Button>
+              <AppLink href={commerceRoutes.rewards} asChild>
+                <Button tone="outline" size="$3" borderRadius={999}>
+                  View Rewards
+                </Button>
+              </AppLink>
+            </XStack>
+          </CommercePanel>
+        ) : null}
 
         {orders.length > 0 ? (
           <XStack gap="$2" flexWrap="wrap" paddingTop="$1">

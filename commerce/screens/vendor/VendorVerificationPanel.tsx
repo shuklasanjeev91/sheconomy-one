@@ -213,11 +213,24 @@ export function VendorVerificationPanel({ ui, shopId, isDesktop }: VendorVerific
           </XStack>
 
           {statusKey === 'payu_verified' ? (
-            <AppLink href={vendorRoutes.settingsSection('payments') as Href} asChild>
-              <Button size="$3" tone="primary" borderRadius={999} alignSelf="flex-start">
-                Open payouts
-              </Button>
-            </AppLink>
+            <XStack gap="$2" flexWrap="wrap">
+              <AppLink href={vendorRoutes.settingsSection('payments') as Href} asChild>
+                <Button size="$3" tone="primary" borderRadius={999} alignSelf="flex-start">
+                  Open payouts
+                </Button>
+              </AppLink>
+              <AppLink href={vendorRoutes.ads as Href} asChild>
+                <Button size="$3" tone="outline" borderRadius={999} alignSelf="flex-start">
+                  Boost with ads
+                </Button>
+              </AppLink>
+            </XStack>
+          ) : null}
+          {statusKey === 'payu_verified' ? (
+            <Text fontSize={12} color={ui.textSecondary} lineHeight={17}>
+              Verified shops earn +100 ShePoints. Reach more buyers with sponsored ads — still 0%
+              order commission.
+            </Text>
           ) : null}
         </YStack>
 

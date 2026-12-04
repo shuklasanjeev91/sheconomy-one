@@ -5,8 +5,11 @@ import { buildAbsoluteUrl } from '~/lib/platform/url'
 
 const PENDING_INVITE_KEY = 'sheconomy:pending-invite-code'
 
-export function getInviteShareUrl(code: string): string {
-  return buildAbsoluteUrl(`/invite/${encodeURIComponent(code.trim())}`)
+export function getInviteShareUrl(code: string, withRewardsUtm = false): string {
+  const base = buildAbsoluteUrl(`/invite/${encodeURIComponent(code.trim())}`)
+  if (!withRewardsUtm) return base
+  const sep = base.includes('?') ? '&' : '?'
+  return `${base}${sep}utm_source=share&utm_campaign=rewards`
 }
 
 export async function storePendingInviteCode(code: string): Promise<void> {

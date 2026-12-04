@@ -27,6 +27,7 @@ export type StaffNavId =
   | 'categories'
   | 'sale-events'
   | 'sponsored-ads'
+  | 'rewards'
   | 'groups'
   | 'company-pages'
   | 'cms'
@@ -47,6 +48,7 @@ const STAFF_ROLE_SET = new Set<string>(STAFF_ROLES)
 const STAFF_PATH_PREFIXES: ReadonlyArray<readonly [prefix: string, navId: StaffNavId]> = [
   ['/admin/company-pages', 'company-pages'],
   ['/admin/sponsored-ads', 'sponsored-ads'],
+  ['/admin/rewards', 'rewards'],
   ['/admin/sale-events', 'sale-events'],
   ['/admin/reconciliation', 'reconciliation'],
   ['/admin/sellers-ops', 'sellers-ops'],

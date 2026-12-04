@@ -159,6 +159,13 @@ const NAV_GROUPS: AdminNavGroup[] = [
         href: '/admin/sponsored-ads' as Href,
       },
       {
+        id: 'rewards',
+        label: 'Rewards',
+        description: 'ShePoints, cashback KPIs, and admin adjustments.',
+        icon: Icons.Gift,
+        href: '/admin/rewards' as Href,
+      },
+      {
         id: 'groups',
         label: 'Groups',
         description: 'Moderate community groups and group commerce activity.',

@@ -100,6 +100,10 @@ import { resolveCheckoutContact } from '~/features/auth/services/account-contact
 import { trackCommerceEvent } from '~/lib/analytics'
 import { navigateApp, replaceApp } from '~/lib/platform/navigate'
 import {
+  estimateOrderCashback,
+  estimateOrderShePoints,
+} from '~/lib/rewards'
+import {
   fetchPlatformWalletStatus,
   settleCheckoutWithWallet,
 } from '~/lib/wallet/platform-wallet'
@@ -1216,6 +1220,24 @@ export function CheckoutScreen() {
           {formatCheckoutMoney(displayTotals.orderTotal)}
         </Text>
       </XStack>
+      {estimateOrderCashback(displayTotals.itemsSubtotal) > 0 ||
+      estimateOrderShePoints(displayTotals.itemsSubtotal) > 0 ? (
+        <YStack gap={2}>
+          <Text fontSize={12} color={c.inStock} lineHeight={16}>
+            After delivery: up to{' '}
+            {formatCheckoutMoney(estimateOrderCashback(displayTotals.itemsSubtotal))} cashback
+            {estimateOrderShePoints(displayTotals.itemsSubtotal) > 0
+              ? ` + ${estimateOrderShePoints(displayTotals.itemsSubtotal)} ShePoints`
+              : ''}
+            . Sellers keep 100%.
+          </Text>
+          <AppLink href={commerceRoutes.rewards}>
+            <Text fontSize={11} color={c.brand} fontWeight="600">
+              How Rewards work
+            </Text>
+          </AppLink>
+        </YStack>
+      ) : null}
       {showSettlementCurrencyNote ? (
         <Text fontSize={11} color={c.secondary} lineHeight={15}>
           Prices shown in {preferredCurrency}. You will be charged in {settlementCurrency} at
