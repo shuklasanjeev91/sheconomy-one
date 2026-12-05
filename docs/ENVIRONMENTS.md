@@ -27,11 +27,18 @@ named `sheconomy_db_dev` (or create a new project and re-point Preview/EAS).
 ### Schema sync note
 
 Branch auto-migrations can fail because this repo’s migration history starts
-mid-life (no full baseline). If `public` tables are empty on develop:
+mid-life (no full baseline). Develop was bootstrapped by dumping production
+`public` schema (`supabase db dump --remote`) and applying it to
+`foujuxgllyciznlenmbw` (not production). Re-run that ops path after a branch
+reset. Creating a standalone `sheconomy_db_dev` still needs overdue invoices
+on the SHEconomy org to be settled first.
 
-1. Prefer Dashboard → Branches → `develop` → Reset / Rebase after fixing drift, or
-2. Dump schema from production and restore onto the branch (ops only), or
-3. Settle invoices and create a fresh `sheconomy_db_dev`, then `supabase db push`.
+### Developer seed account (dev only)
+
+- Email: `developer@sheconomy.dev`
+- Username: `sheconomy_developer`
+- Shop: `Test Store` (`shop_metadata.is_test_store = true`)
+- Re-seed helper: [`scripts/seed-dev-developer-account.sql`](../scripts/seed-dev-developer-account.sql)
 
 ## Promote workflow
 

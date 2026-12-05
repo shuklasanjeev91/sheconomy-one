@@ -2,29 +2,52 @@
 -- (foujuxgllyciznlenmbw develop branch). Never run against production
 -- sheconomy_db (zsaqrrzwygzwrlzgymxk).
 --
--- Prerequisites: public schema must already exist on the develop branch.
--- Usage (after schema sync):
---   supabase link --project-ref foujuxgllyciznlenmbw
---   # create auth user via Dashboard Auth → Users → Add user, then run:
---   supabase db query --linked -f scripts/seed-dev-developer-account.sql
+-- Applied during env-split setup:
+--   email:    developer@sheconomy.dev
+--   username: sheconomy_developer
+--   shop:     Test Store (is_test_store)
+--   user id:  dec07841-96bd-40fb-8c91-7622d3de6407
 --
--- Replace :dev_user_id with the auth.users id created in the Dashboard.
+-- Re-run after a develop branch reset (substitute the Auth user id if needed):
+--   npx supabase db query --remote=foujuxgllyciznlenmbw -f scripts/seed-dev-developer-account.sql --yes
 
--- Example (uncomment and substitute UUID):
--- update public.profiles
--- set
---   full_name = 'SHEconomy Developer',
---   headline = 'SHEconomy Developer',
---   role = 'A',
---   profile_public = false,
---   privacy_settings = coalesce(privacy_settings, '{}'::jsonb) || '{"is_test_account": true}'::jsonb
--- where id = ':dev_user_id'::uuid;
---
--- update public.shops
--- set
---   shop_name = 'Test Store',
---   tagline = 'Developer test store',
---   shop_metadata = coalesce(shop_metadata, '{}'::jsonb) || '{"is_test_store": true}'::jsonb
--- where owner_id = ':dev_user_id'::uuid;
+INSERT INTO public.profiles (id, username, full_name, headline, privacy_settings, is_active, account_status)
+VALUES (
+  'dec07841-96bd-40fb-8c91-7622d3de6407',
+  'sheconomy_developer',
+  'SHEconomy Developer',
+  'SHEconomy Developer',
+  '{"show_email": false, "show_phone": false, "profile_public": false, "is_test_account": true}'::jsonb,
+  true,
+  'active'
+)
+ON CONFLICT (id) DO UPDATE SET
+  username = coalesce(public.profiles.username, EXCLUDED.username),
+  full_name = EXCLUDED.full_name,
+  headline = EXCLUDED.headline,
+  privacy_settings = public.profiles.privacy_settings || EXCLUDED.privacy_settings,
+  is_active = true,
+  account_status = 'active';
 
-select 'Edit this script with a real auth user id after schema sync' as next_step;
+INSERT INTO public.shops (user_id, shop_name, shop_description, slug, shop_metadata, is_active, verified)
+SELECT
+  'dec07841-96bd-40fb-8c91-7622d3de6407',
+  'Test Store',
+  'Developer test store — hidden from public discovery',
+  'test-store-dev',
+  '{"is_test_store": true}'::jsonb,
+  true,
+  true
+WHERE NOT EXISTS (
+  SELECT 1 FROM public.shops WHERE user_id = 'dec07841-96bd-40fb-8c91-7622d3de6407'
+);
+
+UPDATE public.shops
+SET shop_metadata = coalesce(shop_metadata, '{}'::jsonb) || '{"is_test_store": true}'::jsonb
+WHERE user_id = 'dec07841-96bd-40fb-8c91-7622d3de6407';
+
+SELECT p.id, p.username, p.privacy_settings->>'is_test_account' AS is_test_account,
+       s.id AS shop_id, s.shop_name, s.shop_metadata->>'is_test_store' AS is_test_store
+FROM public.profiles p
+LEFT JOIN public.shops s ON s.user_id = p.id
+WHERE p.id = 'dec07841-96bd-40fb-8c91-7622d3de6407';
