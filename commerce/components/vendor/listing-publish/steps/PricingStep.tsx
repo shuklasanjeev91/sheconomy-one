@@ -11,8 +11,8 @@ import {
 import type { ListingFormData } from '~/lib/listing/listing.type'
 import type { AppUiTokens } from '~/lib/theme/app-ui'
 
-import { ListingPublishCard, ListingPublishFieldError, ListingPublishTip } from '../ListingPublishCard'
-import { LISTING_METADATA_KEYS, LISTING_PUBLISH_COPY } from '../listing-publish.constants'
+import { ListingPublishCard, ListingPublishFieldError } from '../ListingPublishCard'
+import { LISTING_METADATA_KEYS } from '../listing-publish.constants'
 import { readMetadataBoolean, readMetadataString } from '../listing-publish.utils'
 
 type PricingStepProps = {
@@ -156,13 +156,6 @@ export function PricingStep({
             </YStack>
           </XStack>
         </ListingPublishCard>
-
-        <ListingPublishTip
-          ui={ui}
-          solid
-          title="EXPERT TIP"
-          body={LISTING_PUBLISH_COPY.EXPERT_TIP_PRICING}
-        />
       </YStack>
     </XStack>
   )

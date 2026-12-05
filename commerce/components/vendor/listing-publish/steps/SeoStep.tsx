@@ -13,7 +13,7 @@ import type { ListingFormData } from '~/lib/listing/listing.type'
 import { generateListingSlug } from '~/lib/listing/listing.utils'
 import type { AppUiTokens } from '~/lib/theme/app-ui'
 
-import { ListingPublishCard, ListingPublishFieldError, ListingPublishTip } from '../ListingPublishCard'
+import { ListingPublishCard, ListingPublishFieldError } from '../ListingPublishCard'
 import { LISTING_METADATA_KEYS, LISTING_PUBLISH_COPY } from '../listing-publish.constants'
 import { readMetadataBoolean } from '../listing-publish.utils'
 

@@ -119,16 +119,6 @@ export function CategoriesStep({
                       if (!disabled || checked) onToggleCategory(category.category_id)
                     }}
                   >
-                    <YStack
-                      width={44}
-                      height={44}
-                      borderRadius={10}
-                      backgroundColor={ui.chip}
-                      alignItems="center"
-                      justifyContent="center"
-                    >
-                      <Icons.Tags size={18} color={ui.brand} />
-                    </YStack>
                     <YStack flex={1} gap={2}>
                       <Text fontSize={14} fontWeight="800" color={ui.text}>
                         {category.category}
