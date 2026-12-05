@@ -7,38 +7,35 @@ mutate live customer data while testing.
 |---|---|---|
 | **Git** | Feature branch / PR | `main` |
 | **Vercel** | Preview + Development targets | Production (`www.sheconomy.in`) |
-| **Supabase** | `sheconomy_db` **develop** branch (`foujuxgllyciznlenmbw`) | `sheconomy_db` (`zsaqrrzwygzwrlzgymxk`) |
+| **Supabase** | `sheconomy_db` persistent **`dev`** branch with data (`gltdpaejvweihkpvfozd`) | `sheconomy_db` (`zsaqrrzwygzwrlzgymxk`) |
 | **EAS Update** | `preview` / `development` channels | `production` channel |
 | **`EXPO_PUBLIC_APP_ENV`** | `preview` or `development` | `production` |
 
-## Why a develop branch (not a second project yet)
+## Why a `dev` branch (not a second project yet)
 
 Creating a brand-new Supabase project (`sheconomy_db_dev`) was blocked by
 **overdue invoices** on the SHEconomy org. Until those are settled, the
-developer database is the persistent **develop** preview branch under
-`sheconomy_db`:
+developer database is the persistent **`dev`** preview branch under
+`sheconomy_db`, created with `--with-data` so tables, rows, auth users, and
+storage metadata match production:
 
-- API URL: `https://foujuxgllyciznlenmbw.supabase.co`
-- Dashboard: Supabase → sheconomy_db → Branches → `develop`
+- API URL: `https://gltdpaejvweihkpvfozd.supabase.co`
+- Dashboard: Supabase → sheconomy_db → Branches → `dev`
+- Physical storage **files** are synced from production separately (branch
+  clones DB metadata only)
 
 After invoices are paid, prefer promoting that branch to a standalone project
 named `sheconomy_db_dev` (or create a new project and re-point Preview/EAS).
 
-### Schema sync note
+### Refreshing data from production
 
-Branch auto-migrations can fail because this repo’s migration history starts
-mid-life (no full baseline). Develop was bootstrapped by dumping production
-`public` schema (`supabase db dump --remote`) and applying it to
-`foujuxgllyciznlenmbw` (not production). Re-run that ops path after a branch
-reset. Creating a standalone `sheconomy_db_dev` still needs overdue invoices
-on the SHEconomy org to be settled first.
+```bash
+# Recreate branch (new ref — update Vercel/EAS/config afterwards)
+npx supabase branches create dev --remote=zsaqrrzwygzwrlzgymxk \
+  --persistent --with-data --yes
+```
 
-### Developer seed account (dev only)
-
-- Email: `developer@sheconomy.dev`
-- Username: `sheconomy_developer`
-- Shop: `Test Store` (`shop_metadata.is_test_store = true`)
-- Re-seed helper: [`scripts/seed-dev-developer-account.sql`](../scripts/seed-dev-developer-account.sql)
+Then re-run the storage file sync (prod → branch) if media is missing.
 
 ## Promote workflow
 
@@ -55,7 +52,7 @@ on the SHEconomy org to be settled first.
 ```bash
 # Developer (default)
 EXPO_PUBLIC_APP_ENV=development
-EXPO_PUBLIC_SUPABASE_URL=https://foujuxgllyciznlenmbw.supabase.co
+EXPO_PUBLIC_SUPABASE_URL=https://gltdpaejvweihkpvfozd.supabase.co
 
 # Production-shaped local smoke (rare)
 EXPO_PUBLIC_APP_ENV=production

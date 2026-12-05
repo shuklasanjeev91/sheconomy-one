@@ -1,5 +1,5 @@
 -- Seed a developer / test account on the **developer** Supabase only
--- (foujuxgllyciznlenmbw develop branch). Never run against production
+-- (gltdpaejvweihkpvfozd develop branch). Never run against production
 -- sheconomy_db (zsaqrrzwygzwrlzgymxk).
 --
 -- Applied during env-split setup:
@@ -9,7 +9,7 @@
 --   user id:  dec07841-96bd-40fb-8c91-7622d3de6407
 --
 -- Re-run after a develop branch reset (substitute the Auth user id if needed):
---   npx supabase db query --remote=foujuxgllyciznlenmbw -f scripts/seed-dev-developer-account.sql --yes
+--   npx supabase db query --remote=gltdpaejvweihkpvfozd -f scripts/seed-dev-developer-account.sql --yes
 
 INSERT INTO public.profiles (id, username, full_name, headline, privacy_settings, is_active, account_status)
 VALUES (

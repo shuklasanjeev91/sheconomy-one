@@ -3,7 +3,7 @@
  *
  * Production fallbacks point at sheconomy_db. Preview / development builds must set
  * EXPO_PUBLIC_SUPABASE_URL + EXPO_PUBLIC_SUPABASE_ANON_KEY to sheconomy_db_dev
- * (develop branch ref foujuxgllyciznlenmbw) via Vercel / EAS — never rely on these
+ * (dev branch (data clone) ref gltdpaejvweihkpvfozd) via Vercel / EAS — never rely on these
  * constants for non-production.
  */
 
@@ -13,11 +13,11 @@ export const PUBLIC_SUPABASE_URL = 'https://zsaqrrzwygzwrlzgymxk.supabase.co'
 export const PUBLIC_SUPABASE_ANON_KEY =
   'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InpzYXFycnp3eWd6d3Jsemd5bXhrIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NTEyNTYwMzMsImV4cCI6MjA2NjgzMjAzM30.cFeln0b7EtzPaNmuGTCr3sDn_nU_8uNjaIYL9ER1_U0'
 
-/** Developer / Preview: sheconomy_db develop branch */
-export const DEV_SUPABASE_URL = 'https://foujuxgllyciznlenmbw.supabase.co'
+/** Developer / Preview: sheconomy_db dev branch (data clone) */
+export const DEV_SUPABASE_URL = 'https://gltdpaejvweihkpvfozd.supabase.co'
 
 export const DEV_SUPABASE_ANON_KEY =
-  'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImZvdWp1eGdsbHljaXpubGVubWJ3Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTY0NTgzMjcsImV4cCI6MjExMjAzNDMyN30.YuywwAUSxurUUNfeEknN3YQ865gBuc1tYG6E0dXaoMU'
+  'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImdsdGRwYWVqdndlaWhrcHZmb3pkIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTY0NjQwMzgsImV4cCI6MjExMjA0MDAzOH0.jHKoadHSf_zCSozj7eAH0VxxlzyzoFRIEw4ZCCSrrHc'
 
 export type AppEnvLabel = 'development' | 'preview' | 'production'
 
