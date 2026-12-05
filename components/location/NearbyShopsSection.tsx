@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 
 import { AppLink } from '~/components/navigation/AppLink'
 import { Icons, Text, XStack, YStack } from '~/components/ui'
+import { toUserFacingError } from '~/lib/errors/user-facing'
 import { commerceRoutes } from '~/lib/routes'
 import {
   fetchNearbyShops,
@@ -50,7 +51,11 @@ export function NearbyShopsSection({
       )
       if (cancelled) return
       setShops(result.shops)
-      setError(result.error)
+      setError(
+        result.error
+          ? toUserFacingError(result.error, 'We couldn’t load nearby shops right now.')
+          : null,
+      )
       setLoading(false)
     })()
     return () => {

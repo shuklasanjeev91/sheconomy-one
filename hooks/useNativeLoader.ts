@@ -6,6 +6,7 @@ import {
   seedNativeLoaderCache,
 } from '~/lib/bootstrap/native-loader-cache'
 import { peekAppCache, readAppCache } from '~/lib/cache/app-cache'
+import { toUserFacingError } from '~/lib/errors/user-facing'
 
 type LoaderResult<T> = {
   data: T | null
@@ -38,7 +39,9 @@ export function useNativeLoader<T>(
   const [loading, setLoading] = useState(
     cached?.data === undefined && diskPeek == null && !cached?.error,
   )
-  const [error, setError] = useState<string | null>(cached?.error ?? null)
+  const [error, setError] = useState<string | null>(
+    cached?.error ? toUserFacingError(cached.error) : null,
+  )
 
   useEffect(() => {
     let cancelled = false
@@ -46,7 +49,7 @@ export function useNativeLoader<T>(
     const finish = (value: T | null, err: string | null) => {
       if (cancelled) return
       setData(value)
-      setError(err)
+      setError(err ? toUserFacingError(err) : null)
       setLoading(false)
     }
 
@@ -59,7 +62,7 @@ export function useNativeLoader<T>(
         .catch((err: unknown) => {
           if (cancelled) return
           // Keep seed/previous data; only blank when we have nothing.
-          setError(err instanceof Error ? err.message : String(err))
+          setError(toUserFacingError(err))
           setLoading(false)
         })
     }
@@ -68,7 +71,7 @@ export function useNativeLoader<T>(
       if (!cacheKey) {
         run()
           .then((value) => finish(value, null))
-          .catch((err) => finish(null, err instanceof Error ? err.message : String(err)))
+          .catch((err) => finish(null, toUserFacingError(err)))
         return
       }
 

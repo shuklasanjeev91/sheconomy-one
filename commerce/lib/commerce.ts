@@ -22,6 +22,8 @@ import {
 import { isStorefrontCategoryVisible } from '~/commerce/lib/category-visibility'
 import { ACTIVE_LISTING_FILTER } from '~/commerce/lib/listing-visibility'
 import { formatShopLocation, normalizeShopAddress } from '~/commerce/lib/shop-location'
+import { toUserFacingError } from '~/lib/errors/user-facing'
+import { toFriendlyShopError } from '~/lib/shop/shop.errors'
 import { supabase } from '~/lib/supabase/client'
 import { commerceRoutes } from '~/lib/routes'
 
@@ -824,30 +826,41 @@ export async function fetchShopsBrowsePage(
       break
   }
 
-  const { data, error } = await query.range(from, to)
+  try {
+    const { data, error } = await query.range(from, to)
 
-  if (error) {
+    if (error) {
+      return {
+        items: [],
+        page,
+        pageSize,
+        hasMore: false,
+        error: toFriendlyShopError(error, 'We couldn’t load shops right now. Please try again.'),
+        totalCount: 0,
+      }
+    }
+
+    const items = (data ?? []).map((row) =>
+      mapShopSummaryRow(row as ShopSummary & { shop_addresses?: unknown }),
+    )
+
+    return {
+      items,
+      page,
+      pageSize,
+      hasMore: items.length === pageSize,
+      error: null,
+      totalCount: items.length,
+    }
+  } catch (error) {
     return {
       items: [],
       page,
       pageSize,
       hasMore: false,
-      error: error.message,
+      error: toFriendlyShopError(error, 'We couldn’t load shops right now. Please try again.'),
       totalCount: 0,
     }
-  }
-
-  const items = (data ?? []).map((row) =>
-    mapShopSummaryRow(row as ShopSummary & { shop_addresses?: unknown }),
-  )
-
-  return {
-    items,
-    page,
-    pageSize,
-    hasMore: items.length === pageSize,
-    error: null,
-    totalCount: items.length,
   }
 }
 
@@ -867,26 +880,42 @@ export async function fetchShopsPage(
   const from = page * pageSize
   const to = from + pageSize - 1
 
-  const { data, error } = await supabase
-    .from('shops')
-    .select(SHOP_BROWSE_SELECT)
-    .eq('is_active', true)
-    .order('average_rating', { ascending: false, nullsFirst: false })
-    .range(from, to)
+  try {
+    const { data, error } = await supabase
+      .from('shops')
+      .select(SHOP_BROWSE_SELECT)
+      .eq('is_active', true)
+      .order('average_rating', { ascending: false, nullsFirst: false })
+      .range(from, to)
 
-  if (error) {
-    return { items: [], page, pageSize, hasMore: false, error: error.message }
-  }
+    if (error) {
+      return {
+        items: [],
+        page,
+        pageSize,
+        hasMore: false,
+        error: toFriendlyShopError(error, 'We couldn’t load shops right now. Please try again.'),
+      }
+    }
 
-  const items = (data ?? []).map((row) =>
-    mapShopSummaryRow(row as ShopSummary & { shop_addresses?: unknown }),
-  )
-  return {
-    items,
-    page,
-    pageSize,
-    hasMore: items.length === pageSize,
-    error: null,
+    const items = (data ?? []).map((row) =>
+      mapShopSummaryRow(row as ShopSummary & { shop_addresses?: unknown }),
+    )
+    return {
+      items,
+      page,
+      pageSize,
+      hasMore: items.length === pageSize,
+      error: null,
+    }
+  } catch (error) {
+    return {
+      items: [],
+      page,
+      pageSize,
+      hasMore: false,
+      error: toFriendlyShopError(error, 'We couldn’t load shops right now. Please try again.'),
+    }
   }
 }
 
@@ -1501,20 +1530,74 @@ export async function fetchHomeBootstrap(): Promise<{
   error: string | null
   feedSeeds?: HomeBootstrapFeedSeeds
 }> {
-  // One round-trip set: stats + the same feeds the home sections/hero use.
-  const [{ data: statsRow, error }, shops, physical, digital, trending, categories, featured] =
-    await Promise.all([
-      supabase.from('marketplace_statistics').select('*').maybeSingle(),
-      fetchShopsPage(0, COMMERCE_HORIZONTAL_PAGE_SIZE),
-      fetchListingFeedPage('physical', 0),
-      fetchListingFeedPage('digital', 0),
-      fetchListingFeedPage('trending', 0),
-      fetchCategoriesPage(0, CATEGORY_RAIL_PAGE_SIZE),
-      fetchListingFeedPage('featured', 0),
-    ])
+  // Cap concurrency — RN 0.83 FileReader can race under large Promise.all bursts
+  // on physical iOS ("Unable to resolve data for blob").
+  const emptyPage = <T,>(): PaginatedResult<T> => ({
+    items: [],
+    page: 0,
+    pageSize: COMMERCE_HORIZONTAL_PAGE_SIZE,
+    hasMore: false,
+    error: null,
+  })
 
-  if (error) {
-    return { data: null, error: error.message }
+  async function settledFeed<T>(
+    task: () => Promise<PaginatedResult<T>>,
+  ): Promise<PaginatedResult<T>> {
+    try {
+      return await task()
+    } catch (error) {
+      return {
+        ...emptyPage<T>(),
+        error: toFriendlyShopError(error, 'We couldn’t load this section right now.'),
+      }
+    }
+  }
+
+  // Wave 1: stats + shops (what the hard-fail card previously blamed).
+  const [statsResult, shops] = await Promise.all([
+    supabase
+      .from('marketplace_statistics')
+      .select('*')
+      .maybeSingle()
+      .then(
+        (result) => result,
+        (error: unknown) => ({
+          data: null,
+          error: { message: toUserFacingError(error, 'We couldn’t load marketplace stats.') },
+        }),
+      ),
+    settledFeed(() => fetchShopsPage(0, COMMERCE_HORIZONTAL_PAGE_SIZE)),
+  ])
+
+  // Wave 2: listing/category rails used for hero imagery.
+  const [physical, digital, trending, categories, featured] = await Promise.all([
+    settledFeed(() => fetchListingFeedPage('physical', 0)),
+    settledFeed(() => fetchListingFeedPage('digital', 0)),
+    settledFeed(() => fetchListingFeedPage('trending', 0)),
+    settledFeed(() => fetchCategoriesPage(0, CATEGORY_RAIL_PAGE_SIZE)),
+    settledFeed(() => fetchListingFeedPage('featured', 0)),
+  ])
+
+  const statsRow = statsResult.data
+  const statsError = statsResult.error
+
+  // Soft-fail: still paint home with defaults when stats fail; never surface
+  // raw blob transport errors as a hard home failure in production.
+  if (statsError && !statsRow) {
+    const friendly = toFriendlyShopError(
+      statsError,
+      'We couldn’t load the marketplace right now. Please try again.',
+    )
+    // Only hard-fail when we also have no feed seeds to show.
+    const hasAnyFeed =
+      shops.items.length > 0 ||
+      physical.items.length > 0 ||
+      digital.items.length > 0 ||
+      trending.items.length > 0 ||
+      featured.items.length > 0
+    if (!hasAnyFeed) {
+      return { data: null, error: friendly }
+    }
   }
 
   const stats: CommerceStats = statsRow

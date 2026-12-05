@@ -48,6 +48,7 @@ import {
   XStack,
   YStack,
 } from '~/components/ui'
+import { toUserFacingError } from '~/lib/errors/user-facing'
 import { IdleMount } from '~/components/IdleMount'
 import { FullWidthLayout, PageSection } from '~/components/layout'
 import { NearbyShopsSection, NearYouLocationChip } from '~/components/location'
@@ -123,6 +124,10 @@ export function HomeScreen({ data, error, loading = false }: HomeScreenProps) {
 
   // Only hard-fail after the loader finished with nothing usable.
   if (!loading && (error || !data)) {
+    const friendly = toUserFacingError(
+      error,
+      'We couldn’t load shops right now. Please try again shortly.',
+    )
     return (
       <FullWidthLayout>
         <PageSection paddingVertical="$10">
@@ -134,7 +139,8 @@ export function HomeScreen({ data, error, loading = false }: HomeScreenProps) {
                   Could not load shops
                 </Text>
               </XStack>
-              <Paragraph color={ui.textSecondary}>{error ?? 'Please try again shortly.'}</Paragraph>
+              {/* Production: friendly copy only. __DEV__: includes technical detail. */}
+              <Paragraph color={ui.textSecondary}>{friendly}</Paragraph>
               <AppLink href={routes.home} asChild>
                 <Button tone="primary" size="$4" alignSelf="flex-start" borderRadius={999}>
                   Browse shops

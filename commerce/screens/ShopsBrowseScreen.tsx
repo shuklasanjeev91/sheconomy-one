@@ -4,8 +4,9 @@ import { AppLink } from '~/components/navigation/AppLink'
 import { ShopFiltersBar } from '~/commerce/components/ShopFiltersBar'
 import { ShopGrid } from '~/commerce/components/ShopGrid'
 import { useShopsBrowse } from '~/commerce/hooks/useShopsBrowse'
-import { Spinner, Text, Theme, YStack, useMedia } from '~/components/ui'
+import { Button, Spinner, Text, Theme, YStack, useMedia } from '~/components/ui'
 import { BRAND_THEME, getShadowStyle, radius } from '~/config/tokens'
+import { toUserFacingError } from '~/lib/errors/user-facing'
 import { commerceRoutes } from '~/lib/routes'
 import { FullWidthLayout, PageSection } from '~/components/layout'
 import { NearbyShopsSection, NearYouLocationChip } from '~/components/location'
@@ -64,7 +65,26 @@ export function ShopsBrowseScreen() {
             <Spinner size="large" />
           </YStack>
         ) : error ? (
-          <Text color={ui.textSecondary}>{error}</Text>
+          <YStack
+            alignItems="center"
+            gap="$3"
+            paddingVertical="$8"
+            paddingHorizontal="$4"
+            borderRadius={radius.card}
+            backgroundColor={ui.surfaceMuted}
+            borderWidth={1}
+            borderColor={ui.borderSubtle}
+          >
+            <Text fontWeight="700" fontSize={16} color={ui.text} textAlign="center">
+              Couldn’t load shops
+            </Text>
+            <Text fontSize={14} color={ui.textSecondary} textAlign="center" maxWidth={420}>
+              {toUserFacingError(error, 'Please check your connection and try again.')}
+            </Text>
+            <Button tone="primary" size="$3" borderRadius={999} onPress={() => refresh()}>
+              Try again
+            </Button>
+          </YStack>
         ) : items.length === 0 ? (
           <YStack
             alignItems="center"

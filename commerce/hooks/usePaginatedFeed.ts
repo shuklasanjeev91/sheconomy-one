@@ -3,6 +3,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { peekAppCache, readAppCache, writeAppCache } from '~/lib/cache/app-cache'
 import { FEED_FRESH_MS, isFeedFresh, markFeedFresh } from '~/lib/cache/feed-freshness'
 import { useAutoRefresh } from '~/lib/cache/useAutoRefresh'
+import { toUserFacingError } from '~/lib/errors/user-facing'
 import { scheduleIdle } from '~/lib/schedule-idle'
 import type { PaginatedResult } from '~/lib/supabase/commerce'
 import { useOnReconnect } from '~/providers/ConnectivityProvider'
@@ -154,7 +155,7 @@ export function usePaginatedFeed<T extends { id: string }>({
       if (generation !== fetchGenerationRef.current) return
 
       if (result.error) {
-        setError(result.error)
+        setError(toUserFacingError(result.error))
         return
       }
 
@@ -206,7 +207,7 @@ export function usePaginatedFeed<T extends { id: string }>({
 
         if (result.error) {
           // Preserve cached / already-loaded content instead of wiping the list.
-          setError(result.error)
+          setError(toUserFacingError(result.error))
           if (!append && !hasItemsRef.current) {
             setHasMore(false)
             hasMoreRef.current = false

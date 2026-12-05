@@ -6,6 +6,8 @@
  * always shows a human, actionable message instead of a Postgres code.
  */
 
+import { toUserFacingError } from '~/lib/errors/user-facing'
+
 /** Stable, translatable error keys for known shop failure modes. */
 export const SHOP_ERROR_CODES = {
   NOT_AUTHENTICATED: 'shop/not-authenticated',
@@ -95,7 +97,25 @@ export function classifyShopError(error: unknown): ShopErrorCode {
     }
     if (message.includes('already following')) return SHOP_ERROR_CODES.ALREADY_FOLLOWING
     if (message.includes('own shop')) return SHOP_ERROR_CODES.CANNOT_FOLLOW_OWN
-    if (message.includes('network') || message.includes('fetch') || message.includes('timeout')) {
+    if (
+      message.includes('network') ||
+      message.includes('fetch') ||
+      message.includes('timeout') ||
+      message.includes('unable to resolve data for blob') ||
+      message.includes('specified blob is invalid')
+    ) {
+      return SHOP_ERROR_CODES.NETWORK
+    }
+  }
+
+  if (typeof error === 'string') {
+    const message = error.toLowerCase()
+    if (
+      message.includes('unable to resolve data for blob') ||
+      message.includes('specified blob is invalid') ||
+      message.includes('network') ||
+      message.includes('fetch')
+    ) {
       return SHOP_ERROR_CODES.NETWORK
     }
   }
@@ -107,18 +127,18 @@ export function classifyShopError(error: unknown): ShopErrorCode {
  * Turn any thrown value / Supabase error into a friendly, user-facing message.
  * Prefers a caller-supplied context prefix (e.g. "Couldn’t update shop") when
  * the underlying error is generic.
+ *
+ * Never returns raw transport / blob / SQL text in production — that detail is
+ * __DEV__-only via `toUserFacingError`.
  */
 export function toFriendlyShopError(error: unknown, fallback?: string): string {
   if (error instanceof ShopError) return error.message
 
   const code = classifyShopError(error)
+  const base =
+    code === SHOP_ERROR_CODES.UNKNOWN
+      ? (fallback ?? SHOP_ERROR_MESSAGES[SHOP_ERROR_CODES.UNKNOWN])
+      : SHOP_ERROR_MESSAGES[code]
 
-  // For genuinely unknown errors, surface the raw message if it looks helpful.
-  if (code === SHOP_ERROR_CODES.UNKNOWN) {
-    if (isSupabaseLikeError(error) && error.message) return error.message
-    if (typeof error === 'string' && error.trim()) return error
-    return fallback ?? SHOP_ERROR_MESSAGES[SHOP_ERROR_CODES.UNKNOWN]
-  }
-
-  return SHOP_ERROR_MESSAGES[code]
+  return toUserFacingError(error, base)
 }
