@@ -125,8 +125,6 @@ export const LISTING_PUBLISH_COPY = {
   LAST_SAVED_PREFIX: 'Last saved:',
   LAST_SAVED_NEVER: 'Not saved yet',
   IMAGES_REQUIRED_BANNER: 'Images Required: Please upload at least 3 high-quality product images to proceed with listing.',
-  LISTING_TIP_CATEGORIES:
-    'Vendors who select specific sub-categories see a 24% increase in discovery rates. Our Orchestrator AI will verify these tags after you publish.',
   EXPERT_TIP_PRICING:
     "Products with 'Accept Offers' enabled see a 14% higher engagement rate. Bulk discounts are recommended for items in the Lifestyle category.",
   IMAGE_GUIDELINES: [
