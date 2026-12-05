@@ -1,8 +1,8 @@
-import { PUBLIC_SUPABASE_ANON_KEY, PUBLIC_SUPABASE_URL } from '~/config/supabase-public'
+import { resolvePublicSupabase } from '~/config/supabase-public'
 
 type SupabaseEnvKey = 'EXPO_PUBLIC_SUPABASE_URL' | 'EXPO_PUBLIC_SUPABASE_ANON_KEY'
 
-function readEnv(key: SupabaseEnvKey): string {
+function readEnv(key: SupabaseEnvKey): string | undefined {
   const candidates = [typeof process !== 'undefined' ? process.env[key] : undefined]
 
   for (const value of candidates) {
@@ -11,18 +11,29 @@ function readEnv(key: SupabaseEnvKey): string {
     }
   }
 
-  if (key === 'EXPO_PUBLIC_SUPABASE_URL') return PUBLIC_SUPABASE_URL
-  return PUBLIC_SUPABASE_ANON_KEY
+  return undefined
 }
 
-const supabaseUrl = readEnv('EXPO_PUBLIC_SUPABASE_URL')
-const supabaseAnonKey = readEnv('EXPO_PUBLIC_SUPABASE_ANON_KEY')
+const fallback = resolvePublicSupabase(process.env.EXPO_PUBLIC_APP_ENV)
+const supabaseUrl = readEnv('EXPO_PUBLIC_SUPABASE_URL') ?? fallback.url
+const supabaseAnonKey = readEnv('EXPO_PUBLIC_SUPABASE_ANON_KEY') ?? fallback.anonKey
+
+function projectIdFromUrl(url: string): string {
+  try {
+    const host = new URL(url).hostname
+    return host.split('.')[0] || 'unknown'
+  } catch {
+    return 'unknown'
+  }
+}
+
+const projectId = projectIdFromUrl(supabaseUrl)
 
 export const supabaseConfig = {
   url: supabaseUrl,
   anonKey: supabaseAnonKey,
-  projectId: 'zsaqrrzwygzwrlzgymxk',
-  projectName: 'sheconomy_db',
+  projectId,
+  projectName: projectId === 'zsaqrrzwygzwrlzgymxk' ? 'sheconomy_db' : 'sheconomy_db_dev',
 } as const
 
 export function assertSupabaseConfig(): void {

@@ -5,7 +5,7 @@ import { one } from 'one/vite'
 import { tamaguiPlugin } from '@tamagui/vite-plugin'
 
 import { APP_SCHEME, DEFAULT_APP_ORIGIN, getAppLinkingPrefixes, normalizeAppOrigin } from './config/app-origin'
-import { PUBLIC_SUPABASE_ANON_KEY, PUBLIC_SUPABASE_URL } from './config/supabase-public'
+import { resolvePublicSupabase } from './config/supabase-public'
 
 const fromProjectRoot = (path: string) => fileURLToPath(new URL(path, import.meta.url).toString())
 
@@ -26,6 +26,7 @@ function loadProjectEnv(mode: string) {
     'EXPO_PUBLIC_WEB_APP_URL',
     'EXPO_PUBLIC_ONESIGNAL_APP_ID',
     'EXPO_PUBLIC_AI_SERVICE_URL',
+    'EXPO_PUBLIC_APP_ENV',
     'ONE_SERVER_URL',
     'ONE_CACHE_KEY',
   ] as const
@@ -42,6 +43,7 @@ function loadProjectEnv(mode: string) {
 export default defineConfig(({ mode }) => {
   clearTamaguiViteCaches()
   const env = loadProjectEnv(mode)
+  const supabaseFallback = resolvePublicSupabase(env.EXPO_PUBLIC_APP_ENV || mode)
   const appOrigin = normalizeAppOrigin(
     env.EXPO_PUBLIC_WEB_APP_URL || env.ONE_SERVER_URL || DEFAULT_APP_ORIGIN,
   )
@@ -645,18 +647,18 @@ if (typeof g.Response !== 'function') {
       'process.env.ONE_SUSPEND_ROUTES_NATIVE': JSON.stringify('0'),
       'process.env.ONE_SUSPEND_ROUTES': JSON.stringify('0'),
       'import.meta.env.EXPO_PUBLIC_SUPABASE_URL': JSON.stringify(
-        env.EXPO_PUBLIC_SUPABASE_URL?.trim() || PUBLIC_SUPABASE_URL,
+        env.EXPO_PUBLIC_SUPABASE_URL?.trim() || supabaseFallback.url,
       ),
       'import.meta.env.EXPO_PUBLIC_SUPABASE_ANON_KEY': JSON.stringify(
-        env.EXPO_PUBLIC_SUPABASE_ANON_KEY?.trim() || PUBLIC_SUPABASE_ANON_KEY,
+        env.EXPO_PUBLIC_SUPABASE_ANON_KEY?.trim() || supabaseFallback.anonKey,
       ),
       'import.meta.env.EXPO_PUBLIC_WEB_APP_URL': JSON.stringify(appOrigin),
       'import.meta.env.ONE_SERVER_URL': JSON.stringify(appOrigin),
       'process.env.EXPO_PUBLIC_SUPABASE_URL': JSON.stringify(
-        env.EXPO_PUBLIC_SUPABASE_URL?.trim() || PUBLIC_SUPABASE_URL,
+        env.EXPO_PUBLIC_SUPABASE_URL?.trim() || supabaseFallback.url,
       ),
       'process.env.EXPO_PUBLIC_SUPABASE_ANON_KEY': JSON.stringify(
-        env.EXPO_PUBLIC_SUPABASE_ANON_KEY?.trim() || PUBLIC_SUPABASE_ANON_KEY,
+        env.EXPO_PUBLIC_SUPABASE_ANON_KEY?.trim() || supabaseFallback.anonKey,
       ),
       'process.env.EXPO_PUBLIC_WEB_APP_URL': JSON.stringify(appOrigin),
       'import.meta.env.EXPO_PUBLIC_ONESIGNAL_APP_ID': JSON.stringify(
