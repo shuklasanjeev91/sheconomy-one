@@ -56,6 +56,7 @@ import {
   shopCurrencyFor,
 } from '~/commerce/lib/checkout-display-pricing'
 import { useFormatCurrency } from '~/hooks/useFormatCurrency'
+import { developerErrorText } from '~/lib/errors/user-facing'
 import { copyToClipboard } from '~/lib/platform/clipboard'
 import { commerceRoutes } from '~/lib/routes'
 import { useAppLayout } from '~/hooks/useAppLayout'
@@ -115,6 +116,8 @@ export function CartScreen() {
       setListingStock(stock)
     })
   }, [items, savedItems])
+
+  const displayError = developerErrorText(error)
 
   const sellerGroups = useMemo(() => groupCartItemsBySeller(items), [items])
 
@@ -660,9 +663,9 @@ export function CartScreen() {
                         Some items became unavailable and were removed from your cart.
                       </Text>
                     ) : null}
-                    {error ? (
+                    {displayError ? (
                       <Text color={c.brand} fontSize={14}>
-                        {error}
+                        {displayError}
                       </Text>
                     ) : null}
                     {savedForLaterShelf}
@@ -683,9 +686,9 @@ export function CartScreen() {
                         Some items became unavailable and were removed from your cart.
                       </Text>
                     ) : null}
-                    {error ? (
+                    {displayError ? (
                       <Text color={c.brand} fontSize={14}>
-                        {error}
+                        {displayError}
                       </Text>
                     ) : null}
                     {savedForLaterShelf}
@@ -705,9 +708,9 @@ export function CartScreen() {
                   Some items became unavailable and were removed from your cart.
                 </Text>
               ) : null}
-              {error ? (
+              {displayError ? (
                 <Text color={c.brand} fontSize={14}>
-                  {error}
+                  {displayError}
                 </Text>
               ) : null}
               {mobileSummary}

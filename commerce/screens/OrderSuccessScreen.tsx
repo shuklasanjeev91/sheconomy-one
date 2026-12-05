@@ -28,6 +28,7 @@ import { Button, Icons, Spinner, Text, XStack, YStack, useAppToast } from '~/com
 import { PageContent } from '~/components/layout'
 import { useAppLayout } from '~/hooks/useAppLayout'
 import { formatCurrency } from '~/lib/format'
+import { developerErrorText } from '~/lib/errors/user-facing'
 import { formatOrderDate } from '~/lib/orders/order.utils'
 import { openExternalUrl } from '~/lib/platform/openUrl'
 import { getInviteShareUrlWithRewardsUtm, REWARDS_BRAND } from '~/lib/rewards'
@@ -341,7 +342,7 @@ export function OrderSuccessScreen() {
               Couldn’t load this order
             </Text>
             <Text fontSize={14} color={ui.textMuted} textAlign="center">
-              {error}
+              {developerErrorText(error)}
             </Text>
             <Button tone="primary" size="$3" borderRadius={999} onPress={() => void load()}>
               Try again

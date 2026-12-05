@@ -1,7 +1,7 @@
 import { Component, type ErrorInfo, type ReactNode } from 'react'
 import { Platform } from 'react-native'
 
-import { Button, Icons, Text, YStack } from '~/components/ui'
+import { DevOnlyErrorFallback } from '~/components/DevOnlyErrorFallback'
 import { logger } from '~/lib/api'
 import { toFriendlyGenderError } from '~/lib/gender-verification'
 
@@ -56,18 +56,11 @@ export class GenderVerificationErrorBoundary extends Component<Props, State> {
     const message = toFriendlyGenderError(this.state.error)
 
     return (
-      <YStack alignItems="center" justifyContent="center" padding="$6" gap="$4" width="100%">
-        <Icons.AlertTriangle size={30} color="#b45309" />
-        <Text fontSize={18} fontWeight="700" textAlign="center">
-          {this.props.title ?? 'Verification couldn’t continue'}
-        </Text>
-        <Text fontSize={14} color="$color10" textAlign="center" maxWidth={420} lineHeight={22}>
-          {message}
-        </Text>
-        <Button size="$4" theme="active" borderRadius={999} onPress={this.handleRetry}>
-          Try again
-        </Button>
-      </YStack>
+      <DevOnlyErrorFallback
+        title={this.props.title ?? 'Verification couldn’t continue'}
+        message={message}
+        onRetry={this.handleRetry}
+      />
     )
   }
 }

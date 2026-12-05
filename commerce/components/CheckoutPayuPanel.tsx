@@ -36,6 +36,7 @@ import {
   verifyShepayPayuPayment,
 } from '~/commerce/lib/shepay'
 import { platformPayuService } from '~/lib/platform-payu'
+import { developerErrorText } from '~/lib/errors/user-facing'
 import { Button, Input, Spinner, Text, XStack, YStack } from '~/components/ui'
 import { useAppLayout } from '~/hooks/useAppLayout'
 import type { AppUiTokens } from '~/lib/theme/app-ui'
@@ -858,7 +859,7 @@ export function CheckoutPayuPanel({
 
         {error ? (
           <Text fontSize={13} color={ui.danger} textAlign="center">
-            {error}
+            {developerErrorText(error)}
           </Text>
         ) : null}
 
@@ -968,7 +969,7 @@ export function CheckoutPayuPanel({
       {error ? (
         <YStack gap="$2">
           <Text fontSize={13} color={ui.danger}>
-            {error}
+            {developerErrorText(error)}
           </Text>
           <XStack gap="$2" flexWrap="wrap">
             <Button

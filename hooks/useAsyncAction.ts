@@ -2,6 +2,7 @@ import { useCallback, useMemo, useState } from 'react'
 
 import { useAppToast } from '~/components/ui'
 import { createAsyncActionLock } from '~/lib/async/async-action-lock'
+import { isDeveloperErrorVisible } from '~/lib/errors/user-facing'
 import { feedback } from '~/lib/platform/feedback'
 
 type AsyncActionOptions = {
@@ -43,7 +44,14 @@ export function useAsyncAction() {
             void feedback('warning')
           }
           opts.onError?.(error)
-          const message = error instanceof Error ? error.message : String(error)
+          // Production: resolveToastText drops danger/failure toasts; avoid
+          // forwarding raw error.message as the body even in __DEV__ paths that
+          // might later change tone heuristics.
+          const message = isDeveloperErrorVisible()
+            ? error instanceof Error
+              ? error.message
+              : String(error)
+            : undefined
           toast.show(opts.errorTitle ?? 'Something went wrong', {
             tone: 'danger',
             message: message || undefined,

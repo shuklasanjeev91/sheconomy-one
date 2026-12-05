@@ -22,6 +22,7 @@ import { HorizontalScrollRow } from '~/components/layout'
 import { ScreenSearchField } from '~/components/search'
 import { Button, Icons, Spinner, Text, XStack, YStack, useAppToast } from '~/components/ui'
 import { filterBySearchQuery } from '~/lib/search'
+import { developerErrorText } from '~/lib/errors/user-facing'
 import { INVALIDATION_TOPICS } from '~/lib/cache/invalidation'
 import { useAutoRefresh } from '~/lib/cache/useAutoRefresh'
 import { BRAND_NAME } from '~/config/brand'
@@ -278,7 +279,7 @@ export function SavedPostsScreen() {
           </AppLink>
         </YStack>
       ) : error ? (
-        <Text color="$red10">{error}</Text>
+        <Text color="$red10">{developerErrorText(error)}</Text>
       ) : items.length === 0 ? (
         <YStack gap="$3" paddingVertical="$6">
           <Icons.Bookmark size={28} color={ui.textMuted} />

@@ -4,7 +4,11 @@
  * Raw Supabase / network errors funnel through `toFriendlyOrderError` so the UI
  * (toasts, banners, the VendorOrderErrorBoundary) always shows a human,
  * actionable message instead of a Postgres code. Mirrors `shop.errors`.
+ *
+ * Production customers never see failure-detail copy — blank outside `__DEV__`.
  */
+
+import { isDeveloperErrorVisible } from '~/lib/errors/user-facing'
 
 /** Stable, translatable error keys for known order failure modes. */
 export const ORDER_ERROR_CODES = {
@@ -101,8 +105,11 @@ export function classifyOrderError(error: unknown): OrderErrorCode {
 /**
  * Turn any thrown value / Supabase error into a friendly, user-facing message.
  * Prefers a caller-supplied fallback when the underlying error is generic.
+ * Production: returns '' so callers/toasts/boundaries show no failure detail.
  */
 export function toFriendlyOrderError(error: unknown, fallback?: string): string {
+  if (!isDeveloperErrorVisible()) return ''
+
   if (error instanceof OrderError) return error.message
 
   const code = classifyOrderError(error)

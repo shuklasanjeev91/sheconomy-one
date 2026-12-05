@@ -7,6 +7,7 @@
  * a Postgres code. Mirrors `listing.errors` / `shop.errors` to stay symmetric.
  */
 
+import { isDeveloperErrorVisible } from '~/lib/errors/user-facing'
 /** Stable, translatable error keys for known category failure modes. */
 export const CATEGORY_ERROR_CODES = {
   NOT_AUTHENTICATED: 'category/not-authenticated',
@@ -144,6 +145,8 @@ export function classifyCategoryError(error: unknown): CategoryErrorCode {
  * Prefers a caller-supplied context prefix when the underlying error is generic.
  */
 export function toFriendlyCategoryError(error: unknown, fallback?: string): string {
+  if (!isDeveloperErrorVisible()) return ''
+
   if (error instanceof CategoryError) return error.message
 
   const code = classifyCategoryError(error)

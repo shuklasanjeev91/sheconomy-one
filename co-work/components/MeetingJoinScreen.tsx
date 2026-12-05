@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { developerErrorText } from '~/lib/errors/user-facing'
 import { RnPressable as Pressable } from '~/co-work/components/RnPressable'
 
 import { Avatar, Button, Checkbox, Field, Icons, Input, ScrollView, Text, XStack, YStack } from '~/components/ui'
@@ -321,7 +322,7 @@ export function MeetingJoinScreen({
 
       {error ? (
         <Text color={coworkUi.danger} textAlign="center">
-          {error}
+          {developerErrorText(error)}
         </Text>
       ) : null}
 

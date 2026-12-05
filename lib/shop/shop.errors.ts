@@ -6,7 +6,7 @@
  * always shows a human, actionable message instead of a Postgres code.
  */
 
-import { toUserFacingError } from '~/lib/errors/user-facing'
+import { isDeveloperErrorVisible, toUserFacingError } from '~/lib/errors/user-facing'
 
 /** Stable, translatable error keys for known shop failure modes. */
 export const SHOP_ERROR_CODES = {
@@ -132,6 +132,9 @@ export function classifyShopError(error: unknown): ShopErrorCode {
  * __DEV__-only via `toUserFacingError`.
  */
 export function toFriendlyShopError(error: unknown, fallback?: string): string {
+  // Production: blank so toasts/boundaries never paint failure-detail copy.
+  if (!isDeveloperErrorVisible()) return ''
+
   if (error instanceof ShopError) return error.message
 
   const code = classifyShopError(error)

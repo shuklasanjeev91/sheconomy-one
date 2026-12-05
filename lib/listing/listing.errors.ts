@@ -8,6 +8,7 @@
  * Mirrors `shop.errors` so the two modules stay symmetric.
  */
 
+import { isDeveloperErrorVisible } from '~/lib/errors/user-facing'
 /** Stable, translatable error keys for known listing failure modes. */
 export const LISTING_ERROR_CODES = {
   NOT_AUTHENTICATED: 'listing/not-authenticated',
@@ -141,6 +142,8 @@ export function classifyListingError(error: unknown): ListingErrorCode {
  * Prefers a caller-supplied context prefix when the underlying error is generic.
  */
 export function toFriendlyListingError(error: unknown, fallback?: string): string {
+  if (!isDeveloperErrorVisible()) return ''
+
   if (error instanceof ListingError) return error.message
 
   const code = classifyListingError(error)

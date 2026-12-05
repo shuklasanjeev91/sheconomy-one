@@ -15,6 +15,7 @@ import { FullWidthLayout, PageSection } from '~/components/layout'
 import { useAuth } from '~/hooks/useAuth'
 import { useProfile } from '~/hooks/useProfile'
 import { commerceRoutes, communityRoutes } from '~/lib/routes'
+import { developerErrorText } from '~/lib/errors/user-facing'
 import { useAppUi } from '~/lib/theme/useAppUi'
 import { navigateApp } from '~/lib/platform/navigate'
 
@@ -77,7 +78,7 @@ export function ProfileScreen() {
           padding="$4"
           marginBottom="$4"
         >
-          <Text color="$red10">{error}</Text>
+          <Text color="$red10">{developerErrorText(error)}</Text>
         </YStack>
       ) : null}
 

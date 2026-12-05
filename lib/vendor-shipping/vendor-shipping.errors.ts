@@ -1,3 +1,4 @@
+import { isDeveloperErrorVisible } from '~/lib/errors/user-facing'
 export const VENDOR_SHIPPING_ERROR_CODES = {
   NOT_AUTHENTICATED: 'NOT_AUTHENTICATED',
   SHOP_NOT_FOUND: 'SHOP_NOT_FOUND',
@@ -32,6 +33,8 @@ const FRIENDLY: Record<string, string> = {
 }
 
 export function toFriendlyVendorShippingError(error: unknown, fallback?: string): string {
+  if (!isDeveloperErrorVisible()) return ''
+
   if (error instanceof VendorShippingError) {
     return FRIENDLY[error.code] ?? error.message
   }

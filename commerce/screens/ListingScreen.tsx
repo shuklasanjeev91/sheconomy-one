@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState, memo, type ReactNode } from 'react'
-import { Alert, Platform } from 'react-native'
+import { Platform } from 'react-native'
 import { useParams } from 'one'
 
 import { AI_NAME } from '~/config/brand'
@@ -114,6 +114,7 @@ import { getShopSlug } from '~/lib/supabase/commerce'
 import { commerceRoutes } from '~/lib/routes'
 import { buildSignInUrl } from '~/lib/auth/redirect'
 import { getListingShareUrl } from '~/lib/share'
+import { alertUserFacingError } from '~/lib/errors/user-facing'
 import { useAppUi } from '~/lib/theme/useAppUi'
 import { usePageSeo } from '~/components/seo/RouteSeo'
 import { productJsonLd } from '~/lib/seo/json-ld'
@@ -589,7 +590,7 @@ export function ListingScreen({
           setOptimisticInCart(false)
           toast.show('Could not add to cart', { tone: 'danger', message: cartError, duration: 5000 })
           if (Platform.OS !== 'web') {
-            Alert.alert('Could not add to cart', cartError)
+            alertUserFacingError('Could not add to cart', cartError)
           }
           return
         }
@@ -616,7 +617,7 @@ export function ListingScreen({
           duration: 5000,
         })
         if (Platform.OS !== 'web') {
-          Alert.alert('Could not add to cart', message)
+          alertUserFacingError('Could not add to cart', message)
         }
       } finally {
         clearTimeout(failsafe)

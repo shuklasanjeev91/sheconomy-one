@@ -3,6 +3,7 @@ import { Platform, StyleSheet, Text as RNText, View } from 'react-native'
 import { RnPressable as Pressable } from '~/co-work/components/RnPressable'
 
 import { logger } from '~/lib/api'
+import { isDeveloperErrorVisible } from '~/lib/errors/user-facing'
 import { appRoutes } from '~/lib/routes'
 import { replaceApp } from '~/lib/platform/navigate'
 
@@ -67,18 +68,23 @@ function FatalErrorFallback({
 }) {
   return (
     <View style={styles.root}>
-      <RNText style={styles.title}>Something went wrong</RNText>
-      <RNText style={styles.body}>
-        We hit an unexpected problem. Your work is safe — try again, or head home and continue.
-      </RNText>
-      {showDetail ? <RNText style={styles.detail}>{message}</RNText> : null}
-      {showDetail && detailExtra ? <RNText style={styles.detail}>{detailExtra}</RNText> : null}
-      <View style={styles.refBox}>
-        <RNText style={styles.refLabel}>Support reference</RNText>
-        <Pressable onPress={onCopyRef} accessibilityRole="button">
-          <RNText style={styles.refValue}>{supportRef}</RNText>
-        </Pressable>
-      </View>
+      {/* Customers never see error copy — only recovery actions. */}
+      {showDetail ? (
+        <>
+          <RNText style={styles.title}>Something went wrong (dev)</RNText>
+          <RNText style={styles.body}>
+            Developer detail below. Production users only see Try again / Go home.
+          </RNText>
+          <RNText style={styles.detail}>{message}</RNText>
+          {detailExtra ? <RNText style={styles.detail}>{detailExtra}</RNText> : null}
+          <View style={styles.refBox}>
+            <RNText style={styles.refLabel}>Support reference</RNText>
+            <Pressable onPress={onCopyRef} accessibilityRole="button">
+              <RNText style={styles.refValue}>{supportRef}</RNText>
+            </Pressable>
+          </View>
+        </>
+      ) : null}
       <View style={styles.actions}>
         <Pressable style={styles.primaryBtn} onPress={onRetry} accessibilityRole="button">
           <RNText style={styles.primaryBtnText}>Try again</RNText>
@@ -240,10 +246,10 @@ export class AppErrorBoundary extends Component<Props, State> {
       return <Fragment key={this.state.remountKey}>{this.props.children}</Fragment>
     }
 
-    const isDev = typeof __DEV__ !== 'undefined' ? __DEV__ : process.env.NODE_ENV !== 'production'
     const supportRef = this.state.supportRef ?? 'UNKNOWN'
-    const showErrorDetail =
-      isDev || !!this.props.alwaysShowError || isMissingThemeError(this.state.error)
+    // Production customers never see error text — only Try again / Go home.
+    // `alwaysShowError` is ignored outside __DEV__ so store builds stay silent.
+    const showErrorDetail = isDeveloperErrorVisible()
 
     const stackHint = this.state.componentStack
       ? this.state.componentStack

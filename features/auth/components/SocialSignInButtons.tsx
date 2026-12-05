@@ -8,6 +8,7 @@ import {
   startOAuthSignIn,
   type OAuthProvider,
 } from '~/features/auth/services/oauth'
+import { isDeveloperErrorVisible } from '~/lib/errors/user-facing'
 import { supabase } from '~/lib/supabase/client'
 import { useAppUi } from '~/lib/theme/useAppUi'
 
@@ -20,8 +21,9 @@ type SocialSignInButtonsProps = {
 }
 
 function showSignInError(toast: ReturnType<typeof useAppToast>, message: string) {
+  // Production: toast-text suppresses failure toasts; Alert only for developers.
   toast.show(message, { tone: 'danger' })
-  if (Platform.OS !== 'web') {
+  if (Platform.OS !== 'web' && isDeveloperErrorVisible()) {
     Alert.alert('Sign in failed', message)
   }
 }

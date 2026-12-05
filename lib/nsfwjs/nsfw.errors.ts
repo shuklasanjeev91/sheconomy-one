@@ -10,6 +10,7 @@
  * scoped to the NSFW module only (as requested).
  */
 
+import { isDeveloperErrorVisible } from '~/lib/errors/user-facing'
 /** Stable keys for known NSFW-classifier failure modes. */
 export const NSFW_ERROR_CODES = {
   MODEL_LOAD_FAILED: 'nsfw/model-load-failed',
@@ -92,6 +93,8 @@ export function classifyNsfwError(error: unknown): NsfwErrorCode {
 
 /** Turn any thrown value / classifier error into a friendly, user-facing message. */
 export function toFriendlyNsfwError(error: unknown, fallback?: string): string {
+  if (!isDeveloperErrorVisible()) return ''
+
   if (error instanceof NsfwError) return error.message
 
   const code = classifyNsfwError(error)

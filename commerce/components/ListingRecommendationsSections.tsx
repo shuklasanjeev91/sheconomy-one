@@ -1,5 +1,6 @@
 import { Text, YStack } from '~/components/ui'
 import { commerceRoutes } from '~/lib/routes'
+import { developerErrorText } from '~/lib/errors/user-facing'
 import { useAppUi } from '~/lib/theme/useAppUi'
 import { hasListingImages } from '~/lib/listing-images'
 
@@ -71,7 +72,7 @@ export function ListingRecommendationsSections({
   if (!hasAny) {
     return error ? (
       <Text color={ui.textSecondary} fontSize={13}>
-        {error}
+        {developerErrorText(error)}
       </Text>
     ) : null
   }

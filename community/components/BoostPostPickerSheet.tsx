@@ -10,6 +10,7 @@ import {
 } from '~/community/lib/sponsored-ads'
 import { Button, Icons, Spinner, Text, XStack, YStack } from '~/components/ui'
 import { communityRoutes } from '~/lib/routes'
+import { developerErrorText } from '~/lib/errors/user-facing'
 import { useAppUi } from '~/lib/theme/useAppUi'
 import { useSupabase } from '~/providers/SupabaseProvider'
 
@@ -92,7 +93,7 @@ export function BoostPostPickerSheet({
         ) : error && !posts.length ? (
           <YStack gap="$3" padding="$5" alignItems="center">
             <Text color={ui.danger} textAlign="center">
-              {error}
+              {developerErrorText(error)}
             </Text>
             <Button tone="outline" onPress={load}>
               Retry

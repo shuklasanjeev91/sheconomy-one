@@ -2,6 +2,7 @@
  * Centralised vendor payment gateway error handling.
  */
 
+import { isDeveloperErrorVisible } from '~/lib/errors/user-facing'
 export const PAYMENT_ERROR_CODES = {
   NOT_AUTHENTICATED: 'payment/not-authenticated',
   NOT_FOUND: 'payment/not-found',
@@ -88,6 +89,8 @@ export function classifyPaymentError(error: unknown): PaymentErrorCode {
 }
 
 export function toFriendlyPaymentError(error: unknown, fallback?: string): string {
+  if (!isDeveloperErrorVisible()) return ''
+
   if (error instanceof PaymentError) return error.message
 
   const code = classifyPaymentError(error)

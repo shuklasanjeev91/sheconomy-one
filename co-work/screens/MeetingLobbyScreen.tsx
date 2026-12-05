@@ -59,6 +59,7 @@ import {
 } from '~/co-work/lib/meeting-display-name'
 import { unlockWebAudioPlayback } from '~/co-work/lib/meeting-web'
 import { maximizeGlobalSession } from '~/lib/session/global-session'
+import { developerErrorText } from '~/lib/errors/user-facing'
 import { useCoWorkTheme } from '~/co-work/lib/theme'
 import { controlGradientStyle } from '~/lib/platform/crossStyles'
 import type { Meeting } from '~/co-work/lib/types'
@@ -526,7 +527,7 @@ function MeetingLobbyScreenBody({ code }: MeetingLobbyScreenProps) {
               backgroundColor="rgba(244,63,104,0.12)"
             >
               <Text color={coworkUi.danger} fontSize={13} fontWeight="600">
-                {error}
+                {developerErrorText(error)}
               </Text>
             </YStack>
           ) : null}

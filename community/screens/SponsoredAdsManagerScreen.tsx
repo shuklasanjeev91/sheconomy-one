@@ -12,6 +12,7 @@ import {
 } from '~/community/lib/sponsored-ads'
 import { Button, Icons, Spinner, Text, XStack, YStack, useAppToast } from '~/components/ui'
 import { formatCurrency } from '~/lib/format'
+import { developerErrorText } from '~/lib/errors/user-facing'
 import { communityRoutes } from '~/lib/routes'
 import { useAppUi } from '~/lib/theme/useAppUi'
 
@@ -79,7 +80,7 @@ export function SponsoredAdsManagerScreen() {
         </YStack>
       ) : error && !campaigns.length ? (
         <YStack gap="$3" padding="$5" alignItems="center">
-          <Text color={ui.danger}>{error}</Text>
+          <Text color={ui.danger}>{developerErrorText(error)}</Text>
           <Button tone="outline" onPress={refresh}>
             Retry
           </Button>

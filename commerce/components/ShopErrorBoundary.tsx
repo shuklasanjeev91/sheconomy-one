@@ -1,9 +1,9 @@
 import { Component, type ErrorInfo, type ReactNode } from 'react'
 import { Platform } from 'react-native'
 
-import { toFriendlyShopError } from '~/lib/shop/shop.errors'
 import { Button, Text, YStack } from '~/components/ui'
 import { logger } from '~/lib/api'
+import { isDeveloperErrorVisible, toUserFacingError } from '~/lib/errors/user-facing'
 
 type Props = {
   children: ReactNode
@@ -11,7 +11,7 @@ type Props = {
   scope?: string
   /** Called when the user taps "Try again" — refetch / reset shop state here. */
   onReset?: () => void
-  /** Heading shown above the friendly error message. */
+  /** Heading shown above the friendly error message (developers only). */
   title?: string
 }
 
@@ -20,9 +20,9 @@ type State = {
 }
 
 /**
- * Error boundary for shop-oriented screens. Any render error thrown inside a
- * shop flow is caught here, logged, and surfaced through the centralised
- * `toFriendlyShopError` mapper so the user always sees a meaningful message.
+ * Error boundary for shop-oriented screens.
+ * Production customers only see a silent Try again — no error copy.
+ * Developers see the full mapped message in __DEV__.
  */
 export class ShopErrorBoundary extends Component<Props, State> {
   state: State = { error: null }
@@ -42,7 +42,6 @@ export class ShopErrorBoundary extends Component<Props, State> {
   }
 
   private handleRetry = () => {
-    // Remount children in-place — never full browser reload.
     this.setState({ error: null })
     this.props.onReset?.()
   }
@@ -50,7 +49,8 @@ export class ShopErrorBoundary extends Component<Props, State> {
   render() {
     if (!this.state.error) return this.props.children
 
-    const message = toFriendlyShopError(this.state.error)
+    const showDev = isDeveloperErrorVisible()
+    const message = toUserFacingError(this.state.error)
 
     return (
       <YStack
@@ -62,12 +62,18 @@ export class ShopErrorBoundary extends Component<Props, State> {
         backgroundColor="$background"
         minHeight={Platform.OS === 'web' ? '60vh' : undefined}
       >
-        <Text fontSize={20} fontWeight="700" textAlign="center">
-          {this.props.title ?? 'This shop hit a snag'}
-        </Text>
-        <Text fontSize={14} color="$color10" textAlign="center" maxWidth={420} lineHeight={22}>
-          {message}
-        </Text>
+        {showDev ? (
+          <>
+            <Text fontSize={20} fontWeight="700" textAlign="center">
+              {this.props.title ?? 'This shop hit a snag (dev)'}
+            </Text>
+            {message ? (
+              <Text fontSize={14} color="$color10" textAlign="center" maxWidth={420} lineHeight={22}>
+                {message}
+              </Text>
+            ) : null}
+          </>
+        ) : null}
         <Button size="$4" theme="active" borderRadius={999} onPress={this.handleRetry}>
           Try again
         </Button>

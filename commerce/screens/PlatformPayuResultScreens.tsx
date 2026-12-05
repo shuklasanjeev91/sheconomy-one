@@ -10,6 +10,7 @@ import { CommercePageHeader, CommercePanel } from '~/commerce/components'
 import { Button, Icons, Spinner, Text, YStack } from '~/components/ui'
 import { FullWidthLayout, PageContent } from '~/components/layout'
 import { formatCurrency } from '~/lib/format'
+import { developerErrorText } from '~/lib/errors/user-facing'
 import {
   firstQueryParam,
   platformPayuFailureMessage,
@@ -100,7 +101,7 @@ export function PlatformPayuSuccessScreen() {
           ) : error ? (
             <YStack gap="$3" padding="$4">
               <Text color={ui.danger} fontWeight="600">
-                {error}
+                {developerErrorText(error)}
               </Text>
               <Button tone="outline" onPress={() => router.replace(commerceRoutes.orders)}>
                 View orders

@@ -1,4 +1,5 @@
 import type { PlatformPayuInitiateRequest } from '~/lib/platform-payu'
+import { developerErrorText } from '~/lib/errors/user-facing'
 import { usePlatformPayuStore } from '~/lib/platform-payu'
 import { Button, Spinner, Text, XStack } from '~/components/ui'
 
@@ -38,7 +39,7 @@ export function PlatformPayuPayButton({
       </Button>
       {error ? (
         <Text fontSize={13} color="$red10" marginTop="$2">
-          {error}
+          {developerErrorText(error)}
         </Text>
       ) : null}
     </>

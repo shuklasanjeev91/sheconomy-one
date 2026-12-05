@@ -2,6 +2,7 @@
  * Centralised shop shipping-policy error handling.
  */
 
+import { isDeveloperErrorVisible } from '~/lib/errors/user-facing'
 export const SHIPPING_POLICY_ERROR_CODES = {
   NOT_AUTHENTICATED: 'shipping-policy/not-authenticated',
   SHOP_ACCESS_DENIED: 'shipping-policy/shop-access-denied',
@@ -137,6 +138,8 @@ export function classifyShippingPolicyError(error: unknown): ShippingPolicyError
 }
 
 export function toFriendlyShippingPolicyError(error: unknown, fallback?: string): string {
+  if (!isDeveloperErrorVisible()) return ''
+
   if (error instanceof ShippingPolicyError) return error.message
 
   const code = classifyShippingPolicyError(error)

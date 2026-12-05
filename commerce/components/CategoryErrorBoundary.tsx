@@ -2,7 +2,7 @@ import { Component, type ErrorInfo, type ReactNode } from 'react'
 import { Platform } from 'react-native'
 
 import { toFriendlyCategoryError } from '~/lib/listing/listing-categories.errors'
-import { Button, Text, YStack } from '~/components/ui'
+import { DevOnlyErrorFallback } from '~/components/DevOnlyErrorFallback'
 import { logger } from '~/lib/api'
 
 type Props = {
@@ -53,25 +53,11 @@ export class CategoryErrorBoundary extends Component<Props, State> {
     const message = toFriendlyCategoryError(this.state.error)
 
     return (
-      <YStack
-        flex={1}
-        alignItems="center"
-        justifyContent="center"
-        padding="$6"
-        gap="$4"
-        backgroundColor="$background"
-        minHeight={Platform.OS === 'web' ? '60vh' : undefined}
-      >
-        <Text fontSize={20} fontWeight="700" textAlign="center">
-          {this.props.title ?? 'This category hit a snag'}
-        </Text>
-        <Text fontSize={14} color="$color10" textAlign="center" maxWidth={420} lineHeight={22}>
-          {message}
-        </Text>
-        <Button size="$4" theme="active" borderRadius={999} onPress={this.handleRetry}>
-          Try again
-        </Button>
-      </YStack>
+      <DevOnlyErrorFallback
+        title={this.props.title ?? 'This category hit a snag'}
+        message={message}
+        onRetry={this.handleRetry}
+      />
     )
   }
 }

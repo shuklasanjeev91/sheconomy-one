@@ -4,6 +4,7 @@
  * Ported from legacy `discountUtils.js` ERRORS object and service fallbacks.
  */
 
+import { isDeveloperErrorVisible } from '~/lib/errors/user-facing'
 export const DISCOUNT_ERROR_CODES = {
   NOT_AUTHENTICATED: 'discount/not-authenticated',
   ACCESS_DENIED: 'discount/access-denied',
@@ -153,6 +154,8 @@ export function classifyDiscountError(error: unknown): DiscountErrorCode {
 }
 
 export function toFriendlyDiscountError(error: unknown, fallback?: string): string {
+  if (!isDeveloperErrorVisible()) return ''
+
   if (error instanceof DiscountError) return error.message
 
   const code = classifyDiscountError(error)

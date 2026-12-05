@@ -25,6 +25,7 @@ import { getCustomerOrderActionEligibility } from '~/commerce/lib/customer-order
 import { Button, Icons, Spinner, Text, XStack, YStack, useAppToast } from '~/components/ui'
 import { FullWidthLayout, HorizontalScrollRow, LAYOUT_STRETCH, PageSection } from '~/components/layout'
 import { formatCurrency } from '~/lib/format'
+import { developerErrorText } from '~/lib/errors/user-facing'
 import { copyToClipboard } from '~/lib/platform/clipboard'
 import { commerceRoutes } from '~/lib/routes'
 import { useAppLayout } from '~/hooks/useAppLayout'
@@ -231,7 +232,7 @@ export function OrderHistoryScreen() {
             </YStack>
           ) : error && isEmpty ? (
             <Text color={ui.danger} fontSize={14}>
-              {error}
+              {developerErrorText(error)}
             </Text>
           ) : isEmpty ? (
             <MarketplaceEmptyState

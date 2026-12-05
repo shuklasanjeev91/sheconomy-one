@@ -10,6 +10,7 @@ import {
   type ResolvedAddress,
 } from '~/lib/location'
 import { useAppUi } from '~/lib/theme/useAppUi'
+import { developerErrorText } from '~/lib/errors/user-facing'
 
 import { MapAddressPicker } from '~/components/location/MapAddressPicker'
 
@@ -157,7 +158,7 @@ export function LocationAssistActions({ onResolved, disabled }: LocationAssistAc
 
       {error ? (
         <Text fontSize={12} color={ui.danger}>
-          {error}
+          {developerErrorText(error)}
         </Text>
       ) : null}
 

@@ -6,6 +6,7 @@ import { Spinner, Text, YStack } from '~/components/ui'
 import { useAppLayout } from '~/hooks/useAppLayout'
 import { PageSection } from '~/components/layout'
 import type { ListingFeedKind } from '~/lib/supabase/commerce'
+import { developerErrorText } from '~/lib/errors/user-facing'
 import { useListingFeed } from '~/commerce/hooks/useListingFeed'
 import { useSponsoredCommerce } from '~/commerce/hooks/useSponsoredCommerce'
 import { listingGridColumnsForWidth } from '~/lib/layout/listing-grid-columns'
@@ -82,7 +83,7 @@ export function InfiniteListingSection({
     <YStack gap="$4" width="100%" onLayout={handleLayout}>
       {error ? (
         <Text color={ui.textSecondary} fontSize={14}>
-          {error}
+          {developerErrorText(error)}
         </Text>
       ) : (
         <>

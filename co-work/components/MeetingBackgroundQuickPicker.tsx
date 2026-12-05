@@ -1,4 +1,5 @@
 import { Image } from 'react-native'
+import { developerErrorText } from '~/lib/errors/user-facing'
 import { RnPressable as Pressable } from '~/co-work/components/RnPressable'
 import { useState, type ReactNode } from 'react'
 
@@ -260,7 +261,7 @@ export function MeetingBackgroundQuickPicker({
       ) : null}
       {error ? (
         <Text fontSize={12} color={coworkUi.danger}>
-          {error}
+          {developerErrorText(error)}
         </Text>
       ) : null}
     </YStack>

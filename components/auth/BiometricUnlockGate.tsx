@@ -11,6 +11,7 @@ import {
 } from '~/features/auth/services/biometric-unlock'
 import { useAuth } from '~/hooks/useAuth'
 import { useSupabase } from '~/providers/SupabaseProvider'
+import { developerErrorText } from '~/lib/errors/user-facing'
 import { useAppUi } from '~/lib/theme/useAppUi'
 
 /**
@@ -79,9 +80,9 @@ export function BiometricUnlockGate({ children }: { children: React.ReactNode })
         <Text fontSize={14} color={ui.textMuted} textAlign="center" lineHeight={20}>
           Use {label} or your device passcode to continue on this device.
         </Text>
-        {error ? (
+        {developerErrorText(error) ? (
           <Text fontSize={13} color="$red10" textAlign="center">
-            {error}
+            {developerErrorText(error)}
           </Text>
         ) : null}
         <Button

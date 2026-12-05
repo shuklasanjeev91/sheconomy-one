@@ -3,6 +3,7 @@ import { getShadowStyle, radius } from '~/config/tokens'
 import type { PublicReview, ReviewSummary } from '~/commerce/lib/reviews'
 import { hasVisibleReviews } from '~/commerce/lib/reviews'
 import { useAppUi } from '~/lib/theme/useAppUi'
+import { developerErrorText } from '~/lib/errors/user-facing'
 
 import { RatingSummary } from '~/commerce/components/RatingSummary'
 import { SectionTitle } from '~/commerce/components/SectionTitle'
@@ -59,7 +60,7 @@ export function ReviewsSection({
 
       {error ? (
         <Text color={ui.starFill} fontSize={13}>
-          {error}
+          {developerErrorText(error)}
         </Text>
       ) : null}
 

@@ -23,6 +23,7 @@ import {
   type CartOfferFetchContext,
 } from '~/commerce/lib/discounts'
 import { formatCurrency } from '~/lib/format'
+import { developerErrorText } from '~/lib/errors/user-facing'
 import { useAppUi, useIsDarkTheme } from '~/lib/theme/useAppUi'
 
 const FIELD_HEIGHT = 48
@@ -428,7 +429,7 @@ export function CartCoupon() {
           <XStack alignItems="center" gap="$1.5">
             <SafeIcon icon={Icons.AlertCircle} size={14} color={ui.error} />
             <Text flex={1} minWidth={0} fontSize={12} color={ui.error}>
-              {error}
+              {developerErrorText(error)}
             </Text>
           </XStack>
         ) : null}

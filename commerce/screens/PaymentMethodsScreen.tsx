@@ -41,6 +41,7 @@ import { radius } from '~/config/tokens'
 import { useAppLayout } from '~/hooks/useAppLayout'
 import { useProfile } from '~/hooks/useProfile'
 import { useAppUi } from '~/lib/theme/useAppUi'
+import { developerErrorText } from '~/lib/errors/user-facing'
 import { QA } from '~/lib/qa/test-ids'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 
@@ -215,7 +216,7 @@ export function PaymentMethodsScreen() {
             </YStack>
           ) : error ? (
             <Text color={ui.danger} fontSize={14}>
-              {error}
+              {developerErrorText(error)}
             </Text>
           ) : (
             <>

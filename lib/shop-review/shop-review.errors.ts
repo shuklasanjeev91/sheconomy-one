@@ -2,6 +2,7 @@
  * Centralised shop-review error handling.
  */
 
+import { isDeveloperErrorVisible } from '~/lib/errors/user-facing'
 export const SHOP_REVIEW_ERROR_CODES = {
   NOT_AUTHENTICATED: 'shop-review/not-authenticated',
   ACCESS_DENIED: 'shop-review/access-denied',
@@ -111,6 +112,8 @@ export function classifyShopReviewError(error: unknown): ShopReviewErrorCode {
 }
 
 export function toFriendlyShopReviewError(error: unknown, fallback?: string): string {
+  if (!isDeveloperErrorVisible()) return ''
+
   if (error instanceof ShopReviewError) return error.message
 
   const code = classifyShopReviewError(error)

@@ -5,6 +5,7 @@ import type { MentionHashtagSuggestionState } from '~/community/hooks/useMention
 import type { HashtagSuggestion, ProfileSuggestion } from '~/community/lib/network'
 import { Icons, Spinner, Text, XStack, YStack } from '~/components/ui'
 import { useAppUi } from '~/lib/theme/useAppUi'
+import { developerErrorText } from '~/lib/errors/user-facing'
 
 type MentionHashtagSuggestPanelProps = {
   open: boolean
@@ -59,7 +60,7 @@ export function MentionHashtagSuggestPanel({
 
       {error ? (
         <Text paddingHorizontal="$3" paddingVertical="$2" fontSize={13} color={ui.danger ?? '#b91c1c'}>
-          {error}
+          {developerErrorText(error)}
         </Text>
       ) : null}
 

@@ -80,7 +80,7 @@ export function NearbyShopsSection({
 
       {error ? (
         <Text fontSize={13} color={ui.textMuted}>
-          {error}
+          {developerErrorText(error)}
         </Text>
       ) : null}
 

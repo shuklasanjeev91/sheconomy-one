@@ -39,6 +39,7 @@ import {
   type SearchScope,
 } from '~/lib/search'
 import type { AiEntityHit, AiResultKind, AiSearchGroup } from '~/lib/ai/types'
+import { developerErrorText } from '~/lib/errors/user-facing'
 import { getPublicShops } from '~/lib/shop/shop.service'
 import { appRoutes, commerceRoutes, vendorRoutes } from '~/lib/routes'
 import { navigateApp, replaceApp } from '~/lib/platform/navigate'
@@ -814,7 +815,7 @@ export function UnifiedSearchScreen({
               </YStack>
             ) : null}
             {error ? (
-              <Text color={ui.danger}>{error}</Text>
+              <Text color={ui.danger}>{developerErrorText(error)}</Text>
             ) : null}
             {!loading && result ? (
               <>

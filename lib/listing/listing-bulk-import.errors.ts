@@ -1,3 +1,4 @@
+import { isDeveloperErrorVisible } from '~/lib/errors/user-facing'
 import { toFriendlyListingError } from '~/lib/listing/listing.errors'
 
 function extractErrorText(errorInput: unknown): string {
@@ -54,6 +55,9 @@ export function toBulkImportRowError(errorInput: unknown, failedStep?: string | 
 }
 
 export function formatBulkImportParseError(error: unknown): string {
+  if (!isDeveloperErrorVisible()) {
+    return 'Could not parse file. Check the format and try again.'
+  }
   if (error instanceof Error) return `Could not parse file: ${error.message}`
   return 'Could not parse file. Check the format and try again.'
 }

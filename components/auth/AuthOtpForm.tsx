@@ -39,6 +39,7 @@ import {
 } from '~/lib/phone/phone'
 import { getSession, type OtpChannel } from '~/lib/supabase/auth'
 import { email, otp, required } from '~/lib/validation'
+import { developerErrorText } from '~/lib/errors/user-facing'
 import { useAppUi } from '~/lib/theme/useAppUi'
 
 const RESEND_COOLDOWN_SECONDS = 30
@@ -343,7 +344,7 @@ export function AuthOtpForm({ channel, onSuccess }: AuthOtpFormProps) {
             </Text>
           </YStack>
 
-          <Field error={otpFieldError ?? apiError ?? undefined}>
+          <Field error={otpFieldError ?? developerErrorText(apiError) ?? undefined}>
             <OtpCodeInput
               value={form.fields.otpCode.value}
               onChange={(next) => {
@@ -484,7 +485,9 @@ export function AuthOtpForm({ channel, onSuccess }: AuthOtpFormProps) {
         </YStack>
       )}
 
-      {apiError && !otpSent ? <AuthErrorBanner message={apiError} /> : null}
+      {developerErrorText(apiError) && !otpSent ? (
+        <AuthErrorBanner message={developerErrorText(apiError)!} />
+      ) : null}
     </YStack>
   )
 }

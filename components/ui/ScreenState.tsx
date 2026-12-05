@@ -4,6 +4,7 @@ import { Text } from '~/components/ui/Text'
 
 import { Button } from '~/components/ui/Button'
 import { FeedPostSkeleton, ListSkeleton } from '~/components/ui/Skeleton'
+import { isDeveloperErrorVisible } from '~/lib/errors/user-facing'
 import { useAppUi } from '~/lib/theme/useAppUi'
 
 type ScreenStateProps = {
@@ -68,6 +69,7 @@ export function ScreenState({
   }
 
   if (error && empty) {
+    const showErrorDetail = isDeveloperErrorVisible()
     return (
       <YStack
         alignItems="center"
@@ -80,9 +82,11 @@ export function ScreenState({
         <Text fontSize={17} fontWeight="700" color={ui.text} textAlign="center">
           {errorTitle}
         </Text>
-        <Text fontSize={14} color={ui.textMuted} textAlign="center" maxWidth={360}>
-          {error}
-        </Text>
+        {showErrorDetail ? (
+          <Text fontSize={14} color={ui.textMuted} textAlign="center" maxWidth={360}>
+            {error}
+          </Text>
+        ) : null}
         {onRetry ? (
           <Button
             size="$3"
@@ -139,7 +143,9 @@ export function ScreenState({
           marginHorizontal="$2"
         >
           <Text fontSize={13} color={ui.textMuted}>
-            {error} — you can keep browsing saved results.
+            {isDeveloperErrorVisible()
+              ? `${error} — you can keep browsing saved results.`
+              : 'Couldn’t refresh — you can keep browsing saved results.'}
           </Text>
           <Button size="$2" tone="ghost" onPress={onRetry} alignSelf="flex-start">
             Retry

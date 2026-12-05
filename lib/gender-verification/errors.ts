@@ -12,6 +12,7 @@
  * scoped to the gender-verification module only.
  */
 
+import { isDeveloperErrorVisible } from '~/lib/errors/user-facing'
 /** Stable keys for known gender-verification failure modes. */
 export const GENDER_ERROR_CODES = {
   /** Face too close / image too large (HTTP 413 or Face++ "too large"). */
@@ -261,6 +262,8 @@ export function classifyGenderError(error: unknown): GenderErrorCode {
 
 /** Turn any thrown value into a friendly, user-facing verification message. */
 export function toFriendlyGenderError(error: unknown, fallback?: string): string {
+  if (!isDeveloperErrorVisible()) return ''
+
   if (error instanceof GenderVerificationError) return error.message
 
   const code = classifyGenderError(error)

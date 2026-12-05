@@ -19,6 +19,7 @@ import { radius } from '~/config/tokens'
 import { ListingGrid } from '~/commerce/components/ListingGrid'
 import { fetchListingsByIds, type ListingSummary } from '~/commerce/lib/commerce'
 import { getListingSlug } from '~/lib/supabase/commerce'
+import { developerErrorText } from '~/lib/errors/user-facing'
 import {
   aiProductLabel,
   fetchAiSuggestions,
@@ -589,7 +590,7 @@ function AiAssistSheetBody({
 
         {error ? (
           <Text fontSize={13} color={ui.danger}>
-            {error}
+            {developerErrorText(error)}
           </Text>
         ) : null}
 

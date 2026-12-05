@@ -9,6 +9,7 @@ import { Toast as TToast, useToastController, useToastState } from '@tamagui/toa
 import { getShadowStyle, radius } from '~/config/tokens'
 import type { AppUiTokens } from '~/lib/theme/app-ui'
 import { useAppUi, useIsDarkTheme } from '~/lib/theme/useAppUi'
+import { isDeveloperErrorVisible } from '~/lib/errors/user-facing'
 import { resolveToastText } from '~/lib/ux/toast-text'
 
 const AnyToast = TToast as unknown as ComponentType<any> & {
@@ -69,12 +70,18 @@ export function useAppToast() {
           onAction?: () => void
         },
       ) => {
+        const tone = opts?.tone ?? 'default'
+        // Production customers never see danger/failure toasts — success stays.
+        if (!isDeveloperErrorVisible() && (tone === 'danger' || tone === 'warning')) {
+          return
+        }
+
         const text = resolveToastText(title, opts?.message)
         if (!text) return
 
         controllerRef.current.show(text.title, {
           message: text.message,
-          tone: opts?.tone ?? 'default',
+          tone,
           duration: opts?.duration,
           onPress: opts?.onPress,
           actionLabel: opts?.actionLabel,

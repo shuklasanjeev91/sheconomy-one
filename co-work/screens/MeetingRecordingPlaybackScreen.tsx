@@ -7,6 +7,7 @@ import { resolveMeetingRecordingShare } from '~/co-work/lib/meeting-recording-cl
 import { publishRecordingAsClassLesson } from '~/co-work/lib/publish-recording'
 import { useCoWorkTheme } from '~/co-work/lib/theme'
 import { classRoutes, coWorkRoutes } from '~/lib/routes'
+import { developerErrorText } from '~/lib/errors/user-facing'
 import { navigateApp } from '~/lib/platform/navigate'
 import { openExternalUrl } from '~/lib/platform/openUrl'
 import { useSupabase } from '~/providers/SupabaseProvider'
@@ -123,7 +124,7 @@ export function MeetingRecordingPlaybackScreen({ token }: MeetingRecordingPlayba
           Recording unavailable
         </Text>
         <Text color={coworkUi.textSecondary} textAlign="center">
-          {error}
+          {developerErrorText(error)}
         </Text>
         <Button tone="outline" borderRadius={999} onPress={() => navigateApp(coWorkRoutes.home)}>
           Back to Meetings

@@ -14,6 +14,7 @@ import { usePaginatedFeed } from '~/commerce/hooks/usePaginatedFeed'
 import { Button, Spinner, Text, XStack, YStack, useAppToast } from '~/components/ui'
 import { ShareButton } from '~/components/share'
 import { buildSignInUrl } from '~/lib/auth/redirect'
+import { developerErrorText } from '~/lib/errors/user-facing'
 import { APP_LAYOUT } from '~/lib/layout/constants'
 import { communityRoutes } from '~/lib/routes'
 import { getHashtagShareUrl } from '~/lib/share'
@@ -191,7 +192,7 @@ export function HashtagFeedScreen() {
           <YStack gap="$3">
             {listHeader}
             <YStack padding="$4" borderRadius={10} backgroundColor={ui.surface}>
-              <Text color={ui.textMuted}>{error}</Text>
+              <Text color={ui.textMuted}>{developerErrorText(error)}</Text>
             </YStack>
           </YStack>
         ) : items.length === 0 ? (

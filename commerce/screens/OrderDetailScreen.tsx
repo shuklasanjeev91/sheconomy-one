@@ -58,6 +58,7 @@ import {
   formatCustomerContactPhone,
 } from '~/features/auth/services/account-contact'
 import { useProfile } from '~/hooks/useProfile'
+import { developerErrorText } from '~/lib/errors/user-facing'
 import { useAppUi } from '~/lib/theme/useAppUi'
 import { useAppLayout } from '~/hooks/useAppLayout'
 import { navigateApp, replaceApp } from '~/lib/platform/navigate'
@@ -381,9 +382,11 @@ export function OrderDetailScreen({ orderId }: OrderDetailScreenProps) {
           <Text fontWeight="700" fontSize={16} color={ui.text} textAlign="center">
             Couldn&apos;t load this order
           </Text>
-          <Text fontSize={14} color={ui.textMuted} textAlign="center">
-            {error}
-          </Text>
+          {developerErrorText(error) ? (
+            <Text fontSize={14} color={ui.textMuted} textAlign="center">
+              {developerErrorText(error)}
+            </Text>
+          ) : null}
           <Button tone="primary" size="$3" borderRadius={999} onPress={() => void load()}>
             Try again
           </Button>

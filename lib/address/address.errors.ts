@@ -5,6 +5,7 @@
  * toasts, banners, and `AddressErrorBoundary` always show actionable copy.
  */
 
+import { isDeveloperErrorVisible } from '~/lib/errors/user-facing'
 export const ADDRESS_ERROR_CODES = {
   NOT_AUTHENTICATED: 'address/not-authenticated',
   NOT_FOUND: 'address/not-found',
@@ -78,6 +79,8 @@ export function classifyAddressError(error: unknown): AddressErrorCode {
 }
 
 export function toFriendlyAddressError(error: unknown, fallback?: string): string {
+  if (!isDeveloperErrorVisible()) return ''
+
   if (error instanceof AddressError) return error.message
 
   const code = classifyAddressError(error)

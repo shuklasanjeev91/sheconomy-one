@@ -2,6 +2,7 @@
  * Centralised sales analytics error handling.
  */
 
+import { isDeveloperErrorVisible } from '~/lib/errors/user-facing'
 export const SALES_ANALYTICS_ERROR_CODES = {
   NOT_AUTHENTICATED: 'sales-analytics/not-authenticated',
   ACCESS_DENIED: 'sales-analytics/access-denied',
@@ -110,6 +111,8 @@ export function classifySalesAnalyticsError(error: unknown): SalesAnalyticsError
 }
 
 export function toFriendlySalesAnalyticsError(error: unknown, fallback?: string): string {
+  if (!isDeveloperErrorVisible()) return ''
+
   if (error instanceof SalesAnalyticsError) return error.message
 
   const code = classifySalesAnalyticsError(error)

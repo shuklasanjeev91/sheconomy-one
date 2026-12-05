@@ -3,6 +3,7 @@ import type { LayoutChangeEvent } from 'react-native'
 
 import { Button, CardSkeleton, Spinner, Text, XStack, YStack, Icons } from '~/components/ui'
 import type { ListingSummary } from '~/lib/supabase/commerce'
+import { developerErrorText } from '~/lib/errors/user-facing'
 import { getShadowStyle, radius } from '~/config/tokens'
 import { useAppLayout } from '~/hooks/useAppLayout'
 import { listingGridColumnsForWidth } from '~/lib/layout/listing-grid-columns'
@@ -88,9 +89,11 @@ export function ListingBrowseView({
           <Text fontWeight="700" fontSize={16} color={ui.text} textAlign="center">
             Couldn’t load listings
           </Text>
-          <Text color={ui.textSecondary} fontSize={14} textAlign="center">
-            {error}
-          </Text>
+          {developerErrorText(error) ? (
+            <Text color={ui.textSecondary} fontSize={14} textAlign="center">
+              {developerErrorText(error)}
+            </Text>
+          ) : null}
           {onRetry ? (
             <Button
               size="$3"
@@ -140,7 +143,9 @@ export function ListingBrowseView({
               flexWrap="wrap"
             >
               <Text flex={1} minWidth={180} color={ui.textMuted} fontSize={13}>
-                {error} — showing loaded results.
+                {developerErrorText(error)
+                  ? `${developerErrorText(error)} — showing loaded results.`
+                  : 'Couldn’t refresh — showing loaded results.'}
               </Text>
               {onRetry ? (
                 <Button size="$2" tone="ghost" onPress={onRetry} accessibilityLabel="Retry">
