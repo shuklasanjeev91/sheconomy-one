@@ -34,6 +34,7 @@ import {
 
 import {
   PROFILE_MEDIA_BUCKET,
+  PUBLIC_DISCOVERY_ROLES,
   type Collection,
   type CompleteProfile,
   type EducationInput,
@@ -434,6 +435,7 @@ export async function getAllProfiles(
 
     if (excludeUserId) query = query.neq('id', excludeUserId)
     if (filters.roles?.length) query = query.in('role', filters.roles)
+    else query = query.in('role', [...PUBLIC_DISCOVERY_ROLES])
     if (typeof filters.gender === 'boolean') query = query.eq('gender', filters.gender)
     if (filters.isVerified) query = query.eq('is_verified', true)
     if (filters.onlyActive !== false) query = query.eq('is_active', true)
@@ -462,6 +464,7 @@ export async function searchUsers(
       .select(PROFILE_SUMMARY_SELECT)
       .eq('is_active', true)
       .eq('is_deleted', false)
+      .in('role', [...PUBLIC_DISCOVERY_ROLES])
 
     if (term?.trim()) {
       const escaped = `%${term.trim()}%`
@@ -503,7 +506,7 @@ export async function getUserSuggestions(
       .neq('id', currentUserId)
       .eq('is_active', true)
       .eq('is_deleted', false)
-      .in('role', ['U', 'V'])
+      .in('role', [...PUBLIC_DISCOVERY_ROLES])
       .eq('gender', true)
       .order('created_at', { ascending: false })
       .limit(limit)
@@ -524,6 +527,7 @@ export async function getVerifiedUsers(limit = 12): Promise<ServiceResponse<Prof
       .eq('is_verified', true)
       .eq('is_active', true)
       .eq('is_deleted', false)
+      .in('role', [...PUBLIC_DISCOVERY_ROLES])
       .order('follower_count', { ascending: false })
       .limit(limit)
 

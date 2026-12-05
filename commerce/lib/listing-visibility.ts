@@ -12,6 +12,8 @@ export const ACTIVE_LISTING_FILTER = {
  * Shop must be active AND verified for its listings to appear in the storefront.
  * Applied as `.eq('shops.is_active', true).eq('shops.verified', true)` on queries
  * that join `shops!inner(...)`.
+ * Test stores (`shop_metadata.is_test_store`) are excluded by RLS / RPCs; clients
+ * should also skip them when metadata is already loaded.
  */
 export const ACTIVE_SHOP_FILTER = {
   is_active: true,
@@ -21,6 +23,24 @@ export const ACTIVE_SHOP_FILTER = {
 export type ListingVisibilityFields = {
   is_active?: boolean | null
   listing_status?: string | null
+}
+
+export function isTestStoreMetadata(metadata: unknown): boolean {
+  if (!metadata || typeof metadata !== 'object' || Array.isArray(metadata)) return false
+  return (metadata as Record<string, unknown>).is_test_store === true
+}
+
+export function isShopStorefrontVisible(shop: {
+  is_active?: boolean | null
+  verified?: boolean | null
+  shop_metadata?: unknown
+} | null | undefined): boolean {
+  if (!shop) return false
+  return (
+    shop.is_active === true &&
+    shop.verified === true &&
+    !isTestStoreMetadata(shop.shop_metadata)
+  )
 }
 
 export function isListingStorefrontVisible(
@@ -35,7 +55,7 @@ export async function fetchActiveListingIdSet(ids: string[]): Promise<Set<string
 
   const { data, error } = await supabase
     .from('listings')
-    .select('id, shops!inner(is_active, verified)')
+    .select('id, shops!inner(is_active, verified, shop_metadata)')
     .in('id', ids)
     .eq('is_active', ACTIVE_LISTING_FILTER.is_active)
     .eq('listing_status', ACTIVE_LISTING_FILTER.listing_status)
@@ -46,5 +66,14 @@ export async function fetchActiveListingIdSet(ids: string[]): Promise<Set<string
   if (error) return new Set(ids)
   if (!data?.length) return new Set()
 
-  return new Set(data.map((row) => row.id))
+  return new Set(
+    data
+      .filter((row) => {
+        const shop = Array.isArray(row.shops) ? row.shops[0] : row.shops
+        return !isTestStoreMetadata(
+          shop && typeof shop === 'object' ? (shop as { shop_metadata?: unknown }).shop_metadata : null,
+        )
+      })
+      .map((row) => row.id),
+  )
 }

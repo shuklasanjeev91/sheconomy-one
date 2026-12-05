@@ -147,6 +147,23 @@ export const PROFILE_ROLES: readonly UserRole[] = [
   USER_ROLES.FINANCE,
 ]
 
+/** Roles that may appear in public people search / profile pages. Staff admins stay private. */
+export const PUBLIC_DISCOVERY_ROLES: readonly UserRole[] = [
+  USER_ROLES.VENDOR,
+  USER_ROLES.USER,
+  USER_ROLES.SELLER,
+]
+
+/** Staff admin / test accounts are hidden from public viewers. */
+export function isProfileHiddenFromPublic(
+  role: string | null | undefined,
+  privacySettings?: Record<string, unknown> | null,
+): boolean {
+  if (role === USER_ROLES.ADMIN) return true
+  if (privacySettings?.is_test_account === true) return true
+  return false
+}
+
 export const PROFILE_COMPLETION = {
   /** Minimum completion score below which the basic-info modal is shown. */
   MINIMUM_THRESHOLD: 10,

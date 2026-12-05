@@ -1,5 +1,9 @@
 import { isUuid } from '~/commerce/lib/seo-urls'
 import { INVALIDATION_TOPICS, invalidateCache } from '~/lib/cache/invalidation'
+import {
+  isProfileHiddenFromPublic,
+  PUBLIC_DISCOVERY_ROLES,
+} from '~/lib/profile/profile.type'
 import { supabase } from '~/lib/supabase/client'
 
 async function syncConnectionStatusStore(
@@ -56,6 +60,7 @@ export type PublicProfile = {
   occupation: string | null
   /** `V` / admin shop owners — person profile is treated as founder. */
   role?: string | null
+  privacy_settings?: Record<string, unknown> | null
   is_verified: boolean
   blue_verified?: boolean
   follower_count: number | null
@@ -74,7 +79,7 @@ export type PublicProfile = {
 }
 
 const PUBLIC_PROFILE_SELECT =
-  'id, full_name, username, avatar_url, cover_url, headline, bio, location, industry, occupation, role, is_verified, blue_verified, follower_count, following_count, connections_count, website_url, portfolio_url, instagram_url, twitter_url, youtube_url, github_url, interests, profile_completion_percentage'
+  'id, full_name, username, avatar_url, cover_url, headline, bio, location, industry, occupation, role, privacy_settings, is_verified, blue_verified, follower_count, following_count, connections_count, website_url, portfolio_url, instagram_url, twitter_url, youtube_url, github_url, interests, profile_completion_percentage'
 
 export type NetworkMember = {
   user_id: string
@@ -228,6 +233,24 @@ async function enrichMembersWithBlueVerified(
   })
 }
 
+async function allowHiddenProfileForViewer(profileId: string): Promise<boolean> {
+  const { data } = await supabase.auth.getSession()
+  return data.session?.user?.id === profileId
+}
+
+async function toPublicProfileOrHidden(
+  row: PublicProfile | null | undefined,
+): Promise<{ data: PublicProfile | null; error: string | null }> {
+  if (!row) return { data: null, error: 'Profile not found' }
+  if (
+    isProfileHiddenFromPublic(row.role, row.privacy_settings) &&
+    !(await allowHiddenProfileForViewer(row.id))
+  ) {
+    return { data: null, error: 'Profile not found' }
+  }
+  return { data: row, error: null }
+}
+
 export async function fetchPublicProfile(
   handle: string,
 ): Promise<{ data: PublicProfile | null; error: string | null }> {
@@ -252,7 +275,7 @@ export async function fetchPublicProfile(
   }
 
   if (data) {
-    return { data: data as PublicProfile, error: null }
+    return toPublicProfileOrHidden(data as PublicProfile)
   }
 
   if (!isUuid(normalized)) {
@@ -265,7 +288,7 @@ export async function fetchPublicProfile(
       .limit(1)
       .maybeSingle()
     if (byUsername) {
-      return { data: byUsername as PublicProfile, error: null }
+      return toPublicProfileOrHidden(byUsername as PublicProfile)
     }
 
     // Renamed accounts: old links (notifications, emails, shares) embed the
@@ -285,7 +308,7 @@ export async function fetchPublicProfile(
         .eq('id', historyRow.profile_id)
         .maybeSingle()
       if (byHistory) {
-        return { data: byHistory as PublicProfile, error: null }
+        return toPublicProfileOrHidden(byHistory as PublicProfile)
       }
     }
 
@@ -304,7 +327,7 @@ export async function fetchPublicProfile(
         .maybeSingle()
 
       if (byName) {
-        return { data: byName as PublicProfile, error: null }
+        return toPublicProfileOrHidden(byName as PublicProfile)
       }
     }
   }
@@ -351,6 +374,7 @@ export async function searchProfiles(
     .from('profiles')
     .select('id, full_name, username, avatar_url, headline')
     .eq('is_deleted', false)
+    .in('role', [...PUBLIC_DISCOVERY_ROLES])
     .range(from, to)
 
   const safe = sanitizeFilterValue(trimmed)
@@ -411,6 +435,7 @@ export async function searchProfilesForIntent(
       .from('profiles')
       .select(PROFILE_INTENT_SELECT)
       .eq('is_deleted', false)
+      .in('role', [...PUBLIC_DISCOVERY_ROLES])
       .order('follower_count', { ascending: false, nullsFirst: false })
       .limit(limit)
     if (error || !data) return []
@@ -425,6 +450,7 @@ export async function searchProfilesForIntent(
     .from('profiles')
     .select(PROFILE_INTENT_SELECT)
     .eq('is_deleted', false)
+    .in('role', [...PUBLIC_DISCOVERY_ROLES])
     .or(or)
     .limit(80)
   if (error || !data) return []

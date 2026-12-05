@@ -1,13 +1,14 @@
 import type { LoaderProps } from 'one'
 
-import { supabase } from '~/lib/supabase'
-import type { Tables } from '~/lib/supabase'
+import { isTestStoreMetadata } from '~/commerce/lib/listing-visibility'
 import { isUuid, shopSlugMatches, slugifyTitle } from '~/commerce/lib/seo-urls'
 import {
   normalizeShopAddress,
   type ShopAddress,
   type ShopOwnerProfile,
 } from '~/commerce/lib/shop-location'
+import { supabase } from '~/lib/supabase'
+import type { Tables } from '~/lib/supabase'
 import { BRAND_NAME } from '~/config/brand'
 import { commerceRoutes } from '~/lib/routes'
 import { pageSeo, plainSnippet } from '~/lib/seo/seo-helpers'
@@ -128,6 +129,16 @@ export async function fetchShopDetail(shopRef: string): Promise<ShopLoaderResult
   }
 
   const mappedShop = mapShopRow(shopResult.data as ShopRow)
+
+  // Test stores stay private. If RLS returned the row, the viewer is owner/team/admin.
+  // Guests never get the row once public shop policies exclude is_test_store.
+  if (isTestStoreMetadata(mappedShop.shop_metadata)) {
+    const { data: sessionData } = await supabase.auth.getSession()
+    if (!sessionData.session?.user?.id) {
+      return { data: null, error: 'Shop not found' }
+    }
+  }
+
   const owner = await loadShopOwner(mappedShop.user_id)
 
   return {

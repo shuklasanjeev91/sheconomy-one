@@ -1,3 +1,4 @@
+import { isTestStoreMetadata } from '~/commerce/lib/listing-visibility'
 import { supabase } from '~/lib/supabase/client'
 
 /**
@@ -23,7 +24,7 @@ export function isFounderProfileRole(role: string | null | undefined): boolean {
   return role === 'V' || role === 'A'
 }
 
-/** Active storefront owned by this person (founder), if any. */
+/** Active public storefront owned by this person (founder), if any. */
 export async function fetchFounderShop(
   userId: string,
 ): Promise<FounderShopSummary | null> {
@@ -32,18 +33,25 @@ export async function fetchFounderShop(
 
   const { data, error } = await supabase
     .from('shops')
-    .select('id, shop_name, slug, logo_url')
+    .select('id, shop_name, slug, logo_url, shop_metadata')
     .eq('user_id', id)
     .eq('is_active', true)
     .order('created_at', { ascending: true })
-    .limit(1)
-    .maybeSingle()
+    .limit(5)
 
-  if (error || !data?.shop_name) return null
+  if (error || !data?.length) return null
+
+  const { data: sessionData } = await supabase.auth.getSession()
+  const viewerId = sessionData.session?.user?.id
+  const publicShop =
+    data.find((row) => !isTestStoreMetadata(row.shop_metadata)) ??
+    (viewerId === id ? data[0] : null)
+
+  if (!publicShop?.shop_name) return null
   return {
-    id: data.id,
-    shop_name: data.shop_name,
-    slug: data.slug ?? null,
-    logo_url: data.logo_url ?? null,
+    id: publicShop.id,
+    shop_name: publicShop.shop_name,
+    slug: publicShop.slug ?? null,
+    logo_url: publicShop.logo_url ?? null,
   }
 }
