@@ -39,7 +39,7 @@ import {
 } from '~/lib/phone/phone'
 import { getSession, type OtpChannel } from '~/lib/supabase/auth'
 import { email, otp, required } from '~/lib/validation'
-import { developerErrorText } from '~/lib/errors/user-facing'
+import { toUserFacingError } from '~/lib/errors/user-facing'
 import { useAppUi } from '~/lib/theme/useAppUi'
 
 const RESEND_COOLDOWN_SECONDS = 30
@@ -59,6 +59,8 @@ export function AuthOtpForm({ channel, onSuccess }: AuthOtpFormProps) {
   const [apiError, setApiError] = useState<string | null>(null)
   const [resendIn, setResendIn] = useState(0)
   const verifyingRef = useRef(false)
+  const sendingRef = useRef(false)
+  const identifierRef = useRef('')
   const lastAutoSubmitRef = useRef<string | null>(null)
 
   const isEmail = channel === 'email'
@@ -93,7 +95,10 @@ export function AuthOtpForm({ channel, onSuccess }: AuthOtpFormProps) {
     setOtpSent(false)
     setApiError(null)
     setResendIn(0)
+    setIsSubmitting(false)
     verifyingRef.current = false
+    sendingRef.current = false
+    identifierRef.current = ''
   }, [channel])
 
   // Prefill email from device Google account (silent) when available.
@@ -119,6 +124,7 @@ export function AuthOtpForm({ channel, onSuccess }: AuthOtpFormProps) {
         ? normalized
         : null
     if (!next) return false
+    identifierRef.current = next
     form.fields.identifier.onChange(next)
     setApiError(null)
     return true
@@ -146,11 +152,12 @@ export function AuthOtpForm({ channel, onSuccess }: AuthOtpFormProps) {
     setApiError(null)
     const result = await requestDeviceEmailHint({ interactive: true })
     if (result.email) {
+      identifierRef.current = result.email
       form.fields.identifier.onChange(result.email)
       return
     }
     if (result.error) {
-      toast.show(result.error, { tone: 'danger' })
+      toast.show(result.error, { tone: 'danger', force: true })
     }
   }
 
@@ -160,40 +167,74 @@ export function AuthOtpForm({ channel, onSuccess }: AuthOtpFormProps) {
     return () => clearTimeout(timer)
   }, [resendIn])
 
-  function resolveIdentifier() {
+  function readLiveIdentifierFromDom(): string {
+    if (Platform.OS !== 'web' || typeof document === 'undefined') return ''
+    const active = document.activeElement
+    if (active instanceof HTMLInputElement && active.value.trim()) {
+      return active.value
+    }
+    const selector = isEmail
+      ? 'input[autocomplete="email"], input[type="email"], input[inputmode="email"]'
+      : 'input[type="tel"], input[autocomplete="tel"]'
+    const input = document.querySelector(selector)
+    return input instanceof HTMLInputElement ? input.value : ''
+  }
+
+  function resolveIdentifier(rawOverride?: string) {
+    const raw = (rawOverride ?? identifierRef.current ?? form.fields.identifier.value).trim()
     if (isEmail) {
-      const err = validateEmailAddress(form.fields.identifier.value)
+      const err = validateEmailAddress(raw)
       if (err) {
         form.fields.identifier.touch()
+        form.fields.identifier.onChange(raw)
         form.fields.identifier.validate()
+        setApiError(err)
         return null
       }
-      return form.fields.identifier.value.trim().toLowerCase()
+      return raw.toLowerCase()
     }
-    const e164 = form.fields.identifier.value.trim()
-    if (!isValidPhone(e164)) {
+    if (!isValidPhone(raw)) {
       form.fields.identifier.touch()
+      form.fields.identifier.onChange(raw)
       form.fields.identifier.validate()
+      setApiError('Enter a valid mobile number.')
       return null
     }
-    return e164
+    return raw
   }
 
   async function handleSendOtp() {
-    // Flush pending IME / native TextInput edits into React state before validate.
-    if (isSubmitting || verifyingRef.current) return
-    Keyboard.dismiss()
-    await new Promise<void>((resolve) => setTimeout(resolve, 80))
+    // Only the sending ref gates retries — isSubmitting alone can stick after a
+    // failed render and would make Continue a permanent no-op.
+    if (sendingRef.current) return
+    // A prior verify attempt must never permanently block "Continue".
+    verifyingRef.current = false
+    sendingRef.current = true
+    setIsSubmitting(true)
     setApiError(null)
 
-    form.fields.identifier.touch()
-    if (form.fields.identifier.validate()) return
-
-    const validated = resolveIdentifier()
-    if (!validated) return
-
-    setIsSubmitting(true)
     try {
+      try {
+        Keyboard.dismiss()
+      } catch {
+        // Web / headless: dismiss can throw — never block OTP send.
+      }
+      await new Promise<void>((resolve) => setTimeout(resolve, 80))
+
+      // Prefer React state, then ref, then DOM (web autofill / IME lag).
+      const live =
+        form.fields.identifier.value.trim() ||
+        identifierRef.current.trim() ||
+        readLiveIdentifierFromDom().trim()
+      if (live && live !== form.fields.identifier.value) {
+        form.fields.identifier.onChange(live)
+      }
+      identifierRef.current = live
+
+      form.fields.identifier.touch()
+      const validated = resolveIdentifier(live)
+      if (!validated) return
+
       const result = await sendAuthOtp({
         channel,
         identifier: validated,
@@ -201,12 +242,16 @@ export function AuthOtpForm({ channel, onSuccess }: AuthOtpFormProps) {
       })
 
       if (!result.success) {
-        const message = result.error ?? 'Unable to send code.'
+        const message = toUserFacingError(
+          result.error ?? 'Unable to send code.',
+          'Unable to send code. Please try again.',
+        )
         setApiError(message)
+        toast.show('Couldn’t send code', { tone: 'danger', message, force: true })
         // Rate limits: keep the user on the code step if one was already sent,
         // and extend the cooldown so they do not burn more OTPs.
         if (/too many|wait|rate/i.test(message)) {
-          setResendIn(Math.max(resendIn, 60))
+          setResendIn((current) => Math.max(current, 60))
         }
         return
       }
@@ -223,17 +268,21 @@ export function AuthOtpForm({ channel, onSuccess }: AuthOtpFormProps) {
           : `Enter the newest code sent to ${formatPhoneForDisplay(validated)}.`,
       })
     } catch (error) {
-      setApiError(
-        error instanceof Error ? error.message : 'Unable to send code. Please try again.',
+      const message = toUserFacingError(
+        error,
+        'Unable to send code. Please try again.',
       )
+      setApiError(message)
+      toast.show('Couldn’t send code', { tone: 'danger', message, force: true })
     } finally {
+      sendingRef.current = false
       setIsSubmitting(false)
     }
   }
 
   const handleVerifyOtp = useCallback(
     async (codeOverride?: string) => {
-      if (verifyingRef.current) return
+      if (verifyingRef.current || sendingRef.current) return
       setApiError(null)
 
       const code = (codeOverride ?? form.fields.otpCode.value).trim()
@@ -244,11 +293,15 @@ export function AuthOtpForm({ channel, onSuccess }: AuthOtpFormProps) {
       }
 
       const validated = resolveIdentifier()
-      if (!validated) return
+      if (!validated) {
+        setApiError(
+          isEmail ? 'Enter a valid email address.' : 'Enter a valid mobile number.',
+        )
+        return
+      }
 
       verifyingRef.current = true
       setIsSubmitting(true)
-      let verified = false
 
       try {
         const result = await verifyAuthOtp({
@@ -258,7 +311,12 @@ export function AuthOtpForm({ channel, onSuccess }: AuthOtpFormProps) {
         })
 
         if (!result.success) {
-          setApiError(result.error ?? 'Verification failed.')
+          const message = toUserFacingError(
+            result.error ?? 'Verification failed.',
+            'That code did not work. Try again or resend.',
+          )
+          setApiError(message)
+          toast.show('Verification failed', { tone: 'danger', message, force: true })
           return
         }
 
@@ -270,16 +328,18 @@ export function AuthOtpForm({ channel, onSuccess }: AuthOtpFormProps) {
         const isNewUser =
           !!createdAt && Date.now() - new Date(createdAt).getTime() < 2 * 60 * 1000
 
-        verified = true
         toast.show(isNewUser ? AUTH_COPY.welcomeNew : AUTH_COPY.welcomeBack, { tone: 'success' })
         onSuccess?.({ isNewUser })
       } catch (error) {
-        setApiError(
-          error instanceof Error ? error.message : 'Unable to verify code. Please try again.',
+        const message = toUserFacingError(
+          error,
+          'Unable to verify code. Please try again.',
         )
+        setApiError(message)
+        toast.show('Verification failed', { tone: 'danger', message, force: true })
       } finally {
         setIsSubmitting(false)
-        if (!verified) verifyingRef.current = false
+        verifyingRef.current = false
       }
     },
     [channel, form.fields.otpCode, isEmail, onSuccess, toast],
@@ -344,7 +404,7 @@ export function AuthOtpForm({ channel, onSuccess }: AuthOtpFormProps) {
             </Text>
           </YStack>
 
-          <Field error={otpFieldError ?? developerErrorText(apiError) ?? undefined}>
+          <Field error={otpFieldError ?? apiError ?? undefined}>
             <OtpCodeInput
               value={form.fields.otpCode.value}
               onChange={(next) => {
@@ -396,14 +456,18 @@ export function AuthOtpForm({ channel, onSuccess }: AuthOtpFormProps) {
             </Text>
           </YStack>
 
-          <Field label={isEmail ? 'Email' : 'Mobile number'} error={identifierError ?? undefined}>
+          <Field
+            label={isEmail ? 'Email' : 'Mobile number'}
+            error={identifierError ?? apiError ?? undefined}
+          >
             {isEmail ? (
-              <AuthInputShell invalid={!!identifierError} icon={Icons.Mail}>
+              <AuthInputShell invalid={!!identifierError || !!apiError} icon={Icons.Mail}>
                 <AppTextField
                   embedded
                   value={form.fields.identifier.value}
                   onChangeText={(next) => {
                     setApiError(null)
+                    identifierRef.current = next
                     form.fields.identifier.onChange(next)
                   }}
                   onBlur={form.fields.identifier.onBlur}
@@ -424,10 +488,11 @@ export function AuthOtpForm({ channel, onSuccess }: AuthOtpFormProps) {
                 value={form.fields.identifier.value}
                 onChange={(next) => {
                   setApiError(null)
+                  identifierRef.current = next
                   form.fields.identifier.onChange(next)
                 }}
                 onBlur={form.fields.identifier.onBlur}
-                invalid={!!identifierError}
+                invalid={!!identifierError || !!apiError}
                 compact
                 disabled={isSubmitting}
                 defaultCountry={DEFAULT_COUNTRY}
@@ -469,25 +534,22 @@ export function AuthOtpForm({ channel, onSuccess }: AuthOtpFormProps) {
           </Field>
 
           <Button
-            color="$pink10"
-            tone="white"
+            tone="primary"
             size="$4"
             borderRadius={AUTH_LAYOUT.pillRadius}
             // Keep pressable when empty so validation errors surface (disabled
             // buttons swallow taps on Android and feel broken).
             disabled={isSubmitting}
             onPress={() => void handleSendOtp()}
-            icon={isSubmitting ? <Spinner size="small" color="$pink10" /> : undefined}
-            iconAfter={!isSubmitting ? <Icons.ArrowRight size={18} color="$pink10" /> : undefined}
+            icon={isSubmitting ? <Spinner size="small" color="white" /> : undefined}
+            iconAfter={!isSubmitting ? <Icons.ArrowRight size={18} color="white" /> : undefined}
           >
             {isSubmitting ? 'Sending code…' : 'Continue'}
           </Button>
         </YStack>
       )}
 
-      {developerErrorText(apiError) && !otpSent ? (
-        <AuthErrorBanner message={developerErrorText(apiError)!} />
-      ) : null}
+      {apiError && !otpSent ? <AuthErrorBanner message={apiError} /> : null}
     </YStack>
   )
 }

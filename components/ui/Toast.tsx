@@ -68,11 +68,18 @@ export function useAppToast() {
           onPress?: () => void
           actionLabel?: string
           onAction?: () => void
+          /** Auth and other critical flows must surface failures in production. */
+          force?: boolean
         },
       ) => {
         const tone = opts?.tone ?? 'default'
-        // Production customers never see danger/failure toasts — success stays.
-        if (!isDeveloperErrorVisible() && (tone === 'danger' || tone === 'warning')) {
+        // Production customers never see danger/failure toasts — success stays —
+        // unless the caller opts in (e.g. sign-in OTP failures).
+        if (
+          !opts?.force &&
+          !isDeveloperErrorVisible() &&
+          (tone === 'danger' || tone === 'warning')
+        ) {
           return
         }
 

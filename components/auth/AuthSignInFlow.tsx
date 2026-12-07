@@ -29,12 +29,13 @@ export function AuthSignInFlow({ returnTo }: AuthSignInFlowProps) {
   const [passkeyBusy, setPasskeyBusy] = useState(false)
   const [passkeyUnavailable, setPasskeyUnavailable] = useState(false)
   const [showQrLogin, setShowQrLogin] = useState(false)
-  // Delay One Tap so its iframe cannot steal focus from email/phone fields.
+  // Delay One Tap so its iframe / FedCM prompt cannot steal focus or block
+  // the first Continue tap on email/phone OTP.
   const [oneTapReady, setOneTapReady] = useState(false)
   const passkeysAvailable = isPasskeySignInSupported()
 
   useEffect(() => {
-    const timer = setTimeout(() => setOneTapReady(true), 2500)
+    const timer = setTimeout(() => setOneTapReady(true), 8000)
     return () => clearTimeout(timer)
   }, [])
 
