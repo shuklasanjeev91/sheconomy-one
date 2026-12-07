@@ -2,7 +2,9 @@ import { useEffect, useMemo, useState } from 'react'
 
 import {
   commentSuggestionContextKey,
+  filterCommentSuggestionChips,
   localCommentSuggestions,
+  normalizeDraft,
   type CommentSuggestionContext,
 } from '~/community/lib/comment-suggestions'
 import { HorizontalScrollRow } from '~/components/layout'
@@ -15,11 +17,12 @@ type CommentSuggestionChipsProps = {
   context: CommentSuggestionContext
   onSelect: (text: string) => void
   disabled?: boolean
-  /** Current comment box text — SHERPA expands or polishes this. */
+  /** Current comment box text — chips refresh against this; SHERPA expands or polishes it. */
   seedPrompt?: string
 }
 
 const AI_SUGGESTION_TIMEOUT_MS = 8000
+const AI_DEBOUNCE_MS = 420
 const aiSuggestionCache = new Map<string, string[]>()
 
 function withSuggestionTimeout<T>(promise: Promise<T>, timeoutMs = AI_SUGGESTION_TIMEOUT_MS): Promise<T | null> {
@@ -33,6 +36,7 @@ function withSuggestionTimeout<T>(promise: Promise<T>, timeoutMs = AI_SUGGESTION
 
 /**
  * SHERPA comment assist — Write with SHERPA + suggestion chips for add-comment / reply.
+ * Chips refresh as the member types so suggestions stay related to the draft.
  */
 export function CommentSuggestionChips({
   context,
@@ -43,19 +47,34 @@ export function CommentSuggestionChips({
   const ui = useAppUi()
   const toast = useAppToast()
   const { user } = useSupabase()
-  const contextKey = useMemo(() => commentSuggestionContextKey(context), [context])
-  const stableContext = useMemo(() => ({ ...context }), [contextKey])
-  const localRows = useMemo(() => localCommentSuggestions(stableContext).slice(0, 4), [contextKey])
+  const draftText = normalizeDraft(seedPrompt).slice(0, 160)
+  const contextKey = commentSuggestionContextKey({
+    ...context,
+    draftText: draftText || null,
+  })
+  const liveContext = useMemo(
+    () => ({
+      ...context,
+      draftText: draftText || null,
+    }),
+    // Serialized key keeps referential churn from parent context objects stable.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [contextKey],
+  )
+  const localRows = useMemo(
+    () => localCommentSuggestions(liveContext).slice(0, 4),
+    [contextKey, liveContext],
+  )
   const [suggestions, setSuggestions] = useState<string[]>(localRows)
   const [loadingAi, setLoadingAi] = useState(false)
   const [drafting, setDrafting] = useState(false)
-  const seed = seedPrompt.trim()
+  const seed = draftText
+  const isReply = Boolean((liveContext.parentComment ?? '').trim())
+  const hasDraft = seed.length >= 2
 
   useEffect(() => {
     setSuggestions(localRows)
   }, [contextKey, localRows])
-
-  const isReply = Boolean((stableContext.parentComment ?? '').trim())
 
   useEffect(() => {
     if (!user) {
@@ -63,9 +82,9 @@ export function CommentSuggestionChips({
       setLoadingAi(false)
       return
     }
-    // Always refetch for replies so chips match the comment being answered.
-    // Cache only top-level post suggestions.
-    if (!isReply) {
+
+    // Cache only empty-draft top-level post suggestions.
+    if (!isReply && !hasDraft) {
       const cached = aiSuggestionCache.get(contextKey)
       if (cached?.length) {
         setSuggestions(cached)
@@ -77,31 +96,38 @@ export function CommentSuggestionChips({
     let cancelled = false
     setSuggestions(localRows)
     setLoadingAi(true)
-    void withSuggestionTimeout(fetchCommentSuggestions(stableContext), AI_SUGGESTION_TIMEOUT_MS)
-      .then((rows) => {
-        if (cancelled) return
-        const next = (rows ?? []).map((row) => row.trim()).filter(Boolean).slice(0, 6)
-        if (!next.length) return
-        if (!isReply) aiSuggestionCache.set(contextKey, next)
-        setSuggestions(next)
-      })
-      .catch(() => {
-        // Keep local starters visible.
-      })
-      .finally(() => {
-        if (!cancelled) setLoadingAi(false)
-      })
+    const timer = setTimeout(() => {
+      void withSuggestionTimeout(fetchCommentSuggestions(liveContext), AI_SUGGESTION_TIMEOUT_MS)
+        .then((rows) => {
+          if (cancelled) return
+          const next = filterCommentSuggestionChips(
+            (rows ?? []).map((row) => row.trim()).filter(Boolean),
+            seed,
+          ).slice(0, 6)
+          if (!next.length) return
+          if (!isReply && !hasDraft) aiSuggestionCache.set(contextKey, next)
+          setSuggestions(next)
+        })
+        .catch(() => {
+          // Keep local starters visible.
+        })
+        .finally(() => {
+          if (!cancelled) setLoadingAi(false)
+        })
+    }, hasDraft ? AI_DEBOUNCE_MS : 0)
+
     return () => {
       cancelled = true
+      clearTimeout(timer)
     }
-  }, [contextKey, isReply, localRows, stableContext, user])
+  }, [contextKey, hasDraft, isReply, liveContext, localRows, seed, user])
 
   async function writeWithSherpa() {
     if (drafting || disabled) return
     setDrafting(true)
     try {
       const result = await draftCommentWithAi({
-        ...stableContext,
+        ...liveContext,
         prompt: seed || null,
       })
       const content = result.content.trim()
@@ -169,7 +195,11 @@ export function CommentSuggestionChips({
           </Text>
         </XStack>
         <Text fontSize={11} color={ui.textMuted}>
-          {isReply ? 'Try a reply' : 'Try a comment'}
+          {hasDraft
+            ? 'Related to what you’re typing'
+            : isReply
+              ? 'Try a reply'
+              : 'Try a comment'}
         </Text>
         {loadingAi ? <Spinner size="small" /> : null}
       </XStack>

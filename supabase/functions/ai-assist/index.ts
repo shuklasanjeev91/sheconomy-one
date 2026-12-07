@@ -1591,9 +1591,40 @@ function localCommentSuggestionList(ctx: {
   articleTitle?: string
   hasMedia?: boolean
   parentComment?: string
+  draftText?: string
 }): string[] {
   const name = ctx.authorName?.trim().split(/\s+/)[0] || ''
+  const draft = (ctx.draftText || '').replace(/\s+/g, ' ').trim().slice(0, 160)
   const parent = (ctx.parentComment || '').replace(/\s+/g, ' ').trim()
+
+  if (draft.length >= 2 && draft.length <= 140) {
+    const seedCore = draft.replace(/[.!?…]+$/g, '').trim()
+    const hasCloser = /[.!?…]$/.test(draft)
+    const postPhrase = shortAssistPhrase(parent || ctx.content || '', 5)
+    const isQuestion =
+      /\?/.test(draft) || /^(how|what|why|when|where|who|can|do|does|is|are)\b/i.test(draft)
+    if (isQuestion) {
+      return [
+        hasCloser ? draft : `${seedCore}?`,
+        name
+          ? `${seedCore}${hasCloser ? '' : '?'} Would love your take, ${name}.`
+          : `${seedCore}${hasCloser ? '' : '?'} Would love to hear more on this.`,
+        postPhrase
+          ? `Curious about ${postPhrase} — ${seedCore.toLowerCase()}${hasCloser ? '' : '?'}`
+          : `Following up on this — ${seedCore.toLowerCase()}${hasCloser ? '' : '?'}`,
+      ]
+    }
+    return [
+      hasCloser ? draft : `${seedCore} — this really resonates.`,
+      postPhrase
+        ? `${seedCore}${hasCloser ? '' : '.'} Especially around ${postPhrase}.`
+        : `${seedCore}${hasCloser ? '' : '.'} What’s been the biggest lesson so far?`,
+      name
+        ? `${seedCore}${hasCloser ? '' : ','} ${name} — curious how you approached this.`
+        : `${seedCore}${hasCloser ? '' : '.'} I’d love to hear more.`,
+    ]
+  }
+
   if (parent) {
     const focus = shortAssistPhrase(parent, 5)
     const isQuestion = /\?/.test(parent)
@@ -2198,6 +2229,10 @@ Deno.serve(async (req) => {
         typeof context.post_author_name === 'string' ? context.post_author_name : ''
       const parentComment =
         typeof context.parent_comment === 'string' ? context.parent_comment.trim() : ''
+      const draftText =
+        typeof context.draft_text === 'string'
+          ? context.draft_text.replace(/\s+/g, ' ').trim().slice(0, 160)
+          : ''
       const isReply = Boolean(parentComment)
       const existingComments = Array.isArray(context.existing_comments)
         ? context.existing_comments
@@ -2228,6 +2263,7 @@ Deno.serve(async (req) => {
         articleTitle: typeof context.article_title === 'string' ? context.article_title : '',
         hasMedia: Boolean(context.has_media),
         parentComment,
+        draftText,
       })
 
       const systemPrompt = [
@@ -2244,6 +2280,9 @@ Deno.serve(async (req) => {
         'Mix the set: one appreciation, one specific callout from the source, one curious question, optionally one soft add-on.',
         'VOICE: Write as a peer member. Never speak as the original post author. Never claim their venture, product, or story as yours.',
         'Do not invent private facts (pricing, shipping, methods) the post does not state.',
+        draftText
+          ? 'CRITICAL: The member is already typing. Continue or polish THEIR draft into complete related comments. Keep their intent/keywords. Do not ignore the draft. Do not merely echo it unchanged.'
+          : '',
         isReply
           ? 'CRITICAL: These are REPLIES to a specific comment. Engage that commenter’s point as a peer. The post excerpt and other comments are background only — do NOT rewrite a top-level reaction to the post, and do NOT answer as if you are the poster.'
           : 'Ground each suggestion in the post excerpt. If recent comments are provided, lightly continue the conversation without copying them verbatim.',
@@ -2259,6 +2298,7 @@ Deno.serve(async (req) => {
         isReply && postAuthorName ? `Original post author: ${postAuthorName}.` : '',
         postContent ? `Post excerpt: ${postContent.slice(0, 400)}` : '',
         isReply ? `Comment you are replying to: ${parentComment.slice(0, 280)}` : '',
+        draftText ? `Member is typing: ${draftText}` : '',
         existingComments.length
           ? `Recent comments in thread:\n- ${existingComments.join('\n- ')}`
           : '',
@@ -2269,9 +2309,13 @@ Deno.serve(async (req) => {
       const completion = await callGemini(
         systemPrompt,
         [],
-        isReply
-          ? 'Generate 3–4 LinkedIn-style suggested replies as a JSON string array. Warm, specific, conversational. Address the comment, not the post; do not impersonate the poster.'
-          : 'Generate 3–4 LinkedIn-style suggested comments as a JSON string array. Warm, specific, conversational, grounded in the post and thread.',
+        draftText
+          ? isReply
+            ? 'Generate 3–4 LinkedIn-style suggested replies related to what the member is typing. Complete/polish their draft; stay conversational; do not impersonate the poster.'
+            : 'Generate 3–4 LinkedIn-style suggested comments related to what the member is typing. Complete/polish their draft; stay conversational and grounded in the post.'
+          : isReply
+            ? 'Generate 3–4 LinkedIn-style suggested replies as a JSON string array. Warm, specific, conversational. Address the comment, not the post; do not impersonate the poster.'
+            : 'Generate 3–4 LinkedIn-style suggested comments as a JSON string array. Warm, specific, conversational, grounded in the post and thread.',
       )
       const fromModel = parseJsonStringArray(completion.answer)
       return json({

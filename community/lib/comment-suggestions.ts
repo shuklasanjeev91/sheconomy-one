@@ -5,7 +5,7 @@
  *
  * Tone goals (match LinkedIn AI comments):
  * - Conversational, warm, tap-to-post
- * - One clear reaction + optional curiosity — not corporate essays
+ * - Refresh as the member types — chips stay related to the draft
  * - Specific to the post/thread without inventing private facts
  */
 
@@ -32,10 +32,51 @@ export type CommentSuggestionContext = {
   parentComment?: string | null
   /** Recent comments on the post (and sibling replies) for thread-aware chips. */
   existingComments?: CommentThreadSnippet[] | null
+  /** Live text in the comment box — chips refresh to stay related. */
+  draftText?: string | null
 }
 
 /** Bump when prompt/local copy changes so in-memory AI chip caches invalidate. */
-export const COMMENT_SUGGESTION_ASSIST_VERSION = 5
+export const COMMENT_SUGGESTION_ASSIST_VERSION = 6
+
+const STOP_TOKENS = new Set([
+  'this',
+  'that',
+  'with',
+  'from',
+  'have',
+  'been',
+  'what',
+  'when',
+  'where',
+  'your',
+  'you',
+  'about',
+  'really',
+  'just',
+  'very',
+  'love',
+  'thanks',
+  'thank',
+  'great',
+  'good',
+  'nice',
+  'post',
+  'comment',
+  'reply',
+  'would',
+  'could',
+  'should',
+  'here',
+  'there',
+  'more',
+  'also',
+  'into',
+  'than',
+  'them',
+  'they',
+  'their',
+])
 
 export function commentSuggestionContextKey(ctx: CommentSuggestionContext): string {
   return JSON.stringify({
@@ -59,7 +100,21 @@ export function commentSuggestionContextKey(ctx: CommentSuggestionContext): stri
         authorName: row.authorName ?? null,
         content: row.content.slice(0, 160),
       })),
+    // Bucket draft so tiny keystrokes still refresh without thrashing every char.
+    draftText: draftBucket(ctx.draftText),
   })
+}
+
+function draftBucket(text?: string | null): string | null {
+  const clean = normalizeDraft(text)
+  if (!clean) return null
+  if (clean.length <= 12) return clean.toLowerCase()
+  // Collapse to ~12-char buckets so AI refetch is ~every few words.
+  return clean.slice(0, Math.min(clean.length, 80)).toLowerCase()
+}
+
+export function normalizeDraft(text?: string | null): string {
+  return (text ?? '').replace(/\s+/g, ' ').trim()
 }
 
 function firstName(name?: string | null) {
@@ -79,19 +134,106 @@ export function shortContentPhrase(text?: string | null, maxWords = 8): string {
   return phrase
 }
 
-function uniqueLines(rows: string[], max = 4): string[] {
+function meaningfulTokens(text: string): string[] {
+  return text
+    .toLowerCase()
+    .match(/[a-z0-9']{3,}/g)
+    ?.filter((token) => !STOP_TOKENS.has(token)) ?? []
+}
+
+function sharesTokens(a: string, b: string): boolean {
+  const left = new Set(meaningfulTokens(a))
+  if (!left.size) return false
+  return meaningfulTokens(b).some((token) => left.has(token))
+}
+
+function isNearEcho(chip: string, draft: string): boolean {
+  const a = chip.toLowerCase()
+  const b = draft.toLowerCase()
+  if (!b) return false
+  if (a === b) return true
+  if (b.startsWith(a) && a.length >= 10) return true
+  if (a.startsWith(b) && b.length >= 10 && a.length - b.length < 10) return true
+  if (
+    (a.includes(b) || b.includes(a)) &&
+    Math.abs(a.length - b.length) < 18 &&
+    Math.min(a.length, b.length) >= 14
+  ) {
+    return true
+  }
+  return false
+}
+
+/** Drop chips that merely echo the live draft. */
+export function filterCommentSuggestionChips(chips: string[], draft?: string | null): string[] {
+  const seed = normalizeDraft(draft)
   const seen = new Set<string>()
   const out: string[] = []
-  for (const row of rows) {
+  for (const row of chips) {
     const clean = row.replace(/\s+/g, ' ').trim()
     if (!clean || clean.length > 140) continue
+    if (seed && isNearEcho(clean, seed)) continue
     const key = clean.toLowerCase()
     if (seen.has(key)) continue
     seen.add(key)
     out.push(clean)
-    if (out.length === max) break
   }
   return out
+}
+
+function uniqueLines(rows: string[], max = 4): string[] {
+  return filterCommentSuggestionChips(rows).slice(0, max)
+}
+
+function capitalizeSentence(text: string): string {
+  const clean = text.replace(/\s+/g, ' ').trim()
+  if (!clean) return ''
+  return clean.charAt(0).toUpperCase() + clean.slice(1)
+}
+
+/** LinkedIn-style completions grounded in what the member is typing. */
+function draftRelatedSuggestions(ctx: CommentSuggestionContext, draft: string): string[] {
+  const seed = normalizeDraft(draft)
+  if (seed.length < 2 || seed.length > 140) return []
+
+  const name = firstName(ctx.authorName)
+  const parent = normalizeDraft(ctx.parentComment)
+  const isReply = Boolean(parent)
+  const postPhrase = shortContentPhrase(parent || ctx.content, 5)
+  const seedCore = seed.replace(/[.!?…]+$/g, '').trim()
+  const hasCloser = /[.!?…]$/.test(seed)
+  const isQuestion = /\?/.test(seed) || /^(how|what|why|when|where|who|can|do|does|is|are)\b/i.test(seed)
+
+  const lines: string[] = []
+
+  if (isQuestion) {
+    lines.push(
+      hasCloser ? seedCore : `${seedCore}?`,
+      name
+        ? `${seedCore}${hasCloser ? '' : '?'} Would love your take, ${name}.`
+        : `${seedCore}${hasCloser ? '' : '?'} Would love to hear more on this.`,
+      postPhrase
+        ? `Curious about ${postPhrase} — ${seedCore.toLowerCase()}${hasCloser ? '' : '?'}`
+        : `Following up on this — ${seedCore.toLowerCase()}${hasCloser ? '' : '?'}`,
+    )
+  } else {
+    lines.push(
+      hasCloser
+        ? seed
+        : `${seedCore} — this really resonates.`,
+      postPhrase
+        ? `${seedCore}${hasCloser ? '' : '.'} Especially around ${postPhrase}.`
+        : `${seedCore}${hasCloser ? '' : '.'} What’s been the biggest lesson so far?`,
+      name
+        ? `${seedCore}${hasCloser ? '' : ','} ${name} — curious how you approached this.`
+        : `${seedCore}${hasCloser ? '' : '.'} I’d love to hear more.`,
+      isReply
+        ? `${seedCore}${hasCloser ? '' : '.'} Thanks for adding this — it helps.`
+        : `${seedCore}${hasCloser ? '' : '!'} Saving this to come back to.`,
+    )
+  }
+
+  return uniqueLines(lines.map(capitalizeSentence), 4)
 }
 
 function replyLocalSuggestions(ctx: CommentSuggestionContext): string[] {
@@ -165,8 +307,7 @@ function groundedPostSuggestions(ctx: CommentSuggestionContext): string[] {
   return uniqueLines(lines)
 }
 
-/** Instant, on-device suggestions — no network required. */
-export function localCommentSuggestions(ctx: CommentSuggestionContext): string[] {
+function baseLocalSuggestions(ctx: CommentSuggestionContext): string[] {
   if ((ctx.parentComment ?? '').trim()) {
     return replyLocalSuggestions(ctx)
   }
@@ -255,6 +396,26 @@ export function localCommentSuggestions(ctx: CommentSuggestionContext): string[]
     default:
       return groundedPostSuggestions(ctx)
   }
+}
+
+/** Instant, on-device suggestions — no network required. Refreshes with draftText. */
+export function localCommentSuggestions(ctx: CommentSuggestionContext): string[] {
+  const draft = normalizeDraft(ctx.draftText)
+  const base = baseLocalSuggestions(ctx)
+
+  if (!draft || draft.length < 2) {
+    return base.slice(0, 4)
+  }
+
+  // Full-length comments: keep a couple related polish options, not starter spam.
+  if (draft.length > 120) {
+    const related = base.filter((chip) => sharesTokens(chip, draft))
+    return uniqueLines([...related, ...base], 3)
+  }
+
+  const fromDraft = draftRelatedSuggestions(ctx, draft)
+  const overlapping = base.filter((chip) => sharesTokens(chip, draft))
+  return uniqueLines([...fromDraft, ...overlapping, ...base], 4)
 }
 
 /** Compact thread lines for AI context (max 5). */

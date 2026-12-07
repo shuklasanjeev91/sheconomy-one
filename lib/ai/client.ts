@@ -185,13 +185,16 @@ export async function sendAiSuggestionFeedback(params: AiFeedbackParams): Promis
 export async function fetchChatSuggestions(params: {
   peerName?: string | null
   latestMessage?: string | null
+  draftText?: string | null
 }): Promise<string[]> {
+  const draft = (params.draftText ?? '').replace(/\s+/g, ' ').trim().slice(0, 120)
   const result = await invokeAiAssist<{ suggestions?: string[] }>({
     action: 'chat_suggestions',
     product: 'chat',
     context: {
       peer_name: params.peerName?.trim() || null,
       latest_message: params.latestMessage?.trim() || null,
+      draft_text: draft || null,
     },
   })
   if (!result || !Array.isArray(result.suggestions)) return []
@@ -210,6 +213,13 @@ function commentAssistContext(params: CommentSuggestionParams | CommentDraftPara
     .filter((row) => row.content.length >= 8)
     .slice(0, 5)
 
+  const promptFallback =
+    'prompt' in params && typeof params.prompt === 'string' ? params.prompt : ''
+  const draftText = (params.draftText ?? promptFallback)
+    .replace(/\s+/g, ' ')
+    .trim()
+    .slice(0, 160)
+
   return {
     post_type: params.postType ?? null,
     post_content: params.content ?? null,
@@ -225,6 +235,7 @@ function commentAssistContext(params: CommentSuggestionParams | CommentDraftPara
     has_video: Boolean(params.hasVideo),
     parent_comment: params.parentComment ?? null,
     existing_comments: existing.length ? existing : null,
+    draft_text: draftText || null,
   }
 }
 

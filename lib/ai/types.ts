@@ -105,6 +105,8 @@ export type CommentSuggestionParams = {
   parentComment?: string | null
   /** Recent comments on the post for LinkedIn-style thread-aware suggestions. */
   existingComments?: CommentThreadSnippet[] | null
+  /** Live comment-box text — suggestions refresh to stay related. */
+  draftText?: string | null
 }
 
 export type CommentDraftParams = CommentSuggestionParams & {

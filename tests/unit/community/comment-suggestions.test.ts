@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 
 import {
   commentSuggestionContextKey,
+  filterCommentSuggestionChips,
   localCommentSuggestions,
   shortContentPhrase,
 } from '~/community/lib/comment-suggestions'
@@ -102,5 +103,29 @@ describe('comment suggestions', () => {
     expect(shortContentPhrase('Homemade is Mom Made. More detail later.', 4)).toBe(
       'Homemade is Mom Made',
     )
+  })
+
+  it('refreshes local chips to stay related to the typed draft', () => {
+    const rows = localCommentSuggestions({
+      postType: 'text',
+      content: 'We just shipped our new packaging line.',
+      authorName: 'Asha',
+      draftText: 'Love the packaging',
+    })
+
+    expect(rows.some((row) => /packaging/i.test(row))).toBe(true)
+    expect(rows.every((row) => row.toLowerCase() !== 'love the packaging')).toBe(true)
+    expect(commentSuggestionContextKey({ draftText: 'Love the packaging' })).not.toBe(
+      commentSuggestionContextKey({ draftText: '' }),
+    )
+  })
+
+  it('filters chips that merely echo the draft', () => {
+    expect(
+      filterCommentSuggestionChips(
+        ['Love the packaging', 'Love the packaging — this really resonates.'],
+        'Love the packaging',
+      ),
+    ).toEqual(['Love the packaging — this really resonates.'])
   })
 })

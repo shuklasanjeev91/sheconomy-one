@@ -1,11 +1,11 @@
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 
+import { CommentSuggestionChips } from '~/community/components/CommentSuggestionChips'
 import { CommunityAdaptiveSheet } from '~/community/components/CommunityAdaptiveSheet'
-import { fetchCommentSuggestions } from '~/lib/ai'
 import { addPostComment } from '~/community/lib/post-engagement'
 import type { CommunityPost } from '~/community/lib/community'
 import { useCommunityUi } from '~/community/lib/community-theme'
-import { Button, Input, Spinner, Text, XStack, YStack, useAppToast } from '~/components/ui'
+import { Button, Input, Spinner, Text, YStack, useAppToast } from '~/components/ui'
 import { useSupabase } from '~/providers/SupabaseProvider'
 
 type CongratulateSheetProps = {
@@ -16,7 +16,7 @@ type CongratulateSheetProps = {
 }
 
 /**
- * LinkedIn-style congratulate sheet — preset messages + optional personal note → comment.
+ * LinkedIn-style congratulate sheet — suggestion chips refresh with the note.
  */
 export function CongratulateSheet({
   open,
@@ -29,28 +29,7 @@ export function CongratulateSheet({
   const { user } = useSupabase()
   const [note, setNote] = useState('')
   const [sending, setSending] = useState(false)
-  const [presets, setPresets] = useState<string[]>([])
   const celebrationTitle = post.celebration?.title ?? post.article_title ?? ''
-
-  useEffect(() => {
-    if (!open) return
-    let cancelled = false
-    void fetchCommentSuggestions({
-      postType: 'celebration',
-      content: post.content,
-      authorName: post.author?.full_name,
-      celebrationTitle,
-    })
-      .then((rows) => {
-        if (!cancelled) setPresets(rows.slice(0, 3))
-      })
-      .catch(() => {
-        if (!cancelled) setPresets([])
-      })
-    return () => {
-      cancelled = true
-    }
-  }, [celebrationTitle, open, post.author?.full_name, post.content])
 
   async function send(message: string) {
     if (!user) {
@@ -88,30 +67,19 @@ export function CongratulateSheet({
           your own.
         </Text>
 
-        <YStack gap={8}>
-          {presets.map((preset) => (
-            <XStack
-              key={preset}
-              paddingVertical={12}
-              paddingHorizontal={14}
-              borderRadius={12}
-              borderWidth={1}
-              borderColor={communityUi.border}
-              backgroundColor={communityUi.cardBg}
-              cursor="pointer"
-              hoverStyle={{ borderColor: communityUi.brand, backgroundColor: communityUi.accentMuted }}
-              pressStyle={{ opacity: 0.88 }}
-              onPress={() => {
-                void send(preset)
-              }}
-              opacity={sending ? 0.7 : 1}
-            >
-              <Text fontSize={14} color={communityUi.text} lineHeight={20}>
-                {preset}
-              </Text>
-            </XStack>
-          ))}
-        </YStack>
+        <CommentSuggestionChips
+          context={{
+            postType: 'celebration',
+            content: post.content,
+            authorName: post.author?.full_name,
+            celebrationTitle,
+          }}
+          seedPrompt={note}
+          disabled={sending}
+          onSelect={(text) => {
+            void send(text)
+          }}
+        />
 
         <YStack gap={8}>
           <Text fontSize={13} fontWeight="700" color={communityUi.text}>

@@ -366,12 +366,19 @@ export function MessageComposer({
         }
       : null
 
-  const showQuickReplies = !isEditing && !recording && text.trim().length === 0
+  const draft = text.trim()
+  // Keep related chips while typing a short note; hide once the message is long.
+  const showQuickReplies = !isEditing && !recording && draft.length <= 100
   const suggestionSource = (replyTo?.content || latestMessage || '').trim()
   const suggestionName = (replyTo ? replySenderName : peerName) || ''
 
   const localReplies = showQuickReplies
-    ? localChatQuickReplies({ isReply: Boolean(replyTo), peerName: suggestionName })
+    ? localChatQuickReplies({
+        isReply: Boolean(replyTo),
+        peerName: suggestionName,
+        draftText: draft,
+        latestMessage: suggestionSource,
+      })
     : []
 
   useEffect(() => {
@@ -380,21 +387,27 @@ export function MessageComposer({
       return
     }
     let cancelled = false
-    setSuggestions([])
-    void fetchChatSuggestions({
-      peerName: suggestionName,
-      latestMessage: suggestionSource,
-    })
-      .then((rows) => {
-        if (!cancelled && rows.length) setSuggestions(rows.slice(0, 3))
+    setSuggestions(localReplies)
+    const timer = setTimeout(() => {
+      void fetchChatSuggestions({
+        peerName: suggestionName,
+        latestMessage: suggestionSource,
+        draftText: draft,
       })
-      .catch(() => {
-        if (!cancelled) setSuggestions([])
-      })
+        .then((rows) => {
+          if (!cancelled && rows.length) setSuggestions(rows.slice(0, 3))
+        })
+        .catch(() => {
+          if (!cancelled) setSuggestions([])
+        })
+    }, draft.length >= 2 ? 420 : 0)
     return () => {
       cancelled = true
+      clearTimeout(timer)
     }
-  }, [showQuickReplies, suggestionName, suggestionSource])
+    // localReplies is derived from the same deps; omit to avoid extra churn.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [showQuickReplies, suggestionName, suggestionSource, draft])
 
   const quickReplies = suggestions.length ? suggestions : localReplies
 
