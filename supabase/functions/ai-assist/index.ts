@@ -1598,30 +1598,70 @@ function localCommentSuggestionList(ctx: {
   const parent = (ctx.parentComment || '').replace(/\s+/g, ' ').trim()
 
   if (draft.length >= 2 && draft.length <= 140) {
-    const seedCore = draft.replace(/[.!?…]+$/g, '').trim()
-    const hasCloser = /[.!?…]$/.test(draft)
-    const postPhrase = shortAssistPhrase(parent || ctx.content || '', 5)
-    const isQuestion =
-      /\?/.test(draft) || /^(how|what|why|when|where|who|can|do|does|is|are)\b/i.test(draft)
-    if (isQuestion) {
+    const lower = draft.toLowerCase()
+    const occasion = (ctx.celebrationTitle || ctx.eventTitle || '').trim()
+    const postPhrase = shortAssistPhrase(parent || ctx.content || '', 4)
+    const topic = draft
+      .toLowerCase()
+      .match(/[a-z0-9']{3,}/g)
+      ?.filter(
+        (token) =>
+          !/^(this|that|with|from|have|been|what|when|where|your|you|about|really|just|very|love|thanks|thank|great|good|nice|would|could|should|here|there|more|also)$/i.test(
+            token,
+          ),
+      )
+      .slice(0, 3)
+      .join(' ')
+    if (/\b(congrat|congrats|celebrat|wish(ing)? you|so proud|proud of you)\b/.test(lower)) {
       return [
-        hasCloser ? draft : `${seedCore}?`,
+        occasion
+          ? `Congratulations on ${occasion}! This is so well deserved.`
+          : name
+            ? `Congratulations, ${name}! So happy for you.`
+            : 'Congratulations! This is so well deserved.',
+        'Celebrating with you — what a wonderful milestone!',
+        'Wishing you every success ahead. Keep shining!',
+      ]
+    }
+    if (/\b(birthday|happy birthday|bday)\b/.test(lower)) {
+      return [
+        name ? `Happy birthday, ${name}! Hope your day is wonderful.` : 'Happy birthday! Hope your day is wonderful.',
+        'Wishing you a year filled with joy and wins.',
+        'Have an amazing celebration — you deserve it!',
+      ]
+    }
+    const asking =
+      /\?/.test(draft) || /^(how|what|why|when|where|who|can|do|does|is|are)\b/i.test(draft)
+    if (asking) {
+      return [
+        topic ? `Curious about ${topic} — would love your take.` : 'Curious to hear more on this.',
         name
-          ? `${seedCore}${hasCloser ? '' : '?'} Would love your take, ${name}.`
-          : `${seedCore}${hasCloser ? '' : '?'} Would love to hear more on this.`,
+          ? `${name}, what’s been the biggest lesson here so far?`
+          : 'What’s been the biggest lesson here so far?',
         postPhrase
-          ? `Curious about ${postPhrase} — ${seedCore.toLowerCase()}${hasCloser ? '' : '?'}`
-          : `Following up on this — ${seedCore.toLowerCase()}${hasCloser ? '' : '?'}`,
+          ? `How does this connect with ${postPhrase}?`
+          : 'What would you try differently next time?',
+      ]
+    }
+    if (topic) {
+      return [
+        `Really appreciate this take on ${topic}.`,
+        name
+          ? `Love how clearly you framed ${topic}, ${name}.`
+          : `Love how clearly ${topic} comes through here.`,
+        postPhrase
+          ? `This hit home around ${topic} — especially with ${postPhrase}.`
+          : `This hit home around ${topic}. What sparked it?`,
       ]
     }
     return [
-      hasCloser ? draft : `${seedCore} — this really resonates.`,
-      postPhrase
-        ? `${seedCore}${hasCloser ? '' : '.'} Especially around ${postPhrase}.`
-        : `${seedCore}${hasCloser ? '' : '.'} What’s been the biggest lesson so far?`,
       name
-        ? `${seedCore}${hasCloser ? '' : ','} ${name} — curious how you approached this.`
-        : `${seedCore}${hasCloser ? '' : '.'} I’d love to hear more.`,
+        ? `This really resonates, ${name} — thank you for sharing.`
+        : 'This really resonates — thank you for sharing.',
+      'Love the honesty here. What’s been the biggest takeaway?',
+      parent
+        ? 'Thanks for adding this — it really helps the thread.'
+        : 'Saving this to come back to.',
     ]
   }
 
@@ -2281,7 +2321,7 @@ Deno.serve(async (req) => {
         'VOICE: Write as a peer member. Never speak as the original post author. Never claim their venture, product, or story as yours.',
         'Do not invent private facts (pricing, shipping, methods) the post does not state.',
         draftText
-          ? 'CRITICAL: The member is already typing. Continue or polish THEIR draft into complete related comments. Keep their intent/keywords. Do not ignore the draft. Do not merely echo it unchanged.'
+          ? 'CRITICAL: The member is already typing. Write 3–4 COMPLETE LinkedIn-style alternate comments related to their intent/keywords. Do NOT concatenate, paste, or prefix their draft text into the chips. Never return the draft unchanged. Prefer fresh peer comments that stay on-topic.'
           : '',
         isReply
           ? 'CRITICAL: These are REPLIES to a specific comment. Engage that commenter’s point as a peer. The post excerpt and other comments are background only — do NOT rewrite a top-level reaction to the post, and do NOT answer as if you are the poster.'
@@ -2311,8 +2351,8 @@ Deno.serve(async (req) => {
         [],
         draftText
           ? isReply
-            ? 'Generate 3–4 LinkedIn-style suggested replies related to what the member is typing. Complete/polish their draft; stay conversational; do not impersonate the poster.'
-            : 'Generate 3–4 LinkedIn-style suggested comments related to what the member is typing. Complete/polish their draft; stay conversational and grounded in the post.'
+            ? 'Generate 3–4 complete LinkedIn-style suggested replies related to the member’s intent. Do not concatenate or paste their draft. Stay conversational; do not impersonate the poster.'
+            : 'Generate 3–4 complete LinkedIn-style suggested comments related to the member’s intent. Do not concatenate or paste their draft. Stay conversational and grounded in the post.'
           : isReply
             ? 'Generate 3–4 LinkedIn-style suggested replies as a JSON string array. Warm, specific, conversational. Address the comment, not the post; do not impersonate the poster.'
             : 'Generate 3–4 LinkedIn-style suggested comments as a JSON string array. Warm, specific, conversational, grounded in the post and thread.',

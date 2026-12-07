@@ -8,6 +8,10 @@ import { ProfileLink } from '~/community/components/ProfileLink'
 import { PostContentText } from '~/community/components/PostContentText'
 import { ReactionPicker } from '~/community/components/ReactionPicker'
 import type { CommentSuggestionContext } from '~/community/lib/comment-suggestions'
+import {
+  extractCommentGifUrls,
+  stripCommentGifUrls,
+} from '~/community/lib/comment-wish-gifs'
 import { REACTION_TYPES, type ReactionType } from '~/community/lib/constants'
 import type { PostComment } from '~/community/lib/post-engagement'
 import { BRAND_BLUE } from '~/community/lib/constants'
@@ -17,6 +21,7 @@ import {
   Avatar,
   Button,
   Icons,
+  Image,
   Spinner,
   Text,
   XStack,
@@ -482,12 +487,7 @@ function CommentRow({
               </XStack>
             </YStack>
           ) : (
-            <PostContentText
-              content={comment.content}
-              collapsible={false}
-              fontSize={14}
-              lineHeight={20}
-            />
+            <CommentBody content={comment.content} />
           )}
         </YStack>
 
@@ -590,6 +590,31 @@ function CommentRow({
   )
 }
 
+function CommentBody({ content }: { content: string }) {
+  const ui = useAppUi()
+  const text = stripCommentGifUrls(content)
+  const gifs = extractCommentGifUrls(content)
+  return (
+    <YStack gap="$2">
+      {text ? (
+        <PostContentText content={text} collapsible={false} fontSize={14} lineHeight={20} />
+      ) : null}
+      {gifs.map((url) => (
+        <YStack
+          key={url}
+          maxWidth={220}
+          borderRadius={12}
+          overflow="hidden"
+          borderWidth={1}
+          borderColor={ui.border}
+        >
+          <Image src={url} width="100%" aspectRatio={1} objectFit="cover" alt="Celebration GIF" />
+        </YStack>
+      ))}
+    </YStack>
+  )
+}
+
 function CommentDraftRow({
   value,
   placeholder,
@@ -613,10 +638,22 @@ function CommentDraftRow({
 }) {
   const ui = useAppUi()
   const [emojiOpen, setEmojiOpen] = useState(false)
+  const visibleValue = stripCommentGifUrls(value)
+  const draftGifs = extractCommentGifUrls(value)
   const canSend = value.trim().length > 0 && !disabled
 
   return (
     <>
+      {draftGifs.length ? (
+        <HorizontalGifPreview
+          urls={draftGifs}
+          onClear={() => {
+            const next = stripCommentGifUrls(value)
+            onEncodedChange(next)
+            onChangeText(next)
+          }}
+        />
+      ) : null}
       <XStack gap="$2" alignItems="center" width="100%">
         <XStack
           flex={1}
@@ -632,9 +669,20 @@ function CommentDraftRow({
         >
           <MentionInput
             flex={1}
-            value={value}
-            onChangeText={onChangeText}
-            onEncodedChange={onEncodedChange}
+            value={visibleValue}
+            onChangeText={(text) => {
+              // Keep any attached celebration GIFs while the member edits the note.
+              const next =
+                draftGifs.length > 0 ? `${text.trim()}\n${draftGifs.join('\n')}`.trim() : text
+              onChangeText(next)
+            }}
+            onEncodedChange={(encoded) => {
+              const next =
+                draftGifs.length > 0
+                  ? `${stripCommentGifUrls(encoded)}\n${draftGifs.join('\n')}`.trim()
+                  : encoded
+              onEncodedChange(next)
+            }}
             placeholder={placeholder}
             suggestionsPlacement="top"
             borderWidth={0}
@@ -681,5 +729,43 @@ function CommentDraftRow({
         }}
       />
     </>
+  )
+}
+
+function HorizontalGifPreview({
+  urls,
+  onClear,
+}: {
+  urls: string[]
+  onClear: () => void
+}) {
+  const ui = useAppUi()
+  return (
+    <XStack gap="$2" alignItems="center" flexWrap="wrap">
+      {urls.map((url) => (
+        <YStack
+          key={url}
+          width={72}
+          height={72}
+          borderRadius={12}
+          overflow="hidden"
+          borderWidth={1}
+          borderColor={ui.border}
+        >
+          <Image src={url} width="100%" height="100%" objectFit="cover" alt="Attached GIF" />
+        </YStack>
+      ))}
+      <Text
+        fontSize={12}
+        fontWeight="600"
+        color={ui.brand}
+        cursor="pointer"
+        onPress={onClear}
+        accessibilityRole="button"
+        accessibilityLabel="Remove celebration GIF"
+      >
+        Remove GIF
+      </Text>
+    </XStack>
   )
 }

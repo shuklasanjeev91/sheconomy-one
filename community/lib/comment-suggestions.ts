@@ -37,7 +37,7 @@ export type CommentSuggestionContext = {
 }
 
 /** Bump when prompt/local copy changes so in-memory AI chip caches invalidate. */
-export const COMMENT_SUGGESTION_ASSIST_VERSION = 6
+export const COMMENT_SUGGESTION_ASSIST_VERSION = 7
 
 const STOP_TOKENS = new Set([
   'this',
@@ -152,12 +152,13 @@ function isNearEcho(chip: string, draft: string): boolean {
   const b = draft.toLowerCase()
   if (!b) return false
   if (a === b) return true
-  if (b.startsWith(a) && a.length >= 10) return true
-  if (a.startsWith(b) && b.length >= 10 && a.length - b.length < 10) return true
+  // Never keep chips that paste/concatenate the live draft as a prefix/suffix.
+  if (b.length >= 4 && (a.startsWith(b) || a.endsWith(b))) return true
+  if (a.length >= 4 && (b.startsWith(a) || b.endsWith(a))) return true
   if (
     (a.includes(b) || b.includes(a)) &&
-    Math.abs(a.length - b.length) < 18 &&
-    Math.min(a.length, b.length) >= 14
+    Math.abs(a.length - b.length) < 24 &&
+    Math.min(a.length, b.length) >= 10
   ) {
     return true
   }
@@ -185,13 +186,10 @@ function uniqueLines(rows: string[], max = 4): string[] {
   return filterCommentSuggestionChips(rows).slice(0, max)
 }
 
-function capitalizeSentence(text: string): string {
-  const clean = text.replace(/\s+/g, ' ').trim()
-  if (!clean) return ''
-  return clean.charAt(0).toUpperCase() + clean.slice(1)
-}
-
-/** LinkedIn-style completions grounded in what the member is typing. */
+/**
+ * LinkedIn-style related alternatives from draft intent.
+ * Never concatenates/pastes the typed draft into the chip.
+ */
 function draftRelatedSuggestions(ctx: CommentSuggestionContext, draft: string): string[] {
   const seed = normalizeDraft(draft)
   if (seed.length < 2 || seed.length > 140) return []
@@ -199,41 +197,88 @@ function draftRelatedSuggestions(ctx: CommentSuggestionContext, draft: string): 
   const name = firstName(ctx.authorName)
   const parent = normalizeDraft(ctx.parentComment)
   const isReply = Boolean(parent)
-  const postPhrase = shortContentPhrase(parent || ctx.content, 5)
-  const seedCore = seed.replace(/[.!?…]+$/g, '').trim()
-  const hasCloser = /[.!?…]$/.test(seed)
-  const isQuestion = /\?/.test(seed) || /^(how|what|why|when|where|who|can|do|does|is|are)\b/i.test(seed)
+  const occasion = (ctx.celebrationTitle || ctx.eventTitle || '').trim()
+  const postPhrase = shortContentPhrase(parent || ctx.content, 4)
+  const topic = meaningfulTokens(seed).slice(0, 3).join(' ')
+  const lower = seed.toLowerCase()
 
-  const lines: string[] = []
-
-  if (isQuestion) {
-    lines.push(
-      hasCloser ? seedCore : `${seedCore}?`,
-      name
-        ? `${seedCore}${hasCloser ? '' : '?'} Would love your take, ${name}.`
-        : `${seedCore}${hasCloser ? '' : '?'} Would love to hear more on this.`,
-      postPhrase
-        ? `Curious about ${postPhrase} — ${seedCore.toLowerCase()}${hasCloser ? '' : '?'}`
-        : `Following up on this — ${seedCore.toLowerCase()}${hasCloser ? '' : '?'}`,
-    )
-  } else {
-    lines.push(
-      hasCloser
-        ? seed
-        : `${seedCore} — this really resonates.`,
-      postPhrase
-        ? `${seedCore}${hasCloser ? '' : '.'} Especially around ${postPhrase}.`
-        : `${seedCore}${hasCloser ? '' : '.'} What’s been the biggest lesson so far?`,
-      name
-        ? `${seedCore}${hasCloser ? '' : ','} ${name} — curious how you approached this.`
-        : `${seedCore}${hasCloser ? '' : '.'} I’d love to hear more.`,
-      isReply
-        ? `${seedCore}${hasCloser ? '' : '.'} Thanks for adding this — it helps.`
-        : `${seedCore}${hasCloser ? '' : '!'} Saving this to come back to.`,
-    )
+  // Wish / congratulations — Facebook+LinkedIn style complete messages.
+  if (/\b(congrat|congrats|celebrat|wish(ing)? you|so proud|proud of you)\b/.test(lower)) {
+    return uniqueLines([
+      occasion
+        ? `Congratulations on ${occasion}! This is so well deserved.`
+        : name
+          ? `Congratulations, ${name}! So happy for you.`
+          : 'Congratulations! This is so well deserved.',
+      'Celebrating with you — what a wonderful milestone!',
+      'Wishing you every success ahead. Keep shining!',
+      name ? `So proud of you, ${name}. Cheers to this win!` : 'So proud of you. Cheers to this win!',
+    ])
+  }
+  if (/\b(birthday|happy birthday|bday)\b/.test(lower)) {
+    return uniqueLines([
+      name ? `Happy birthday, ${name}! Hope your day is wonderful.` : 'Happy birthday! Hope your day is wonderful.',
+      'Wishing you a year filled with joy and wins.',
+      'Have an amazing celebration — you deserve it!',
+    ])
+  }
+  if (/\b(good luck|all the best|best of luck)\b/.test(lower)) {
+    return uniqueLines([
+      'All the best — you’ve got this!',
+      name ? `Rooting for you, ${name}. Go shine!` : 'Rooting for you. Go shine!',
+      'Sending good luck and confidence your way.',
+    ])
+  }
+  if (/\b(thank you|thanks so much|grateful)\b/.test(lower)) {
+    return uniqueLines([
+      'Thank you for sharing this with the community.',
+      name ? `Really grateful for this, ${name}.` : 'Really grateful you put this out there.',
+      'This helped a lot — thank you!',
+    ])
   }
 
-  return uniqueLines(lines.map(capitalizeSentence), 4)
+  const asking =
+    /\?/.test(seed) || /^(how|what|why|when|where|who|can|do|does|is|are)\b/i.test(seed)
+
+  if (asking) {
+    return uniqueLines([
+      topic
+        ? `Curious about ${topic} — would love your take.`
+        : 'Curious to hear more on this.',
+      name
+        ? `${name}, what’s been the biggest lesson here so far?`
+        : 'What’s been the biggest lesson here so far?',
+      postPhrase
+        ? `How does this connect with ${postPhrase}?`
+        : 'What would you try differently next time?',
+    ])
+  }
+
+  if (!topic) {
+    return uniqueLines([
+      name
+        ? `This really resonates, ${name} — thank you for sharing.`
+        : 'This really resonates — thank you for sharing.',
+      'Love the honesty here. What’s been the biggest takeaway?',
+      isReply
+        ? 'Thanks for adding this — it really helps the thread.'
+        : 'Saving this to come back to.',
+    ])
+  }
+
+  // Related complete comments about the typed topic — never draft + filler glue.
+  return uniqueLines([
+    `Really appreciate this take on ${topic}.`,
+    name
+      ? `Love how clearly you framed ${topic}, ${name}.`
+      : `Love how clearly ${topic} comes through here.`,
+    postPhrase
+      ? `This hit home around ${topic} — especially with ${postPhrase}.`
+      : `This hit home around ${topic}. What sparked it?`,
+    isReply
+      ? `Great point on ${topic}. How did you figure that out?`
+      : `Curious to learn more about ${topic}.`,
+  ])
 }
 
 function replyLocalSuggestions(ctx: CommentSuggestionContext): string[] {
@@ -407,15 +452,15 @@ export function localCommentSuggestions(ctx: CommentSuggestionContext): string[]
     return base.slice(0, 4)
   }
 
-  // Full-length comments: keep a couple related polish options, not starter spam.
+  // Full-length comments: keep related alternatives only (never paste the draft).
   if (draft.length > 120) {
     const related = base.filter((chip) => sharesTokens(chip, draft))
-    return uniqueLines([...related, ...base], 3)
+    return filterCommentSuggestionChips([...related, ...base], draft).slice(0, 3)
   }
 
   const fromDraft = draftRelatedSuggestions(ctx, draft)
   const overlapping = base.filter((chip) => sharesTokens(chip, draft))
-  return uniqueLines([...fromDraft, ...overlapping, ...base], 4)
+  return filterCommentSuggestionChips([...fromDraft, ...overlapping, ...base], draft).slice(0, 4)
 }
 
 /** Compact thread lines for AI context (max 5). */

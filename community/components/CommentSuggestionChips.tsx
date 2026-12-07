@@ -7,8 +7,15 @@ import {
   normalizeDraft,
   type CommentSuggestionContext,
 } from '~/community/lib/comment-suggestions'
+import {
+  fetchWishGifs,
+  mergeCommentWithGif,
+  shouldShowWishGifs,
+  wishGifSearchQuery,
+} from '~/community/lib/comment-wish-gifs'
+import type { GifResult } from '~/community/lib/giphy'
 import { HorizontalScrollRow } from '~/components/layout'
-import { Icons, Spinner, Text, XStack, YStack, useAppToast } from '~/components/ui'
+import { Icons, Image, Spinner, Text, XStack, YStack, useAppToast } from '~/components/ui'
 import { draftCommentWithAi, fetchCommentSuggestions } from '~/lib/ai'
 import { useAppUi } from '~/lib/theme/useAppUi'
 import { useSupabase } from '~/providers/SupabaseProvider'
@@ -23,6 +30,7 @@ type CommentSuggestionChipsProps = {
 
 const AI_SUGGESTION_TIMEOUT_MS = 8000
 const AI_DEBOUNCE_MS = 420
+const GIF_DEBOUNCE_MS = 380
 const aiSuggestionCache = new Map<string, string[]>()
 
 function withSuggestionTimeout<T>(promise: Promise<T>, timeoutMs = AI_SUGGESTION_TIMEOUT_MS): Promise<T | null> {
@@ -35,8 +43,8 @@ function withSuggestionTimeout<T>(promise: Promise<T>, timeoutMs = AI_SUGGESTION
 }
 
 /**
- * SHERPA comment assist — Write with SHERPA + suggestion chips for add-comment / reply.
- * Chips refresh as the member types so suggestions stay related to the draft.
+ * SHERPA comment assist — LinkedIn-style related chips (never concatenate the draft)
+ * plus Facebook-style celebration GIFs when typing wishes.
  */
 export function CommentSuggestionChips({
   context,
@@ -68,9 +76,27 @@ export function CommentSuggestionChips({
   const [suggestions, setSuggestions] = useState<string[]>(localRows)
   const [loadingAi, setLoadingAi] = useState(false)
   const [drafting, setDrafting] = useState(false)
+  const [wishGifs, setWishGifs] = useState<GifResult[]>([])
+  const [loadingGifs, setLoadingGifs] = useState(false)
   const seed = draftText
   const isReply = Boolean((liveContext.parentComment ?? '').trim())
   const hasDraft = seed.length >= 2
+  const showWishGifs = shouldShowWishGifs({
+    draftText: seed,
+    postType: liveContext.postType,
+    eventTitle: liveContext.eventTitle,
+    celebrationTitle: liveContext.celebrationTitle,
+    content: liveContext.content,
+  })
+  const gifQuery = showWishGifs
+    ? wishGifSearchQuery({
+        draftText: seed,
+        postType: liveContext.postType,
+        eventTitle: liveContext.eventTitle,
+        celebrationTitle: liveContext.celebrationTitle,
+        content: liveContext.content,
+      })
+    : ''
 
   useEffect(() => {
     setSuggestions(localRows)
@@ -122,6 +148,50 @@ export function CommentSuggestionChips({
     }
   }, [contextKey, hasDraft, isReply, liveContext, localRows, seed, user])
 
+  useEffect(() => {
+    if (!showWishGifs) {
+      setWishGifs([])
+      setLoadingGifs(false)
+      return
+    }
+    let cancelled = false
+    setLoadingGifs(true)
+    const timer = setTimeout(() => {
+      void fetchWishGifs(
+        {
+          draftText: seed,
+          postType: liveContext.postType,
+          eventTitle: liveContext.eventTitle,
+          celebrationTitle: liveContext.celebrationTitle,
+          content: liveContext.content,
+        },
+        8,
+      )
+        .then((rows) => {
+          if (!cancelled) setWishGifs(rows)
+        })
+        .catch(() => {
+          if (!cancelled) setWishGifs([])
+        })
+        .finally(() => {
+          if (!cancelled) setLoadingGifs(false)
+        })
+    }, hasDraft ? GIF_DEBOUNCE_MS : 0)
+    return () => {
+      cancelled = true
+      clearTimeout(timer)
+    }
+  }, [
+    gifQuery,
+    hasDraft,
+    liveContext.celebrationTitle,
+    liveContext.content,
+    liveContext.eventTitle,
+    liveContext.postType,
+    seed,
+    showWishGifs,
+  ])
+
   async function writeWithSherpa() {
     if (drafting || disabled) return
     setDrafting(true)
@@ -167,7 +237,7 @@ export function CommentSuggestionChips({
   }
 
   const chips = suggestions.length ? suggestions : localRows
-  if (!chips.length && !user) return null
+  if (!chips.length && !user && !wishGifs.length) return null
 
   return (
     <YStack gap="$1.5">
@@ -195,14 +265,52 @@ export function CommentSuggestionChips({
           </Text>
         </XStack>
         <Text fontSize={11} color={ui.textMuted}>
-          {hasDraft
-            ? 'Related to what you’re typing'
-            : isReply
-              ? 'Try a reply'
-              : 'Try a comment'}
+          {showWishGifs
+            ? 'Add a celebration GIF'
+            : hasDraft
+              ? 'Related suggestions'
+              : isReply
+                ? 'Try a reply'
+                : 'Try a comment'}
         </Text>
-        {loadingAi ? <Spinner size="small" /> : null}
+        {loadingAi || loadingGifs ? <Spinner size="small" /> : null}
       </XStack>
+
+      {wishGifs.length ? (
+        <HorizontalScrollRow gap="$2">
+          {wishGifs.map((gif) => (
+            <YStack
+              key={gif.id}
+              width={88}
+              height={88}
+              borderRadius={14}
+              overflow="hidden"
+              borderWidth={1}
+              borderColor={ui.border}
+              backgroundColor={ui.surface}
+              cursor={disabled || drafting ? 'default' : 'pointer'}
+              opacity={disabled || drafting ? 0.55 : 1}
+              hoverStyle={disabled || drafting ? undefined : { borderColor: ui.brand }}
+              pressStyle={disabled || drafting ? undefined : { scale: 0.96 }}
+              onPress={() => {
+                if (disabled || drafting) return
+                onSelect(mergeCommentWithGif(seed, gif.url))
+              }}
+              accessibilityRole="button"
+              accessibilityLabel={`Use celebration GIF: ${gif.title || 'GIF'}`}
+            >
+              <Image
+                src={gif.previewUrl || gif.url}
+                width="100%"
+                height="100%"
+                objectFit="cover"
+                alt={gif.title || 'Celebration GIF'}
+              />
+            </YStack>
+          ))}
+        </HorizontalScrollRow>
+      ) : null}
+
       {chips.length ? (
         <HorizontalScrollRow gap="$2">
           {chips.map((text) => (

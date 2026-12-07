@@ -105,7 +105,7 @@ describe('comment suggestions', () => {
     )
   })
 
-  it('refreshes local chips to stay related to the typed draft', () => {
+  it('refreshes local chips to stay related without concatenating the draft', () => {
     const rows = localCommentSuggestions({
       postType: 'text',
       content: 'We just shipped our new packaging line.',
@@ -114,18 +114,34 @@ describe('comment suggestions', () => {
     })
 
     expect(rows.some((row) => /packaging/i.test(row))).toBe(true)
-    expect(rows.every((row) => row.toLowerCase() !== 'love the packaging')).toBe(true)
+    expect(rows.every((row) => !/^love the packaging/i.test(row))).toBe(true)
     expect(commentSuggestionContextKey({ draftText: 'Love the packaging' })).not.toBe(
       commentSuggestionContextKey({ draftText: '' }),
     )
   })
 
-  it('filters chips that merely echo the draft', () => {
+  it('filters chips that merely echo or concatenate the draft', () => {
     expect(
       filterCommentSuggestionChips(
-        ['Love the packaging', 'Love the packaging — this really resonates.'],
+        [
+          'Love the packaging',
+          'Love the packaging — this really resonates.',
+          'Really appreciate this take on packaging.',
+        ],
         'Love the packaging',
       ),
-    ).toEqual(['Love the packaging — this really resonates.'])
+    ).toEqual(['Really appreciate this take on packaging.'])
+  })
+
+  it('offers complete congratulations messages when typing wishes', () => {
+    const rows = localCommentSuggestions({
+      postType: 'celebration',
+      celebrationTitle: 'New role at Ampersand',
+      authorName: 'Maya',
+      draftText: 'congrats',
+    })
+
+    expect(rows.some((row) => /congratulat/i.test(row))).toBe(true)
+    expect(rows.every((row) => !/^congrats\b/i.test(row))).toBe(true)
   })
 })
