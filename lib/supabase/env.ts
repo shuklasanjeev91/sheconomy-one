@@ -1,9 +1,10 @@
 import { resolvePublicSupabase } from '~/config/supabase-public'
 
 /**
- * Vite / Metro only inline *static* `process.env.EXPO_PUBLIC_*` access.
- * Dynamic `process.env[key]` stays undefined in production web bundles and
- * incorrectly fell through to the developer Supabase fallback.
+ * Vite only inlines *static* `process.env.EXPO_PUBLIC_*` / `import.meta.env.*`
+ * property access. Dynamic keys and `typeof process` ternaries leave the value
+ * undefined in production web bundles, which previously fell through to the
+ * developer Supabase fallback and broke sheconomy.in login.
  */
 function readStaticEnv(value: unknown): string | undefined {
   if (typeof value === 'string' && value.trim().length > 0) {
@@ -12,19 +13,18 @@ function readStaticEnv(value: unknown): string | undefined {
   return undefined
 }
 
-const appEnv = readStaticEnv(
-  typeof process !== 'undefined' ? process.env.EXPO_PUBLIC_APP_ENV : undefined,
-)
-const fallback = resolvePublicSupabase(appEnv)
+// Keep these as direct member expressions so Vite `define` can replace them.
+const appEnv = readStaticEnv(process.env.EXPO_PUBLIC_APP_ENV)
+const fromProcessUrl = readStaticEnv(process.env.EXPO_PUBLIC_SUPABASE_URL)
+const fromProcessAnon = readStaticEnv(process.env.EXPO_PUBLIC_SUPABASE_ANON_KEY)
+const fromMetaUrl = readStaticEnv(import.meta.env.EXPO_PUBLIC_SUPABASE_URL)
+const fromMetaAnon = readStaticEnv(import.meta.env.EXPO_PUBLIC_SUPABASE_ANON_KEY)
+const fromMetaAppEnv = readStaticEnv(import.meta.env.EXPO_PUBLIC_APP_ENV)
 
-const supabaseUrl =
-  readStaticEnv(
-    typeof process !== 'undefined' ? process.env.EXPO_PUBLIC_SUPABASE_URL : undefined,
-  ) ?? fallback.url
-const supabaseAnonKey =
-  readStaticEnv(
-    typeof process !== 'undefined' ? process.env.EXPO_PUBLIC_SUPABASE_ANON_KEY : undefined,
-  ) ?? fallback.anonKey
+const fallback = resolvePublicSupabase(appEnv ?? fromMetaAppEnv)
+
+const supabaseUrl = fromProcessUrl ?? fromMetaUrl ?? fallback.url
+const supabaseAnonKey = fromProcessAnon ?? fromMetaAnon ?? fallback.anonKey
 
 function projectIdFromUrl(url: string): string {
   try {

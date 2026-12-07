@@ -45,7 +45,19 @@ function loadProjectEnv(mode: string) {
 export default defineConfig(({ mode }) => {
   clearTamaguiViteCaches()
   const env = loadProjectEnv(mode)
-  const supabaseFallback = resolvePublicSupabase(env.EXPO_PUBLIC_APP_ENV || mode)
+  const resolvedAppEnv =
+    env.EXPO_PUBLIC_APP_ENV?.trim() || (mode === 'production' ? 'production' : mode)
+  const supabaseFallback = resolvePublicSupabase(resolvedAppEnv)
+  const supabaseUrl = env.EXPO_PUBLIC_SUPABASE_URL?.trim() || supabaseFallback.url
+  const supabaseAnonKey = env.EXPO_PUBLIC_SUPABASE_ANON_KEY?.trim() || supabaseFallback.anonKey
+  if (
+    resolvedAppEnv === 'production' &&
+    /gltdpaejvweihkpvfozd/i.test(supabaseUrl)
+  ) {
+    throw new Error(
+      `Refusing to bake developer Supabase (${supabaseUrl}) into a production web build.`,
+    )
+  }
   const appOrigin = normalizeAppOrigin(
     env.EXPO_PUBLIC_WEB_APP_URL || env.ONE_SERVER_URL || DEFAULT_APP_ORIGIN,
   )
@@ -648,20 +660,14 @@ if (typeof g.Response !== 'function') {
       // Instant meeting then painted a blank chromeless viewport while media inits.
       'process.env.ONE_SUSPEND_ROUTES_NATIVE': JSON.stringify('0'),
       'process.env.ONE_SUSPEND_ROUTES': JSON.stringify('0'),
-      'import.meta.env.EXPO_PUBLIC_SUPABASE_URL': JSON.stringify(
-        env.EXPO_PUBLIC_SUPABASE_URL?.trim() || supabaseFallback.url,
-      ),
-      'import.meta.env.EXPO_PUBLIC_SUPABASE_ANON_KEY': JSON.stringify(
-        env.EXPO_PUBLIC_SUPABASE_ANON_KEY?.trim() || supabaseFallback.anonKey,
-      ),
+      'import.meta.env.EXPO_PUBLIC_APP_ENV': JSON.stringify(resolvedAppEnv),
+      'process.env.EXPO_PUBLIC_APP_ENV': JSON.stringify(resolvedAppEnv),
+      'import.meta.env.EXPO_PUBLIC_SUPABASE_URL': JSON.stringify(supabaseUrl),
+      'import.meta.env.EXPO_PUBLIC_SUPABASE_ANON_KEY': JSON.stringify(supabaseAnonKey),
       'import.meta.env.EXPO_PUBLIC_WEB_APP_URL': JSON.stringify(appOrigin),
       'import.meta.env.ONE_SERVER_URL': JSON.stringify(appOrigin),
-      'process.env.EXPO_PUBLIC_SUPABASE_URL': JSON.stringify(
-        env.EXPO_PUBLIC_SUPABASE_URL?.trim() || supabaseFallback.url,
-      ),
-      'process.env.EXPO_PUBLIC_SUPABASE_ANON_KEY': JSON.stringify(
-        env.EXPO_PUBLIC_SUPABASE_ANON_KEY?.trim() || supabaseFallback.anonKey,
-      ),
+      'process.env.EXPO_PUBLIC_SUPABASE_URL': JSON.stringify(supabaseUrl),
+      'process.env.EXPO_PUBLIC_SUPABASE_ANON_KEY': JSON.stringify(supabaseAnonKey),
       'process.env.EXPO_PUBLIC_WEB_APP_URL': JSON.stringify(appOrigin),
       'import.meta.env.EXPO_PUBLIC_ONESIGNAL_APP_ID': JSON.stringify(
         env.EXPO_PUBLIC_ONESIGNAL_APP_ID?.trim() || '',
