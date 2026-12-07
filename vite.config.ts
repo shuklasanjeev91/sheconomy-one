@@ -31,9 +31,11 @@ function loadProjectEnv(mode: string) {
     'ONE_CACHE_KEY',
   ] as const
 
+  // Prefer process.env (Vercel / EAS / CI) over local .env files so a
+  // developer .env on the builder cannot override Production targets.
   const env = { ...fromFiles }
   for (const key of keys) {
-    if (!env[key] && process.env[key]) {
+    if (process.env[key]) {
       env[key] = process.env[key]!
     }
   }

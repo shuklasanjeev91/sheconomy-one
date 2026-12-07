@@ -1,22 +1,30 @@
 import { resolvePublicSupabase } from '~/config/supabase-public'
 
-type SupabaseEnvKey = 'EXPO_PUBLIC_SUPABASE_URL' | 'EXPO_PUBLIC_SUPABASE_ANON_KEY'
-
-function readEnv(key: SupabaseEnvKey): string | undefined {
-  const candidates = [typeof process !== 'undefined' ? process.env[key] : undefined]
-
-  for (const value of candidates) {
-    if (typeof value === 'string' && value.trim().length > 0) {
-      return value.trim()
-    }
+/**
+ * Vite / Metro only inline *static* `process.env.EXPO_PUBLIC_*` access.
+ * Dynamic `process.env[key]` stays undefined in production web bundles and
+ * incorrectly fell through to the developer Supabase fallback.
+ */
+function readStaticEnv(value: unknown): string | undefined {
+  if (typeof value === 'string' && value.trim().length > 0) {
+    return value.trim()
   }
-
   return undefined
 }
 
-const fallback = resolvePublicSupabase(process.env.EXPO_PUBLIC_APP_ENV)
-const supabaseUrl = readEnv('EXPO_PUBLIC_SUPABASE_URL') ?? fallback.url
-const supabaseAnonKey = readEnv('EXPO_PUBLIC_SUPABASE_ANON_KEY') ?? fallback.anonKey
+const appEnv = readStaticEnv(
+  typeof process !== 'undefined' ? process.env.EXPO_PUBLIC_APP_ENV : undefined,
+)
+const fallback = resolvePublicSupabase(appEnv)
+
+const supabaseUrl =
+  readStaticEnv(
+    typeof process !== 'undefined' ? process.env.EXPO_PUBLIC_SUPABASE_URL : undefined,
+  ) ?? fallback.url
+const supabaseAnonKey =
+  readStaticEnv(
+    typeof process !== 'undefined' ? process.env.EXPO_PUBLIC_SUPABASE_ANON_KEY : undefined,
+  ) ?? fallback.anonKey
 
 function projectIdFromUrl(url: string): string {
   try {
