@@ -2,6 +2,11 @@
  * LinkedIn-style comment starters for posts and replies.
  * Instant UI chips; AI refines via `comment_suggestions`.
  * Reply mode addresses the comment as a peer — never as the post author.
+ *
+ * Tone goals (match LinkedIn AI comments):
+ * - Conversational, warm, tap-to-post
+ * - One clear reaction + optional curiosity — not corporate essays
+ * - Specific to the post/thread without inventing private facts
  */
 
 export type CommentThreadSnippet = {
@@ -30,7 +35,7 @@ export type CommentSuggestionContext = {
 }
 
 /** Bump when prompt/local copy changes so in-memory AI chip caches invalidate. */
-export const COMMENT_SUGGESTION_ASSIST_VERSION = 3
+export const COMMENT_SUGGESTION_ASSIST_VERSION = 5
 
 export function commentSuggestionContextKey(ctx: CommentSuggestionContext): string {
   return JSON.stringify({
@@ -70,68 +75,94 @@ export function shortContentPhrase(text?: string | null, maxWords = 8): string {
   const sentence = clean.split(/[.!?\n]/)[0]?.trim() || clean
   const words = sentence.split(/\s+/).filter(Boolean)
   const phrase = words.slice(0, maxWords).join(' ').replace(/^["'“”]+|["'“”]+$/g, '')
-  if (phrase.length > 70) return `${phrase.slice(0, 69).trim()}…`
+  if (phrase.length > 56) return `${phrase.slice(0, 55).trim()}…`
   return phrase
+}
+
+function uniqueLines(rows: string[], max = 4): string[] {
+  const seen = new Set<string>()
+  const out: string[] = []
+  for (const row of rows) {
+    const clean = row.replace(/\s+/g, ' ').trim()
+    if (!clean || clean.length > 140) continue
+    const key = clean.toLowerCase()
+    if (seen.has(key)) continue
+    seen.add(key)
+    out.push(clean)
+    if (out.length === max) break
+  }
+  return out
 }
 
 function replyLocalSuggestions(ctx: CommentSuggestionContext): string[] {
   const name = firstName(ctx.authorName)
-  const snippet = (ctx.parentComment ?? '').replace(/\s+/g, ' ').trim()
-  const short = snippet.length > 72 ? `${snippet.slice(0, 69).trim()}…` : snippet
-  const focus = shortContentPhrase(snippet, 6)
+  const parent = (ctx.parentComment ?? '').replace(/\s+/g, ' ').trim()
+  const isQuestion = /\?/.test(parent)
+  const focus = shortContentPhrase(parent, 5)
+  // Skip stuffing whole questions / soft openers into “about X”.
+  const focusUsable =
+    Boolean(focus) &&
+    !isQuestion &&
+    !/^(love|thanks|thank|great|this|that|so|really|nice)\b/i.test(focus)
 
-  return [
+  return uniqueLines([
     name
-      ? `That’s a great point, ${name} — thanks for adding this.`
-      : 'That’s a great point — thanks for adding this.',
-    short
-      ? `I agree with you on “${short}”. How did you approach that?`
-      : 'I agree with you here. How did you approach that?',
+      ? `Love this point, ${name} — you put it so clearly.`
+      : 'Love this point — you put it so clearly.',
+    isQuestion
+      ? name
+        ? `${name}, that’s a great question — I’m curious too.`
+        : 'That’s a great question — I’m curious too.'
+      : focusUsable
+        ? `So true about ${focus}. How did you figure that out?`
+        : 'So true. How did you figure that out?',
     name
-      ? `Thanks for clarifying, ${name}. That helps a lot.`
-      : 'Thanks for clarifying — that helps a lot.',
-    focus
-      ? `Interesting take on ${focus}. Would love to hear a bit more.`
-      : 'Interesting take. Would love to hear a bit more about your experience.',
-  ]
+      ? `Thanks for adding this, ${name}. It really helps.`
+      : 'Thanks for adding this — it really helps.',
+    name
+      ? `${name}, I’m curious — what would you try next?`
+      : 'I’m curious — what would you try next?',
+  ])
 }
 
 function groundedPostSuggestions(ctx: CommentSuggestionContext): string[] {
   const name = firstName(ctx.authorName)
-  const phrase = shortContentPhrase(ctx.content, 7)
+  const phrase = shortContentPhrase(ctx.content, 6)
   const recent = (ctx.existingComments ?? [])
-    .map((row) => shortContentPhrase(row.content, 5))
+    .map((row) => shortContentPhrase(row.content, 4))
     .filter(Boolean)
     .slice(0, 2)
 
   if (!phrase && !recent.length) {
-    return [
-      name
-        ? `Thanks for sharing this, ${name} — really insightful.`
-        : 'Thanks for sharing this — really insightful.',
-      'This resonates. What’s the next step you’re focusing on?',
-      'Great perspective. Bookmarking this to revisit later.',
-      'Appreciate you putting this out there for the community.',
-    ]
+    return uniqueLines([
+      name ? `This is so helpful, ${name} — thank you for sharing.` : 'This is so helpful — thank you for sharing.',
+      'This really resonates. What’s been the biggest lesson so far?',
+      'Love the honesty here. Saving this to come back to.',
+      'Such a clear takeaway. Grateful you put this out there.',
+    ])
   }
 
   const lines: string[] = []
   if (phrase) {
     lines.push(
       name
-        ? `Thanks for sharing this, ${name} — “${phrase}” really lands.`
-        : `“${phrase}” really lands — thanks for putting this into words.`,
+        ? `Love this, ${name} — especially ${phrase}.`
+        : `Love this — especially ${phrase}.`,
     )
-    lines.push(`This resonates, especially around ${phrase}. What’s next?`)
-    lines.push(`Love how clearly you framed ${phrase}. Bookmarking this.`)
+    lines.push(`This hit home around ${phrase}. What sparked it?`)
+    lines.push(
+      name
+        ? `So well said, ${name}. ${phrase} is something more people need to hear.`
+        : `So well said. ${phrase} is something more people need to hear.`,
+    )
   }
   if (recent[0]) {
-    lines.push(`Building on the thread about ${recent[0]} — curious to hear more.`)
+    lines.push(`Building on the thread about ${recent[0]} — I’d love to hear more.`)
   }
   if (lines.length < 3) {
-    lines.push('Appreciate you putting this out there for the community.')
+    lines.push('Grateful you shared this with the community.')
   }
-  return lines.slice(0, 4)
+  return uniqueLines(lines)
 }
 
 /** Instant, on-device suggestions — no network required. */
@@ -150,73 +181,73 @@ export function localCommentSuggestions(ctx: CommentSuggestionContext): string[]
 
   switch (type) {
     case 'celebration':
-      return [
+      return uniqueLines([
         celebration
-          ? `Congratulations on ${celebration}! So well deserved.`
-          : `Congratulations${name ? `, ${name}` : ''}! Wishing you all the best.`,
-        'This is wonderful news — celebrating with you!',
-        'So happy for you. Keep shining!',
-      ]
+          ? `Congrats on ${celebration}! This is such wonderful news.`
+          : `Congrats${name ? `, ${name}` : ''}! So happy for you.`,
+        'Celebrating with you — this is well deserved!',
+        'What a moment. Keep shining!',
+      ])
     case 'event':
-      return [
+      return uniqueLines([
         event
-          ? `This looks great — I’ve marked my interest for “${event}”.`
-          : 'This sounds valuable. Is there a way to RSVP or get a reminder?',
-        'Thanks for sharing the details. Looking forward to this!',
-        'I’d love to join. Any prep we should do beforehand?',
-      ]
+          ? `This looks great — I’m interested in “${event}”.`
+          : 'This sounds valuable. Is there an easy way to RSVP?',
+        'Thanks for sharing the details. Looking forward to it!',
+        'I’d love to join. Anything we should prep beforehand?',
+      ])
     case 'poll':
-      return [
-        'Interesting options — just voted. Curious what others think.',
-        'Great question. The results will be insightful.',
-        'Thanks for posting this — it helped me clarify my own view.',
-      ]
+      return uniqueLines([
+        'Just voted — curious what everyone else thinks.',
+        'Great question. Can’t wait to see the results.',
+        'This made me pause and rethink my answer. Thanks!',
+      ])
     case 'product':
-      return [
+      return uniqueLines([
         product
-          ? `This ${product} looks lovely — is it available to ship soon?`
-          : 'Beautiful find! Where can I learn more or buy this?',
+          ? `This ${product} looks lovely — is it available soon?`
+          : 'Beautiful find! Where can I learn more?',
         'Love the details. Do you have size or colour options?',
-        'Bookmarking this — thanks for sharing!',
-      ]
+        'Saving this for later — thank you for sharing!',
+      ])
     case 'shop':
-      return [
+      return uniqueLines([
         shop
           ? `Love what you’re building with ${shop}. Following along!`
           : 'Your shop looks inspiring — just checked it out.',
         'Amazing curation. Do you ship nationwide?',
         'Rooting for more women-led brands like this.',
-      ]
+      ])
     case 'article':
-      return [
+      return uniqueLines([
         article
           ? `Really thoughtful piece on “${article}”. Thanks for writing this.`
           : 'Insightful read — I appreciated the practical takeaways.',
         'This resonated. Going to share it with my network.',
-        'Clear and useful. Do you have a follow-up on next steps?',
-      ]
+        'Clear and useful. Do you have a follow-up coming?',
+      ])
     case 'repost':
-      return [
+      return uniqueLines([
         'Thanks for amplifying this — an important share.',
-        'Glad this is getting more eyes. I agree with the message.',
+        'Glad this is getting more eyes. Completely agree.',
         name ? `Appreciate you resharing this, ${name}.` : 'Appreciate you resharing this.',
-      ]
+      ])
     case 'media':
     case 'image':
     case 'video': {
-      const phrase = shortContentPhrase(ctx.content, 6)
+      const phrase = shortContentPhrase(ctx.content, 5)
       if (phrase) {
-        return [
-          `These visuals make “${phrase}” feel real — thanks for sharing!`,
-          `Love the energy here around ${phrase}. What inspired it?`,
-          'Beautiful capture. More of this, please!',
-        ]
+        return uniqueLines([
+          `These visuals make ${phrase} feel so real — love it!`,
+          `Beautiful energy around ${phrase}. What inspired this?`,
+          'Stunning capture. More of this, please!',
+        ])
       }
-      return [
+      return uniqueLines([
         'These visuals are stunning — thanks for sharing!',
         'Love the energy in this. What inspired it?',
         'Beautiful capture. More of this, please!',
-      ]
+      ])
     }
     case 'post':
     case 'text':

@@ -65,7 +65,7 @@ describe('comment suggestions', () => {
         postType: 'event',
         eventTitle: 'Founder Circle',
       }),
-    ).toEqual(expect.arrayContaining(['Thanks for sharing the details. Looking forward to this!']))
+    ).toEqual(expect.arrayContaining(['Thanks for sharing the details. Looking forward to it!']))
   })
 
   it('uses LinkedIn-style reply starters when parentComment is set', () => {
@@ -77,9 +77,12 @@ describe('comment suggestions', () => {
       parentComment: 'Love the packaging details — how did you choose the materials?',
     })
 
-    expect(rows.some((row) => /great point/i.test(row))).toBe(true)
+    expect(rows.some((row) => /love this point/i.test(row))).toBe(true)
+    expect(rows.some((row) => /great question/i.test(row))).toBe(true)
+    expect(rows.some((row) => /so true about love this/i.test(row))).toBe(false)
     expect(rows.some((row) => /thanks for sharing this/i.test(row))).toBe(false)
     expect(rows[0]).toMatch(/Maya/)
+    expect(rows.every((row) => row.length <= 140)).toBe(true)
   })
 
   it('grounds generic post chips in the post excerpt', () => {
@@ -91,7 +94,8 @@ describe('comment suggestions', () => {
 
     const joined = rows.join(' ').toLowerCase()
     expect(joined).toMatch(/homemade|mom made|almond|chocolate/)
-    expect(rows.some((row) => /thanks for sharing this, dr/i.test(row))).toBe(true)
+    expect(rows.some((row) => /love this, dr/i.test(row))).toBe(true)
+    expect(rows.some((row) => /appreciate you putting this out there/i.test(row))).toBe(false)
   })
 
   it('extracts a short phrase for grounded chips', () => {

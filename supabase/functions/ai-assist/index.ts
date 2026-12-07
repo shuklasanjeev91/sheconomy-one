@@ -1595,21 +1595,29 @@ function localCommentSuggestionList(ctx: {
   const name = ctx.authorName?.trim().split(/\s+/)[0] || ''
   const parent = (ctx.parentComment || '').replace(/\s+/g, ' ').trim()
   if (parent) {
-    const short = parent.length > 72 ? `${parent.slice(0, 69).trim()}…` : parent
-    const focus = shortAssistPhrase(parent, 6)
+    const focus = shortAssistPhrase(parent, 5)
+    const isQuestion = /\?/.test(parent)
+    const focusUsable =
+      Boolean(focus) &&
+      !isQuestion &&
+      !/^(love|thanks|thank|great|this|that|so|really|nice)\b/i.test(focus)
     return [
       name
-        ? `That’s a great point, ${name} — thanks for adding this.`
-        : 'That’s a great point — thanks for adding this.',
-      short
-        ? `I agree with you on “${short}”. How did you approach that?`
-        : 'I agree with you here. How did you approach that?',
+        ? `Love this point, ${name} — you put it so clearly.`
+        : 'Love this point — you put it so clearly.',
+      isQuestion
+        ? name
+          ? `${name}, that’s a great question — I’m curious too.`
+          : 'That’s a great question — I’m curious too.'
+        : focusUsable
+          ? `So true about ${focus}. How did you figure that out?`
+          : 'So true. How did you figure that out?',
       name
-        ? `Thanks for clarifying, ${name}. That helps a lot.`
-        : 'Thanks for clarifying — that helps a lot.',
-      focus
-        ? `Interesting take on ${focus}. Would love to hear a bit more.`
-        : 'Interesting take. Would love to hear a bit more about your experience.',
+        ? `Thanks for adding this, ${name}. It really helps.`
+        : 'Thanks for adding this — it really helps.',
+      name
+        ? `${name}, I’m curious — what would you try next?`
+        : 'I’m curious — what would you try next?',
     ]
   }
   const type = (ctx.postType || (ctx.hasMedia ? 'media' : 'text')).toLowerCase()
@@ -1617,24 +1625,24 @@ function localCommentSuggestionList(ctx: {
     case 'celebration':
       return [
         ctx.celebrationTitle
-          ? `Congratulations on ${ctx.celebrationTitle}! So well deserved.`
-          : `Congratulations${name ? `, ${name}` : ''}! Wishing you all the best.`,
-        'This is wonderful news — celebrating with you!',
-        'So happy for you. Keep shining!',
+          ? `Congrats on ${ctx.celebrationTitle}! This is such wonderful news.`
+          : `Congrats${name ? `, ${name}` : ''}! So happy for you.`,
+        'Celebrating with you — this is well deserved!',
+        'What a moment. Keep shining!',
       ]
     case 'event':
       return [
         ctx.eventTitle
-          ? `This looks great — I’ve marked my interest for “${ctx.eventTitle}”.`
-          : 'This sounds valuable. Is there a way to RSVP or get a reminder?',
-        'Thanks for sharing the details. Looking forward to this!',
-        'I’d love to join. Any prep we should do beforehand?',
+          ? `This looks great — I’m interested in “${ctx.eventTitle}”.`
+          : 'This sounds valuable. Is there an easy way to RSVP?',
+        'Thanks for sharing the details. Looking forward to it!',
+        'I’d love to join. Anything we should prep beforehand?',
       ]
     case 'poll':
       return [
-        'Interesting options — just voted. Curious what others think.',
-        'Great question. The results will be insightful.',
-        'Thanks for posting this — it helped me clarify my own view.',
+        'Just voted — curious what everyone else thinks.',
+        'Great question. Can’t wait to see the results.',
+        'This made me pause and rethink my answer. Thanks!',
       ]
     case 'product':
       return [
@@ -1678,22 +1686,24 @@ function localCommentSuggestionList(ctx: {
       ]
     }
     default: {
-      const phrase = shortAssistPhrase(ctx.content || '', 7)
+      const phrase = shortAssistPhrase(ctx.content || '', 6)
       if (phrase) {
         return [
           name
-            ? `Thanks for sharing this, ${name} — “${phrase}” really lands.`
-            : `“${phrase}” really lands — thanks for putting this into words.`,
-          `This resonates, especially around ${phrase}. What’s next?`,
-          `Love how clearly you framed ${phrase}. Bookmarking this.`,
+            ? `Love this, ${name} — especially ${phrase}.`
+            : `Love this — especially ${phrase}.`,
+          `This hit home around ${phrase}. What sparked it?`,
+          name
+            ? `So well said, ${name}. ${phrase} is something more people need to hear.`
+            : `So well said. ${phrase} is something more people need to hear.`,
         ]
       }
       return [
         name
-          ? `Thanks for sharing this, ${name} — really insightful.`
-          : 'Thanks for sharing this — really insightful.',
-        'This resonates. What’s the next step you’re focusing on?',
-        'Great perspective. Bookmarking this to revisit later.',
+          ? `This is so helpful, ${name} — thank you for sharing.`
+          : 'This is so helpful — thank you for sharing.',
+        'This really resonates. What’s been the biggest lesson so far?',
+        'Love the honesty here. Saving this to come back to.',
       ]
     }
   }
@@ -2222,17 +2232,21 @@ Deno.serve(async (req) => {
 
       const systemPrompt = [
         isReply
-          ? 'You write short LinkedIn AI-style reply suggestions for a community comment thread on SHEconomy.'
-          : 'You write short LinkedIn AI-style comment suggestions for a community feed on SHEconomy.',
+          ? 'You write LinkedIn AI “suggested reply” chips for a community comment thread on SHEconomy.'
+          : 'You write LinkedIn AI “suggested comment” chips for a community feed on SHEconomy.',
         'Return ONLY a JSON array of 3 or 4 strings. No markdown fences.',
-        'Each suggestion must be a complete, grammatically correct sentence (or two short ones), with natural punctuation.',
-        'Warm, specific, under 140 characters, never spammy, never generic filler like “Great post!” alone.',
+        'Match LinkedIn Collaborative Articles / AI comment tone: friendly, conversational, tap-to-post.',
+        'Each chip: 1 short reaction + optional specific detail or question. Prefer 45–110 characters. Max 140.',
+        'Sound like a real person talking to a peer — not a corporate coach or press release.',
+        'Good openers: “Love this…”, “So true…”, “This hit home…”, “Thanks for adding…”, “I’m curious…”.',
+        'Avoid stiff lines (“Appreciate you putting this out there”, “Bookmarking this to revisit later”) and empty filler (“Great post!” alone).',
         'Vary openings — do not repeat the same template across suggestions.',
-        'VOICE: Write as a peer member of the community. Never speak as the original post author. Never use “my mum/my venture/we launched” unless the member notes say so.',
+        'Mix the set: one appreciation, one specific callout from the source, one curious question, optionally one soft add-on.',
+        'VOICE: Write as a peer member. Never speak as the original post author. Never claim their venture, product, or story as yours.',
         'Do not invent private facts (pricing, shipping, methods) the post does not state.',
         isReply
           ? 'CRITICAL: These are REPLIES to a specific comment. Engage that commenter’s point as a peer. The post excerpt and other comments are background only — do NOT rewrite a top-level reaction to the post, and do NOT answer as if you are the poster.'
-          : 'Ground each suggestion in the post excerpt. If recent comments are provided, you may lightly acknowledge the conversation without copying them verbatim.',
+          : 'Ground each suggestion in the post excerpt. If recent comments are provided, lightly continue the conversation without copying them verbatim.',
         languageDirective(context, body),
         `Post type: ${postType || 'text'}.`,
         isReply
@@ -2256,8 +2270,8 @@ Deno.serve(async (req) => {
         systemPrompt,
         [],
         isReply
-          ? 'Generate 3–4 LinkedIn-style peer reply suggestions as a JSON string array. Address the comment, not the post; do not impersonate the poster.'
-          : 'Generate 3–4 LinkedIn-style peer comment suggestions as a JSON string array, grounded in the post and thread.',
+          ? 'Generate 3–4 LinkedIn-style suggested replies as a JSON string array. Warm, specific, conversational. Address the comment, not the post; do not impersonate the poster.'
+          : 'Generate 3–4 LinkedIn-style suggested comments as a JSON string array. Warm, specific, conversational, grounded in the post and thread.',
       )
       const fromModel = parseJsonStringArray(completion.answer)
       return json({
@@ -2299,7 +2313,8 @@ Deno.serve(async (req) => {
           ? 'You are SHERPA — write one LinkedIn AI-style reply to a community comment on SHEconomy.'
           : 'You are SHERPA — write one LinkedIn AI-style community comment for SHEconomy.',
         'Return ONLY JSON with key: content (string).',
-        'content: 1–3 warm, specific, grammatically correct sentences (roughly 40–280 characters). Natural punctuation. No hashtag spam. No markdown.',
+        'content: 1–2 warm, conversational sentences (roughly 50–220 characters). Natural punctuation. No hashtag spam. No markdown.',
+        'Match LinkedIn AI comment tone: friendly peer, specific, easy to post as-is.',
         'If the member left notes, expand or polish them into a ready-to-post message — never echo the instruction.',
         'VOICE: Write as a peer member. Never speak as the original post author. Never invent that you own the venture, product, or process described in the post.',
         isReply

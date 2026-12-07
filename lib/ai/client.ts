@@ -231,9 +231,9 @@ function commentAssistContext(params: CommentSuggestionParams | CommentDraftPara
 function defaultCommentDraftMessage(params: CommentDraftParams): string {
   const reply = (params.parentComment ?? '').trim()
   if (reply) {
-    return 'As a peer in this thread, write a warm LinkedIn-style reply to the comment. Engage their point. Do not speak as the post author.'
+    return 'As a peer in this thread, write a warm LinkedIn-style suggested reply. Keep it conversational and tap-to-post. Engage their point. Do not speak as the post author.'
   }
-  return 'As a peer on the feed, write a warm LinkedIn-style comment grounded in the post (and recent comments if any).'
+  return 'As a peer on the feed, write a warm LinkedIn-style suggested comment. Keep it conversational and tap-to-post, grounded in the post (and recent comments if any).'
 }
 
 /** Professional comment starters for a community post or reply. */

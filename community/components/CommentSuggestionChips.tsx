@@ -168,6 +168,9 @@ export function CommentSuggestionChips({
             {drafting ? 'SHERPA is writing…' : 'Write with SHERPA'}
           </Text>
         </XStack>
+        <Text fontSize={11} color={ui.textMuted}>
+          {isReply ? 'Try a reply' : 'Try a comment'}
+        </Text>
         {loadingAi ? <Spinner size="small" /> : null}
       </XStack>
       {chips.length ? (
@@ -179,12 +182,14 @@ export function CommentSuggestionChips({
                 if (disabled || drafting) return
                 onSelect(text)
               }}
-              fontSize={12}
+              fontSize={13}
+              lineHeight={18}
+              fontWeight="500"
               color={ui.text}
               numberOfLines={2}
-              maxWidth={220}
-              paddingHorizontal="$3"
-              paddingVertical="$2"
+              maxWidth={260}
+              paddingHorizontal="$3.5"
+              paddingVertical="$2.5"
               borderRadius={999}
               borderWidth={1}
               borderColor={ui.border}
@@ -194,6 +199,8 @@ export function CommentSuggestionChips({
               hoverStyle={
                 disabled || drafting ? undefined : { borderColor: ui.brand, backgroundColor: ui.chip }
               }
+              accessibilityRole="button"
+              accessibilityLabel={`Use suggestion: ${text}`}
             >
               {text}
             </Text>
