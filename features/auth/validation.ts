@@ -69,8 +69,38 @@ export function mapAuthErrorMessage(
   if (raw.includes('expired') || raw.includes('otp_expired')) {
     return { text: 'This code has expired. Request a new one.', code: 'expired' }
   }
-  if (raw.includes('rate') || raw.includes('too many') || raw.includes('limit')) {
-    return { text: 'Too many attempts. Please wait and try again.', code: 'rate_limited' }
+  if (
+    errorCode === 'over_email_send_rate_limit' ||
+    errorCode === 'over_sms_send_rate_limit' ||
+    raw.includes('rate') ||
+    raw.includes('too many') ||
+    raw.includes('only request this after') ||
+    raw.includes('security purposes') ||
+    raw.includes('limit')
+  ) {
+    return { text: 'Too many attempts. Please wait about a minute and try again.', code: 'rate_limited' }
+  }
+  if (
+    raw.includes('magic link email') ||
+    raw.includes('could not send email') ||
+    (raw.includes('error sending') && raw.includes('email'))
+  ) {
+    return {
+      text: 'We could not send the email code just now. Wait a minute and try again, or use mobile.',
+      code: 'network',
+    }
+  }
+  if (
+    raw.includes('twilio') ||
+    raw.includes('confirmation otp to provider') ||
+    raw.includes('auth token is not valid') ||
+    raw.includes('sms provider') ||
+    (raw.includes('error sending') && (raw.includes('sms') || raw.includes('otp')))
+  ) {
+    return {
+      text: 'We could not send the SMS code just now. Try email sign-in, or try again shortly.',
+      code: 'network',
+    }
   }
   if (
     raw.includes('invalid otp') ||
