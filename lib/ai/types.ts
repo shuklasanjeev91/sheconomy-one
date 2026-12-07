@@ -82,10 +82,18 @@ export type AiFeedbackParams = {
   message?: string
 }
 
+export type CommentThreadSnippet = {
+  authorName?: string | null
+  content: string
+}
+
 export type CommentSuggestionParams = {
   postType?: string | null
   content?: string | null
+  /** Person addressed (post author, or commenter when replying). */
   authorName?: string | null
+  /** Original post author when suggesting a reply to a comment. */
+  postAuthorName?: string | null
   eventTitle?: string | null
   celebrationTitle?: string | null
   productTitle?: string | null
@@ -95,6 +103,8 @@ export type CommentSuggestionParams = {
   imageUrl?: string | null
   hasVideo?: boolean
   parentComment?: string | null
+  /** Recent comments on the post for LinkedIn-style thread-aware suggestions. */
+  existingComments?: CommentThreadSnippet[] | null
 }
 
 export type CommentDraftParams = CommentSuggestionParams & {

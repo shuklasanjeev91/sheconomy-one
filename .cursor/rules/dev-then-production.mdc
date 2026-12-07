@@ -1,0 +1,49 @@
+---
+description: Always ship changes on developer (dev) first, then promote to production
+alwaysApply: true
+---
+
+# Dev first, then production
+
+Every change that can touch a backend, edge function, migration, secret, Auth
+config, OTA, or Vercel env **must** land on the developer profile first and only
+move to production after verification.
+
+## Targets
+
+| Profile | Supabase | Vercel | EAS |
+|---|---|---|---|
+| **Developer (first)** | `dev` branch `gltdpaejvweihkpvfozd` | Preview / Development | `preview` / `development` |
+| **Production (second)** | `zsaqrrzwygzwrlzgymxk` | Production | `production` |
+
+Local `.env` stays on developer (`EXPO_PUBLIC_APP_ENV=development` +
+`https://gltdpaejvweihkpvfozd.supabase.co`) unless the user explicitly asks for
+a production-shaped smoke.
+
+## Required order
+
+1. **Implement and apply on `dev`** — migrations, edge functions, secrets, Auth
+   URLs, SQL seeds, storage ops, Preview/Development Vercel envs, preview OTAs.
+2. **Verify on `dev`** — auth, shops, cart, and the changed flow against
+   developer data only.
+3. **Promote to production** — only after step 2 succeeds (or the user
+   explicitly waives verification). Apply the same change to production
+   Supabase / Production Vercel / production OTA.
+4. **Never** start with production when a `dev` path exists.
+
+## Hard bans
+
+- Do not run destructive SQL, `reset`, seed wipes, or experimental migrations
+  against production.
+- Do not point Preview/Development at production Supabase.
+- Do not “hot-fix” production first and backfill `dev` later unless the user
+  explicitly orders an emergency production-only fix — then still sync `dev`
+  immediately after.
+
+## When both are needed in one task
+
+Do the **full** `dev` apply + smoke first, report that it is green, then apply
+production. If the user says “complete setup” or “do the needful”, assume this
+order without asking.
+
+See `docs/ENVIRONMENTS.md` for URLs, secrets, and promote details.

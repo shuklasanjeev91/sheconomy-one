@@ -1571,6 +1571,15 @@ function visionFailureMessage(error: string | null): { error: string; status: nu
   }
 }
 
+function shortAssistPhrase(text: string, maxWords = 7): string {
+  const clean = text.replace(/\s+/g, ' ').trim()
+  if (!clean) return ''
+  const sentence = clean.split(/[.!?\n]/)[0]?.trim() || clean
+  const words = sentence.split(/\s+/).filter(Boolean).slice(0, maxWords)
+  const phrase = words.join(' ').replace(/^["'“”]+|["'“”]+$/g, '')
+  return phrase.length > 70 ? `${phrase.slice(0, 69).trim()}…` : phrase
+}
+
 function localCommentSuggestionList(ctx: {
   postType?: string
   content?: string
@@ -1581,38 +1590,58 @@ function localCommentSuggestionList(ctx: {
   shopName?: string
   articleTitle?: string
   hasMedia?: boolean
+  parentComment?: string
 }): string[] {
   const name = ctx.authorName?.trim().split(/\s+/)[0] || ''
+  const parent = (ctx.parentComment || '').replace(/\s+/g, ' ').trim()
+  if (parent) {
+    const short = parent.length > 72 ? `${parent.slice(0, 69).trim()}…` : parent
+    const focus = shortAssistPhrase(parent, 6)
+    return [
+      name
+        ? `That’s a great point, ${name} — thanks for adding this.`
+        : 'That’s a great point — thanks for adding this.',
+      short
+        ? `I agree with you on “${short}”. How did you approach that?`
+        : 'I agree with you here. How did you approach that?',
+      name
+        ? `Thanks for clarifying, ${name}. That helps a lot.`
+        : 'Thanks for clarifying — that helps a lot.',
+      focus
+        ? `Interesting take on ${focus}. Would love to hear a bit more.`
+        : 'Interesting take. Would love to hear a bit more about your experience.',
+    ]
+  }
   const type = (ctx.postType || (ctx.hasMedia ? 'media' : 'text')).toLowerCase()
   switch (type) {
     case 'celebration':
       return [
         ctx.celebrationTitle
-          ? `Congratulations on ${ctx.celebrationTitle}! 🎉 So well deserved.`
-          : `Congratulations${name ? `, ${name}` : ''}! 🎉 Wishing you all the best.`,
-        'This is such wonderful news — celebrating with you!',
+          ? `Congratulations on ${ctx.celebrationTitle}! So well deserved.`
+          : `Congratulations${name ? `, ${name}` : ''}! Wishing you all the best.`,
+        'This is wonderful news — celebrating with you!',
         'So happy for you. Keep shining!',
       ]
     case 'event':
       return [
         ctx.eventTitle
-          ? `This looks great — just marked my interest for “${ctx.eventTitle}”.`
-          : 'Sounds valuable. Is there a way to RSVP or get a reminder?',
+          ? `This looks great — I’ve marked my interest for “${ctx.eventTitle}”.`
+          : 'This sounds valuable. Is there a way to RSVP or get a reminder?',
         'Thanks for sharing the details. Looking forward to this!',
-        'Would love to join. Any prep we should do beforehand?',
+        'I’d love to join. Any prep we should do beforehand?',
       ]
     case 'poll':
       return [
         'Interesting options — just voted. Curious what others think.',
         'Great question. The results will be insightful.',
-        'Thanks for putting this up — helped me clarify my own view.',
+        'Thanks for posting this — it helped me clarify my own view.',
       ]
     case 'product':
       return [
         ctx.productTitle
           ? `This ${ctx.productTitle} looks lovely — is it available to ship soon?`
           : 'Beautiful find! Where can I learn more or buy this?',
-        'Love the details. Do you have size/colour options?',
+        'Love the details. Do you have size or colour options?',
         'Bookmarking this — thanks for sharing!',
       ]
     case 'shop':
@@ -1621,30 +1650,52 @@ function localCommentSuggestionList(ctx: {
           ? `Love what you’re building with ${ctx.shopName}. Following along!`
           : 'Your shop looks inspiring — just checked it out.',
         'Amazing curation. Do you ship nationwide?',
-        'Rooting for more women-led brands like this ✨',
+        'Rooting for more women-led brands like this.',
       ]
     case 'article':
       return [
         ctx.articleTitle
           ? `Really thoughtful piece on “${ctx.articleTitle}”. Thanks for writing this.`
-          : 'Insightful read — appreciated the practical takeaways.',
-        'This resonated. Going to share with my network.',
+          : 'Insightful read — I appreciated the practical takeaways.',
+        'This resonated. Going to share it with my network.',
         'Clear and useful. Do you have a follow-up on next steps?',
       ]
     case 'media':
+    case 'image':
+    case 'video': {
+      const phrase = shortAssistPhrase(ctx.content || '', 6)
+      if (phrase) {
+        return [
+          `These visuals make “${phrase}” feel real — thanks for sharing!`,
+          `Love the energy here around ${phrase}. What inspired it?`,
+          'Beautiful capture. More of this, please!',
+        ]
+      }
       return [
         'These visuals are stunning — thanks for sharing!',
         'Love the energy in this. What inspired it?',
         'Beautiful capture. More of this, please!',
       ]
-    default:
+    }
+    default: {
+      const phrase = shortAssistPhrase(ctx.content || '', 7)
+      if (phrase) {
+        return [
+          name
+            ? `Thanks for sharing this, ${name} — “${phrase}” really lands.`
+            : `“${phrase}” really lands — thanks for putting this into words.`,
+          `This resonates, especially around ${phrase}. What’s next?`,
+          `Love how clearly you framed ${phrase}. Bookmarking this.`,
+        ]
+      }
       return [
         name
           ? `Thanks for sharing this, ${name} — really insightful.`
           : 'Thanks for sharing this — really insightful.',
         'This resonates. What’s the next step you’re focusing on?',
-        'Great perspective. Bookmarking to revisit later.',
+        'Great perspective. Bookmarking this to revisit later.',
       ]
+    }
   }
 }
 
@@ -2133,8 +2184,28 @@ Deno.serve(async (req) => {
       const postType = typeof context.post_type === 'string' ? context.post_type : ''
       const postContent = typeof context.post_content === 'string' ? context.post_content : ''
       const authorName = typeof context.author_name === 'string' ? context.author_name : ''
+      const postAuthorName =
+        typeof context.post_author_name === 'string' ? context.post_author_name : ''
       const parentComment =
-        typeof context.parent_comment === 'string' ? context.parent_comment : ''
+        typeof context.parent_comment === 'string' ? context.parent_comment.trim() : ''
+      const isReply = Boolean(parentComment)
+      const existingComments = Array.isArray(context.existing_comments)
+        ? context.existing_comments
+            .map((row) => {
+              if (!row || typeof row !== 'object') return null
+              const item = row as { author_name?: unknown; content?: unknown }
+              const content =
+                typeof item.content === 'string' ? item.content.replace(/\s+/g, ' ').trim() : ''
+              if (content.length < 8) return null
+              const who =
+                typeof item.author_name === 'string' && item.author_name.trim()
+                  ? item.author_name.trim()
+                  : 'Member'
+              return `${who}: ${content.slice(0, 160)}`
+            })
+            .filter((row): row is string => Boolean(row))
+            .slice(0, 5)
+        : []
       const local = localCommentSuggestionList({
         postType,
         content: postContent,
@@ -2146,17 +2217,37 @@ Deno.serve(async (req) => {
         shopName: typeof context.shop_name === 'string' ? context.shop_name : '',
         articleTitle: typeof context.article_title === 'string' ? context.article_title : '',
         hasMedia: Boolean(context.has_media),
+        parentComment,
       })
 
       const systemPrompt = [
-        'You write short professional comment suggestions for a community feed.',
+        isReply
+          ? 'You write short LinkedIn AI-style reply suggestions for a community comment thread on SHEconomy.'
+          : 'You write short LinkedIn AI-style comment suggestions for a community feed on SHEconomy.',
         'Return ONLY a JSON array of 3 or 4 strings. No markdown fences.',
-        'Comments must be warm, specific to the post type, under 140 characters, and never spammy.',
+        'Each suggestion must be a complete, grammatically correct sentence (or two short ones), with natural punctuation.',
+        'Warm, specific, under 140 characters, never spammy, never generic filler like “Great post!” alone.',
+        'Vary openings — do not repeat the same template across suggestions.',
+        'VOICE: Write as a peer member of the community. Never speak as the original post author. Never use “my mum/my venture/we launched” unless the member notes say so.',
+        'Do not invent private facts (pricing, shipping, methods) the post does not state.',
+        isReply
+          ? 'CRITICAL: These are REPLIES to a specific comment. Engage that commenter’s point as a peer. The post excerpt and other comments are background only — do NOT rewrite a top-level reaction to the post, and do NOT answer as if you are the poster.'
+          : 'Ground each suggestion in the post excerpt. If recent comments are provided, you may lightly acknowledge the conversation without copying them verbatim.',
         languageDirective(context, body),
         `Post type: ${postType || 'text'}.`,
-        authorName ? `Author: ${authorName}.` : '',
+        isReply
+          ? authorName
+            ? `Comment author (reply to): ${authorName}.`
+            : ''
+          : authorName
+            ? `Post author: ${authorName}.`
+            : '',
+        isReply && postAuthorName ? `Original post author: ${postAuthorName}.` : '',
         postContent ? `Post excerpt: ${postContent.slice(0, 400)}` : '',
-        parentComment ? `Replying to comment: ${parentComment.slice(0, 280)}` : '',
+        isReply ? `Comment you are replying to: ${parentComment.slice(0, 280)}` : '',
+        existingComments.length
+          ? `Recent comments in thread:\n- ${existingComments.join('\n- ')}`
+          : '',
       ]
         .filter(Boolean)
         .join('\n')
@@ -2164,7 +2255,9 @@ Deno.serve(async (req) => {
       const completion = await callGemini(
         systemPrompt,
         [],
-        'Generate comment suggestions as a JSON string array.',
+        isReply
+          ? 'Generate 3–4 LinkedIn-style peer reply suggestions as a JSON string array. Address the comment, not the post; do not impersonate the poster.'
+          : 'Generate 3–4 LinkedIn-style peer comment suggestions as a JSON string array, grounded in the post and thread.',
       )
       const fromModel = parseJsonStringArray(completion.answer)
       return json({
@@ -2179,20 +2272,55 @@ Deno.serve(async (req) => {
       const postType = typeof context.post_type === 'string' ? context.post_type : 'text'
       const postContent = typeof context.post_content === 'string' ? context.post_content : ''
       const authorName = typeof context.author_name === 'string' ? context.author_name : ''
+      const postAuthorName =
+        typeof context.post_author_name === 'string' ? context.post_author_name : ''
       const parentComment =
-        typeof context.parent_comment === 'string' ? context.parent_comment : ''
+        typeof context.parent_comment === 'string' ? context.parent_comment.trim() : ''
+      const isReply = Boolean(parentComment)
+      const existingComments = Array.isArray(context.existing_comments)
+        ? context.existing_comments
+            .map((row) => {
+              if (!row || typeof row !== 'object') return null
+              const item = row as { author_name?: unknown; content?: unknown }
+              const content =
+                typeof item.content === 'string' ? item.content.replace(/\s+/g, ' ').trim() : ''
+              if (content.length < 8) return null
+              const who =
+                typeof item.author_name === 'string' && item.author_name.trim()
+                  ? item.author_name.trim()
+                  : 'Member'
+              return `${who}: ${content.slice(0, 160)}`
+            })
+            .filter((row): row is string => Boolean(row))
+            .slice(0, 5)
+        : []
       const systemPrompt = [
-        'You are SHERPA — write one professional community comment for SHEconomy.',
+        isReply
+          ? 'You are SHERPA — write one LinkedIn AI-style reply to a community comment on SHEconomy.'
+          : 'You are SHERPA — write one LinkedIn AI-style community comment for SHEconomy.',
         'Return ONLY JSON with key: content (string).',
-        'content: 1–3 warm, specific sentences (roughly 40–280 characters). No hashtag spam. No markdown.',
-        'If the member left notes, expand or polish them into a ready-to-post comment — never echo the instruction.',
-        'If notes are empty, write an original comment grounded in the post.',
-        'Never invent unverifiable claims. Never be salesy or generic (“Great post!” alone is not enough).',
+        'content: 1–3 warm, specific, grammatically correct sentences (roughly 40–280 characters). Natural punctuation. No hashtag spam. No markdown.',
+        'If the member left notes, expand or polish them into a ready-to-post message — never echo the instruction.',
+        'VOICE: Write as a peer member. Never speak as the original post author. Never invent that you own the venture, product, or process described in the post.',
+        isReply
+          ? 'If notes are empty, write an original peer reply that engages the commenter’s point. The original post and other comments are background only — do not sound like a top-level post reaction or like the poster answering.'
+          : 'If notes are empty, write an original peer comment grounded in the post. If recent comments exist, you may lightly continue the conversation without copying them.',
+        'Never invent unverifiable claims. Never be salesy or generic (“Great post!” / “Nice comment!” alone is not enough).',
         languageDirective(context, body),
         `Post type: ${postType}.`,
-        authorName ? `Post author: ${authorName}.` : '',
+        isReply
+          ? authorName
+            ? `Comment author (reply to): ${authorName}.`
+            : ''
+          : authorName
+            ? `Post author: ${authorName}.`
+            : '',
+        isReply && postAuthorName ? `Original post author: ${postAuthorName}.` : '',
         postContent ? `Post excerpt: ${postContent.slice(0, 500)}` : '',
-        parentComment ? `Replying to: ${parentComment.slice(0, 280)}` : '',
+        isReply ? `Comment you are replying to: ${parentComment.slice(0, 280)}` : '',
+        existingComments.length
+          ? `Recent comments in thread:\n- ${existingComments.join('\n- ')}`
+          : '',
         typeof context.event_title === 'string' && context.event_title
           ? `Event: ${context.event_title}`
           : '',
@@ -2213,10 +2341,13 @@ Deno.serve(async (req) => {
         .join('\n')
 
       const userTurn = [
-        'Member comment notes:',
-        prompt || '(none — write from the post context)',
+        isReply ? 'Member reply notes:' : 'Member comment notes:',
+        prompt ||
+          (isReply
+            ? '(none — write a peer reply to the comment above)'
+            : '(none — write a peer comment from the post and thread)'),
         '',
-        'Return the comment as JSON now.',
+        isReply ? 'Return the reply as JSON now.' : 'Return the comment as JSON now.',
       ].join('\n')
 
       const completion = await callGemini(systemPrompt, [], userTurn, {

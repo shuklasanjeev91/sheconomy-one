@@ -357,6 +357,7 @@ export function PostActionSheets({
             postType: post.post_type,
             content: post.content,
             authorName: authorName,
+            postAuthorName: authorName,
             eventTitle: post.event_title,
             celebrationTitle: post.celebration?.title ?? post.celebration?.occasion,
             productTitle: post.product?.title,

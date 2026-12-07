@@ -17,9 +17,9 @@
         "EAS_BUILD_DISABLE_EXPO_DOCTOR_STEP": "1",
         "EXPO_PUBLIC_SUPABASE_URL": "https://gltdpaejvweihkpvfozd.supabase.co",
         "EXPO_PUBLIC_SUPABASE_ANON_KEY": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImdsdGRwYWVqdndlaWhrcHZmb3pkIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTY0NjQwMzgsImV4cCI6MjExMjA0MDAzOH0.jHKoadHSf_zCSozj7eAH0VxxlzyzoFRIEw4ZCCSrrHc",
-        "EXPO_PUBLIC_WEB_APP_URL": "https://sheconomy.in",
+        "EXPO_PUBLIC_WEB_APP_URL": "https://sheconomy-one-eight.vercel.app",
         "EXPO_PUBLIC_AI_SERVICE_URL": "https://d314vqsvc8rb4h.cloudfront.net",
-        "ONE_SERVER_URL": "https://sheconomy.in",
+        "ONE_SERVER_URL": "https://sheconomy-one-eight.vercel.app",
         "EXPO_PUBLIC_ONESIGNAL_APP_ID": "d43662df-5e0b-46eb-9ee1-258220fc7e4b",
         "EXPO_PUBLIC_VISUAL_PREVIEW_ENABLED": "true",
         "EXPO_PUBLIC_APP_ENV": "development"
@@ -37,9 +37,9 @@
         "EAS_BUILD_DISABLE_EXPO_DOCTOR_STEP": "1",
         "EXPO_PUBLIC_SUPABASE_URL": "https://gltdpaejvweihkpvfozd.supabase.co",
         "EXPO_PUBLIC_SUPABASE_ANON_KEY": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImdsdGRwYWVqdndlaWhrcHZmb3pkIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTY0NjQwMzgsImV4cCI6MjExMjA0MDAzOH0.jHKoadHSf_zCSozj7eAH0VxxlzyzoFRIEw4ZCCSrrHc",
-        "EXPO_PUBLIC_WEB_APP_URL": "https://sheconomy.in",
+        "EXPO_PUBLIC_WEB_APP_URL": "https://sheconomy-one-eight.vercel.app",
         "EXPO_PUBLIC_AI_SERVICE_URL": "https://d314vqsvc8rb4h.cloudfront.net",
-        "ONE_SERVER_URL": "https://sheconomy.in",
+        "ONE_SERVER_URL": "https://sheconomy-one-eight.vercel.app",
         "EXPO_PUBLIC_ONESIGNAL_APP_ID": "d43662df-5e0b-46eb-9ee1-258220fc7e4b",
         "EXPO_PUBLIC_VISUAL_PREVIEW_ENABLED": "true",
         "EXPO_PUBLIC_APP_ENV": "preview"

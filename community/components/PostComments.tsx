@@ -89,6 +89,24 @@ export function PostComments({
     return { topLevel: top, repliesByParent: byParent }
   }, [comments])
 
+  /** Recent top-level comments for LinkedIn-style thread-aware SHERPA chips. */
+  const threadSnippets = useMemo(
+    () =>
+      topLevel.slice(0, 5).map((comment) => ({
+        authorName: comment.authorName,
+        content: comment.content,
+      })),
+    [topLevel],
+  )
+
+  const postSuggestionContext = useMemo(
+    () => ({
+      ...(suggestionContext ?? {}),
+      existingComments: threadSnippets,
+    }),
+    [suggestionContext, threadSnippets],
+  )
+
   return (
     <YStack
       paddingHorizontal="$3"
@@ -116,7 +134,7 @@ export function PostComments({
               isAuthenticated={isAuthenticated}
               currentUserId={currentUserId}
               canModerate={canModerate}
-              suggestionContext={suggestionContext}
+              suggestionContext={postSuggestionContext}
               onLikeComment={onLikeComment}
               onEditComment={onEditComment}
               onDeleteComment={onDeleteComment}
@@ -129,7 +147,7 @@ export function PostComments({
       {isAuthenticated ? (
         <YStack gap="$2">
           <CommentSuggestionChips
-            context={suggestionContext ?? {}}
+            context={postSuggestionContext}
             seedPrompt={commentDraft}
             disabled={isCommenting}
             onSelect={(text) => {
@@ -284,8 +302,16 @@ function CommentThread({
           <CommentSuggestionChips
             context={{
               ...(suggestionContext ?? {}),
+              postAuthorName: suggestionContext?.postAuthorName ?? suggestionContext?.authorName,
               parentComment: comment.content,
               authorName: comment.authorName,
+              existingComments: [
+                { authorName: comment.authorName, content: comment.content },
+                ...replies.slice(0, 4).map((reply) => ({
+                  authorName: reply.authorName,
+                  content: reply.content,
+                })),
+              ],
             }}
             seedPrompt={replyDraft}
             disabled={isSending}

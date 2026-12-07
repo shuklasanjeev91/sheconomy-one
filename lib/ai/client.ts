@@ -199,10 +199,22 @@ export async function fetchChatSuggestions(params: {
 }
 
 function commentAssistContext(params: CommentSuggestionParams | CommentDraftParams) {
+  const existing = (params.existingComments ?? [])
+    .map((row) => ({
+      author_name: row.authorName?.trim() || null,
+      content: String(row.content ?? '')
+        .replace(/\s+/g, ' ')
+        .trim()
+        .slice(0, 160),
+    }))
+    .filter((row) => row.content.length >= 8)
+    .slice(0, 5)
+
   return {
     post_type: params.postType ?? null,
     post_content: params.content ?? null,
     author_name: params.authorName ?? null,
+    post_author_name: params.postAuthorName ?? null,
     event_title: params.eventTitle ?? null,
     celebration_title: params.celebrationTitle ?? null,
     product_title: params.productTitle ?? null,
@@ -212,18 +224,36 @@ function commentAssistContext(params: CommentSuggestionParams | CommentDraftPara
     image_url: params.imageUrl ?? null,
     has_video: Boolean(params.hasVideo),
     parent_comment: params.parentComment ?? null,
+    existing_comments: existing.length ? existing : null,
   }
 }
 
-/** Professional comment starters for a community post. */
+function defaultCommentDraftMessage(params: CommentDraftParams): string {
+  const reply = (params.parentComment ?? '').trim()
+  if (reply) {
+    return 'As a peer in this thread, write a warm LinkedIn-style reply to the comment. Engage their point. Do not speak as the post author.'
+  }
+  return 'As a peer on the feed, write a warm LinkedIn-style comment grounded in the post (and recent comments if any).'
+}
+
+/** Professional comment starters for a community post or reply. */
 export async function fetchCommentSuggestions(
   params: CommentSuggestionParams,
 ): Promise<string[]> {
-  const result = await invokeAiAssist<{ suggestions?: string[] }>({
+  const requestBody = {
     action: 'comment_suggestions',
     product: 'community',
     context: commentAssistContext(params),
-  })
+  }
+  // Edge first so reply-aware prompts ship with the function; owned host is fallback.
+  let result: { suggestions?: string[] }
+  try {
+    result = await invokeEdgeAssist<{ suggestions?: string[] }>(requestBody, {
+      timeoutMs: 12_000,
+    })
+  } catch {
+    result = await invokeAiAssist<{ suggestions?: string[] }>(requestBody)
+  }
   return Array.isArray(result.suggestions)
     ? result.suggestions.map((s) => String(s).trim()).filter(Boolean)
     : []
@@ -237,9 +267,7 @@ export async function draftCommentWithAi(
   const requestBody = {
     action: 'comment_draft',
     product: 'community',
-    message: withLanguageReplyHint(
-      prompt || 'Write a thoughtful professional comment for this post.',
-    ),
+    message: withLanguageReplyHint(prompt || defaultCommentDraftMessage(params)),
     context: commentAssistContext(params),
   }
 

@@ -23,9 +23,39 @@ storage metadata match production:
 - Dashboard: Supabase → sheconomy_db → Branches → `dev`
 - Physical storage **files** are synced from production separately (branch
   clones DB metadata only)
+- The empty non-data `develop` branch was removed; use only `dev`
 
 After invoices are paid, prefer promoting that branch to a standalone project
 named `sheconomy_db_dev` (or create a new project and re-point Preview/EAS).
+
+### Auth URLs on `dev`
+
+Site URL: `http://localhost:8081`
+
+Allow list includes localhost (`8081` / `3000`), `https://*.vercel.app/**`,
+`https://sheconomy-one-eight.vercel.app/**`, and `sheconomy://**` deep links.
+
+### Edge function secrets on `dev`
+
+Copied from local `.env` (Twilio, Resend, Gemini/Google AI, OneSignal, EasyShip,
+OpenAI, notification cron, exchange rates, web/app URLs). PayU mode flags on
+`dev` are set to **test** (`PAYU_ENV`, `PLATFORM_PAYU_ENV`,
+`PAYU_BASE_URL=https://test.payu.in`).
+
+Production-only credential secrets that are **not** available locally remain
+unset on `dev` until pasted once:
+
+`PAYMENT_ENCRYPTION_KEY`, `PAYU_*` merchant keys/salts/MID, `LIVEKIT_*`,
+`FACEPP_*`, `MEDIASOUP_*`, `S3_*`, `WHATSAPP_CLOUD_*`, `EASYSHIP_WEBHOOK_SECRET`
+
+```bash
+# Example after you have values in a local env file (do not commit it)
+npx supabase secrets set --env-file ./dev-missing-secrets.env \
+  --project-ref gltdpaejvweihkpvfozd
+```
+
+`PAYMENT_ENCRYPTION_KEY` must match production if you need to decrypt vendor
+credentials that were cloned with `--with-data`.
 
 ### Refreshing data from production
 
@@ -35,17 +65,26 @@ npx supabase branches create dev --remote=zsaqrrzwygzwrlzgymxk \
   --persistent --with-data --yes
 ```
 
-Then re-run the storage file sync (prod → branch) if media is missing.
+Then re-run the storage file sync (prod → branch) if media is missing, re-copy
+edge secrets, and re-apply Auth URLs above.
 
-## Promote workflow
+## Promote workflow (always `dev` → production)
 
-1. **Develop** on a feature branch. Local `.env` should point at the develop
-   Supabase URL (see [`.env.example`](../.env.example)).
-2. **Open a PR.** Vercel Preview and EAS preview OTAs use the developer
-   Supabase project. Verify auth, shops, and cart against **dev** data only.
-3. **Merge to `main`.** Production Vercel + production EAS OTAs keep using
-   `sheconomy_db` (`zsaqrrzwygzwrlzgymxk`).
-4. **Never** run destructive SQL, `reset`, or seed wipes against production.
+**Rule:** every change goes to the developer profile first, then production.
+Never hot-fix production and backfill `dev` later (except an explicit
+emergency production-only fix — then sync `dev` immediately after).
+
+1. **Develop on `dev`.** Local `.env` points at the `dev` Supabase URL (see
+   [`.env.example`](../.env.example)). Apply migrations, edge functions,
+   secrets, Auth config, and Preview/Development envs here first.
+2. **Verify on `dev`.** Auth, shops, cart, and the changed flow against
+   developer data only (Vercel Preview / EAS `preview`·`development`).
+3. **Promote to production.** After `dev` is green, apply the same change to
+   production Supabase (`zsaqrrzwygzwrlzgymxk`), Production Vercel, and
+   production EAS / OTA as needed.
+4. **Merge to `main`** when the JS/app change is ready. Production stays on
+   `sheconomy_db`; Preview stays on `dev`.
+5. **Never** run destructive SQL, `reset`, or seed wipes against production.
 
 ## Local config cheat sheet
 

@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest'
 import {
   commentSuggestionContextKey,
   localCommentSuggestions,
+  shortContentPhrase,
 } from '~/community/lib/comment-suggestions'
 
 describe('comment suggestions', () => {
@@ -25,6 +26,39 @@ describe('comment suggestions', () => {
     expect(first).toBe(second)
   })
 
+  it('changes the key when switching from post comment to reply context', () => {
+    const postKey = commentSuggestionContextKey({
+      postType: 'text',
+      content: 'Launch update',
+      authorName: 'Asha',
+    })
+    const replyKey = commentSuggestionContextKey({
+      postType: 'text',
+      content: 'Launch update',
+      postAuthorName: 'Asha',
+      authorName: 'Maya',
+      parentComment: 'Congrats on the launch!',
+    })
+
+    expect(postKey).not.toBe(replyKey)
+  })
+
+  it('changes the key when existing comments change', () => {
+    const bare = commentSuggestionContextKey({
+      postType: 'post',
+      content: 'Homemade almond chocolate rocks',
+      authorName: 'Harbeen',
+    })
+    const threaded = commentSuggestionContextKey({
+      postType: 'post',
+      content: 'Homemade almond chocolate rocks',
+      authorName: 'Harbeen',
+      existingComments: [{ authorName: 'Maya', content: 'The packaging looks thoughtful' }],
+    })
+
+    expect(bare).not.toBe(threaded)
+  })
+
   it('keeps local suggestions available without AI', () => {
     expect(
       localCommentSuggestions({
@@ -32,5 +66,37 @@ describe('comment suggestions', () => {
         eventTitle: 'Founder Circle',
       }),
     ).toEqual(expect.arrayContaining(['Thanks for sharing the details. Looking forward to this!']))
+  })
+
+  it('uses LinkedIn-style reply starters when parentComment is set', () => {
+    const rows = localCommentSuggestions({
+      postType: 'text',
+      content: 'We just shipped our new collection.',
+      authorName: 'Maya Kapoor',
+      postAuthorName: 'Asha',
+      parentComment: 'Love the packaging details — how did you choose the materials?',
+    })
+
+    expect(rows.some((row) => /great point/i.test(row))).toBe(true)
+    expect(rows.some((row) => /thanks for sharing this/i.test(row))).toBe(false)
+    expect(rows[0]).toMatch(/Maya/)
+  })
+
+  it('grounds generic post chips in the post excerpt', () => {
+    const rows = localCommentSuggestions({
+      postType: 'post',
+      content: 'Homemade is Mom Made. My mum’s almond chocolate rocks.',
+      authorName: 'Dr Harbeen Arora Rai',
+    })
+
+    const joined = rows.join(' ').toLowerCase()
+    expect(joined).toMatch(/homemade|mom made|almond|chocolate/)
+    expect(rows.some((row) => /thanks for sharing this, dr/i.test(row))).toBe(true)
+  })
+
+  it('extracts a short phrase for grounded chips', () => {
+    expect(shortContentPhrase('Homemade is Mom Made. More detail later.', 4)).toBe(
+      'Homemade is Mom Made',
+    )
   })
 })

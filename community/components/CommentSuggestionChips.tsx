@@ -55,27 +55,34 @@ export function CommentSuggestionChips({
     setSuggestions(localRows)
   }, [contextKey, localRows])
 
+  const isReply = Boolean((stableContext.parentComment ?? '').trim())
+
   useEffect(() => {
     if (!user) {
       setSuggestions(localRows)
       setLoadingAi(false)
       return
     }
-    const cached = aiSuggestionCache.get(contextKey)
-    if (cached?.length) {
-      setSuggestions(cached)
-      setLoadingAi(false)
-      return
+    // Always refetch for replies so chips match the comment being answered.
+    // Cache only top-level post suggestions.
+    if (!isReply) {
+      const cached = aiSuggestionCache.get(contextKey)
+      if (cached?.length) {
+        setSuggestions(cached)
+        setLoadingAi(false)
+        return
+      }
     }
 
     let cancelled = false
+    setSuggestions(localRows)
     setLoadingAi(true)
     void withSuggestionTimeout(fetchCommentSuggestions(stableContext), AI_SUGGESTION_TIMEOUT_MS)
       .then((rows) => {
         if (cancelled) return
         const next = (rows ?? []).map((row) => row.trim()).filter(Boolean).slice(0, 6)
         if (!next.length) return
-        aiSuggestionCache.set(contextKey, next)
+        if (!isReply) aiSuggestionCache.set(contextKey, next)
         setSuggestions(next)
       })
       .catch(() => {
@@ -87,7 +94,7 @@ export function CommentSuggestionChips({
     return () => {
       cancelled = true
     }
-  }, [contextKey, localRows, stableContext, user])
+  }, [contextKey, isReply, localRows, stableContext, user])
 
   async function writeWithSherpa() {
     if (drafting || disabled) return
@@ -99,26 +106,34 @@ export function CommentSuggestionChips({
       })
       const content = result.content.trim()
       if (!content) {
-        toast.show('Couldn’t draft this comment', {
+        toast.show(isReply ? 'Couldn’t draft this reply' : 'Couldn’t draft this comment', {
           tone: 'error',
-          message: 'SHERPA couldn’t write a comment. Try again.',
+          message: isReply
+            ? 'SHERPA couldn’t write a reply. Try again.'
+            : 'SHERPA couldn’t write a comment. Try again.',
         })
         return
       }
       onSelect(content)
-      toast.show('Comment ready', {
+      toast.show(isReply ? 'Reply ready' : 'Comment ready', {
         tone: 'success',
         message: seed
-          ? 'SHERPA polished your note into a comment.'
-          : 'SHERPA drafted a comment for this post.',
+          ? isReply
+            ? 'SHERPA polished your note into a reply.'
+            : 'SHERPA polished your note into a comment.'
+          : isReply
+            ? 'SHERPA drafted a reply to this comment.'
+            : 'SHERPA drafted a comment for this post.',
       })
     } catch (err) {
-      toast.show('Couldn’t draft this comment', {
+      toast.show(isReply ? 'Couldn’t draft this reply' : 'Couldn’t draft this comment', {
         tone: 'error',
         message:
           err instanceof Error && err.message.trim()
             ? err.message.trim()
-            : 'SHERPA couldn’t write a comment. Try again.',
+            : isReply
+              ? 'SHERPA couldn’t write a reply. Try again.'
+              : 'SHERPA couldn’t write a comment. Try again.',
       })
     } finally {
       setDrafting(false)
