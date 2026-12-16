@@ -169,7 +169,9 @@ export function resolveSherpaAgent(
   } else if (product === 'commerce') {
     id = /order|return|refund|payment|cart|address|wallet/.test(i)
       ? 'orders_returns'
-      : 'shopping_advisor'
+      : /general|legal|onboarding|support/.test(i)
+        ? 'customer_support'
+        : 'shopping_advisor'
   } else if (product === 'community') {
     id = 'community'
   } else if (product === 'chat') {
