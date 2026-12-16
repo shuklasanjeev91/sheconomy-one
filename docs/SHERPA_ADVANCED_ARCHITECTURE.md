@@ -47,20 +47,35 @@ Keep one SHErpa identity and conversation experience in the SHEconomy app. Use t
 - Audit tool calls with user, agent, action, target, confirmation, outcome and correlation ID; redact sensitive values.
 - Escalate refunds/disputes, account security, safety reports and uncertain permissions to human support.
 
-## Delivery plan
 
-### A. Audit the AWS service before changing it
-Obtain the AWS service source repository or service package, its OpenAPI/routes, agent configuration, current model/provider setup, deployment method and CloudWatch/observability design. Map every existing action to its owning specialist and Supabase data dependency.
+## Verified AWS and Supabase deployment (2026-12-16)
 
-### B. Introduce orchestration without breaking existing contracts
-Add an orchestrator behind the existing `/v1/assist` API. Preserve request/response compatibility for current clients. Add specialist routing, typed tool registry, policy checks, bounded retries and human handoff.
+The existing AWS source bundle was located in S3 and inspected. There is no need to create or assume a separate SHErpa repository.
 
-### C. Expand tab-wise capabilities
-Use the existing route context in the app. Add only missing context fields and specialist tools. Build tab-specific suggestions, grounded answers, action previews and feedback loops.
+- CloudFront distribution `d314vqsvc8rb4h.cloudfront.net` (distribution `EJHDDR93ERIQL`) forwards to the Elastic Beanstalk environment `sherpa-live`.
+- Elastic Beanstalk application: `sherpa`; live environment status was `Ready` / `Green`; deployed application version was `v49`.
+- Runtime: Python 3.12 on Amazon Linux 2023. The source bundle contains the `sheconomy_ai` package.
+- The backend exposes the existing `/v1/assist` and `/v1/rank` contracts used by the app.
+- The source includes intent/product routing, customer-vs-seller support routing, tab playbooks, listing/document retrieval, commerce ranking, suggestion ranking, catalog synchronization, and Supabase data loaders.
+- Model configuration in the deployed environment uses Gemini for selected generation/vision paths and local Ollama configured with `qwen2.5:7b`; the embedding configuration is `BAAI/bge-small-en-v1.5` with a local SQLite index. This is a single Python service with internal routing and rankers, not multiple independently deployed Bedrock Agents.
+- The Supabase `sheconomy_db` project is active in `ap-south-1`. Its deployed `ai-assist` Edge Function is active at version 91 and is a separate AI/fallback path.
+- Existing Supabase tables include `ai_sessions`, `ai_messages`, `conversation_context`, `support_knowledge_base`, `chat_routing_rules`, `ai_learning_data`, and `ai_analytics`. Reuse these where their semantics and RLS policies are suitable; do not create a parallel memory or orchestration schema by default.
 
-### D. Test and release safely
-Add unit, integration, role/tenant isolation, prompt-injection, duplicate-write, confirmation replay and end-to-end tests. Roll out with feature flags and CloudWatch metrics; preserve rollback to the current AWS agent.
+## Updated implementation sequence
 
-## Scope of this repository change
+1. Extend the existing Python `sheconomy_ai` service in place. Keep the CloudFront URL and existing API request/response contracts backward-compatible.
+2. Refactor internal intent routing into typed specialist dispatch for Commerce/Shopping, Orders/Returns, Seller Operations/Growth, Community, Chat, Class, Co-Work, and Account/Safety. Specialists share one conversation and one policy layer; they are modules within the current service, not new infrastructure stacks.
+3. Give each specialist narrow, typed tools backed by existing Supabase data loaders/RPCs and the member's verified JWT. Keep service-role operations confined to explicit trusted background jobs such as catalog synchronization.
+4. Add conversation-aware context, tool-result grounding, response citations/deep links, bounded retries, feedback capture and human escalation while preserving existing actions.
+5. Add integration tests for member/role isolation, RLS, prompt injection, data minimization, idempotency and confirmation replay. Deploy a new Elastic Beanstalk application version only after tests and a rollback plan are ready.
 
-This repository change only prevents model-suggested UI actions from being auto-executed. It intentionally does not add a second orchestration engine to Supabase. Full multi-agent implementation must happen in the AWS service repository after its internals have been reviewed.
+## Deployment security findings to address before expanding tool access
+
+The read-only AWS configuration inspection surfaced items requiring a focused security review:
+- The Elastic Beanstalk SSH source restriction is `0.0.0.0/0`; restrict SSH to a controlled administrative source or remove direct SSH access in favor of managed access.
+- The service CORS configuration currently permits `*`; restrict browser origins to the actual SHEconomy web origins where browser access is required.
+- A Gemini provider key is stored as an Elastic Beanstalk environment setting. Move provider secrets to AWS Secrets Manager or Systems Manager Parameter Store with least-privilege instance access and rotation.
+- The environment is configured with one minimum and one maximum instance. Review availability and capacity before enabling more specialist/tool workloads.
+- Supabase security checks reported critical findings including tables in the exposed public schema without RLS, policies on tables where RLS is disabled, and a view flagged for possible exposure of `auth.users`. These findings need table-by-table ownership/policy review before SHErpa is granted additional data access. Do not mass-enable RLS without verifying intended public access and application behavior.
+
+These are audit findings, not changes made by this PR. No AWS configuration, S3 object, Elastic Beanstalk environment, Supabase schema, or deployed Edge Function was modified by the audit.
