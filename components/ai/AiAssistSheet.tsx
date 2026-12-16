@@ -164,7 +164,6 @@ function AiAssistSheetBody({
   const sessionIdRef = useRef<string | null>(null)
   const sendingRef = useRef(false)
   const autoSentRef = useRef<string | null>(null)
-  const autoRanRef = useRef<Set<string>>(new Set())
 
   useEffect(() => {
     sessionIdRef.current = sessionId
@@ -292,11 +291,6 @@ function AiAssistSheetBody({
             actions,
           },
         ])
-        const auto = actions.find((action) => action.autoExecute)
-        if (auto && !autoRanRef.current.has(assistantId)) {
-          autoRanRef.current.add(assistantId)
-          void runAssistAction(auto, assistantId)
-        }
       } catch (err) {
         setError(err instanceof Error ? err.message : 'Something went wrong.')
         setMessages((prev) => [
