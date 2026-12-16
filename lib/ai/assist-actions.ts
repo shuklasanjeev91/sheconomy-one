@@ -12,8 +12,8 @@ export type AiAssistActionType =
 export type AiAssistAction = {
   type: AiAssistActionType
   label: string
-  /** Run as soon as the reply lands (clear “add this for me” / “checkout”). */
-  autoExecute?: boolean
+  /** Retained for backwards-compatible payload parsing; actions are never auto-executed. */
+  autoExecute?: false
   listingId?: string
   shopId?: string
   ownerUserId?: string
@@ -57,7 +57,7 @@ export function parseAiAssistActions(raw: unknown): AiAssistAction[] {
     out.push({
       type: type as AiAssistActionType,
       label: label.slice(0, 48),
-      autoExecute: Boolean(item.autoExecute),
+      autoExecute: false,
       listingId: item.listingId ? String(item.listingId) : undefined,
       shopId: item.shopId ? String(item.shopId) : undefined,
       ownerUserId: item.ownerUserId ? String(item.ownerUserId) : undefined,
