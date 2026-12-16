@@ -1,77 +1,66 @@
-# SHErpa — advanced assistant architecture
+# SHErpa — advanced AWS-first architecture
 
-## Status
+## Existing production integration
 
-This branch introduces the first orchestration foundation for the existing SHErpa assistant. It does not yet constitute a complete multi-agent production rollout.
+The SHEconomy app already integrates the AWS-hosted SHErpa service through CloudFront:
+- Base URL is configured by `EXPO_PUBLIC_AI_SERVICE_URL`, with the existing CloudFront endpoint as fallback.
+- Chat, suggestions and other supported AI actions are sent to `POST /v1/assist`.
+- Ranking/recommendations are sent to `POST /v1/rank`.
+- The app obtains the current Supabase access token and forwards it as a Bearer token.
+- The client already maps active application routes to product and page context.
+- Supabase Edge Function `ai-assist` remains a separate fallback/specialized path for some features.
 
-## Current request flow
+The AWS implementation itself is not part of this mobile/web repository. Its internal model, prompt, tools, data access and deployment cannot be verified from this codebase alone.
 
-1. The existing app-wide `AiAssistProvider` supplies route and page context.
-2. The client sends the message to the existing authenticated `ai-assist` Edge Function.
-3. The Edge Function validates the Supabase user, gathers current domain facts, and now selects a specialist profile with `resolveSherpaAgent`.
-4. The selected specialist profile adds its purpose, operating instructions, allowed read domains, and confirmation-sensitive action list to the model's system prompt.
-5. Existing session and message persistence remains in place.
+## Target architecture
 
-## Specialist registry
+Keep one SHErpa identity and conversation experience in the SHEconomy app. Use the existing AWS service as the orchestration and inference layer, and Supabase as the source of truth for identity, permissions and product data.
 
-- Shopping & Discovery
-- Orders & Returns
-- Vendor Operations
-- Vendor Growth
-- Community & Networking
-- Messaging
-- Learning & Classes
-- Co-Work
-- Account & Safety
+1. App context: route, tab, page, locale, timezone, entity IDs and current user intent.
+2. AWS API gateway/service: authenticate the Supabase JWT, validate claims and request shape, apply rate limits and correlation IDs.
+3. SHErpa orchestrator: intent classification, policy evaluation, agent selection, tool routing, shared conversation state and human escalation.
+4. Specialist agents: customer support, shopping, order/returns, vendor operations, vendor growth, community, messaging, learning, Co-Work and account/safety.
+5. Domain tools: call narrow authenticated Supabase RPCs/Edge Functions or existing application APIs. Never let an LLM query arbitrary tables or bypass RLS.
+6. Supabase: user identity, RLS, business records, conversation history (where already used), audit trail and consent/confirmation state.
 
-The router is deterministic and runs before model generation. It does not create separate model instances yet. The profiles are operating contracts for a specialist stage; later phases can split high-value agents into independent workflows with their own tool schemas and evaluations.
+## Specialist responsibilities
 
-## Non-negotiable action policy
+- Customer support: help center, order explanations and issue triage.
+- Shopping advisor: live listing discovery, comparison and recommendations.
+- Orders and returns: member-owned order state, payment and return-policy guidance.
+- Vendor operations: owned shop, listings, stock, fulfilment and seller workflows.
+- Vendor growth: seller analytics, listing quality and campaign recommendations.
+- Community: feed, people, groups, jobs, events and networking.
+- Messaging: participating conversations, suggested replies and chat assistance.
+- Learning: classes, lessons and enrolment guidance.
+- Co-Work: meeting preparation, scheduling drafts and collaboration support.
+- Account and safety: profile, settings, onboarding, privacy and escalation.
 
-- Model output is never authorization.
-- Navigation and opening read-only screens can be offered as direct links.
-- Any business mutation must be initiated by a clearly labelled user control and authorized again by the domain service.
-- Refunds, cancellations, purchases, messages, listings, ads, payouts, invitations, meeting scheduling and similar changes require explicit member confirmation.
-- The backend must validate ownership and role on every read and write. A prompt instruction is not an access-control boundary.
+## Mandatory security and action rules
 
-## Rollout phases
+- Verify Supabase JWTs server-side at the AWS boundary; never trust user IDs supplied in request JSON.
+- Check ownership and role inside every Supabase RPC/Edge Function. Prompt instructions are not authorization.
+- Use user-scoped access/RLS by default. Keep service-role keys and model/provider secrets server-side.
+- Give each specialist a minimal tool allowlist and schema. Do not expose arbitrary SQL, unrestricted HTTP, or generic Supabase admin clients to the model.
+- Treat user content and retrieved data as untrusted prompt-injection sources.
+- Read-only actions may be offered directly. Every consequential write requires a clear preview and explicit user confirmation, followed by server-side authorization and idempotency.
+- Audit tool calls with user, agent, action, target, confirmation, outcome and correlation ID; redact sensitive values.
+- Escalate refunds/disputes, account security, safety reports and uncertain permissions to human support.
 
-### Phase 1 — Safe orchestration foundation (this branch)
-- Add specialist registry and deterministic router.
-- Inject specialist-specific instructions and domain boundaries into the existing chat prompt.
-- Record selected specialist ID in chat metadata and response.
-- Remove automatic execution of model-suggested frontend actions.
+## Delivery plan
 
-### Phase 2 — Domain-specific tools
-- Define typed, server-side tools for commerce, vendor operations, community, messaging, learning and Co-Work.
-- Add per-tool authorization, input validation, idempotency, audit events, rate limits and confirmation tokens.
-- Keep service-role access server-only and use least privilege.
+### A. Audit the AWS service before changing it
+Obtain the AWS service source repository or service package, its OpenAPI/routes, agent configuration, current model/provider setup, deployment method and CloudWatch/observability design. Map every existing action to its owning specialist and Supabase data dependency.
 
-### Phase 3 — Specialist workflows
-- Add specialist-specific retrieval, tool selection, structured outputs, retry policy and human handoff.
-- Use a shared conversation state and orchestrator; specialist agents do not bypass domain services.
-- Add escalation for refunds/disputes, account security, safety reports and ambiguous permissions.
+### B. Introduce orchestration without breaking existing contracts
+Add an orchestrator behind the existing `/v1/assist` API. Preserve request/response compatibility for current clients. Add specialist routing, typed tool registry, policy checks, bounded retries and human handoff.
 
-### Phase 4 — Evaluation and production readiness
-- Unit tests for routing and action policy.
-- Scenario tests by role (guest, customer, vendor, admin) and by application tab.
-- Prompt-injection, cross-tenant access, replay, duplicate-action and unauthorized-write tests.
-- Latency, token-cost, fallback and quality monitoring.
-- Feature flags and staged rollout with rollback.
+### C. Expand tab-wise capabilities
+Use the existing route context in the app. Add only missing context fields and specialist tools. Build tab-specific suggestions, grounded answers, action previews and feedback loops.
 
-## Current limitations to resolve before enabling mutations
+### D. Test and release safely
+Add unit, integration, role/tenant isolation, prompt-injection, duplicate-write, confirmation replay and end-to-end tests. Roll out with feature flags and CloudWatch metrics; preserve rollback to the current AWS agent.
 
-- The existing assistant uses a central Gemini call and product-level playbooks. The specialist registry currently selects a profile but does not yet run independent model/tool loops.
-- Existing domain data retrieval is uneven across product areas and must be expanded only through owner-scoped queries and RLS-safe services.
-- The existing Edge Function currently returns no general-purpose structured action plan from the main chat route. Typed tool execution and confirmation UX must be designed before adding new mutation capabilities.
-- The owned CloudFront AI service is outside this repository and must be inspected separately before changing or retiring it.
-- This branch has not yet been deployed to Supabase or the app hosting environment.
+## Scope of this repository change
 
-## Verification checklist
-
-- [ ] Run Deno tests for the specialist router.
-- [ ] Run app unit tests and TypeScript checks.
-- [ ] Review all AI endpoint auth and CORS settings.
-- [ ] Verify RLS and tenant ownership for each grounding query.
-- [ ] Verify no mutation can run from a model response alone.
-- [ ] Test existing assistant flows on web, iOS and Android.
+This repository change only prevents model-suggested UI actions from being auto-executed. It intentionally does not add a second orchestration engine to Supabase. Full multi-agent implementation must happen in the AWS service repository after its internals have been reviewed.
