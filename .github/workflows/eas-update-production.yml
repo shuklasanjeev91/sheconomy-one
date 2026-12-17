@@ -1,138 +1,73 @@
-# Publish production OTA only after an explicit, manually confirmed release.
-# The workflow is restricted to main and the protected GitHub production environment.
-# Native binary changes still need EAS Build + Submit (manual only).
-#
-# Requires repo secret EXPO_TOKEN: https://expo.dev/settings/access-tokens
 name: EAS Update (production)
 
+# Only a separately approved release from main. No legacy runtime override.
 on:
-  # Production OTA is intentionally manual. Never publish merely because main changed.
   workflow_dispatch:
     inputs:
       confirm_production_release:
-        description: "Confirm that this tested release is approved for live users"
+        description: "Confirm separate approval of this tested production OTA"
         required: true
         type: boolean
         default: false
+      tested_commit:
+        description: "Full SHA of the release candidate tested on Android and iOS"
+        required: true
+        type: string
+
+permissions:
+  contents: read
 
 concurrency:
   group: eas-update-production
-  cancel-in-progress: true
+  cancel-in-progress: false
 
 jobs:
   update:
-    name: Publish production OTA
     if: github.ref == 'refs/heads/main' && inputs.confirm_production_release == true
-    environment: production
     runs-on: ubuntu-latest
-    permissions:
-      contents: read
+    environment: production
     env:
-      NODE_OPTIONS: --max-old-space-size=8192
-      EXPO_PUBLIC_WEB_APP_URL: https://www.sheconomy.in
-      ONE_SERVER_URL: https://www.sheconomy.in
       EXPO_PUBLIC_APP_ENV: production
       EAS_BUILD_PROFILE: production
-      # Public client defaults (same as eas.json production). Secrets override when set.
-      EXPO_PUBLIC_SUPABASE_URL_DEFAULT: https://zsaqrrzwygzwrlzgymxk.supabase.co
-      EXPO_PUBLIC_SUPABASE_ANON_KEY_DEFAULT: eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InpzYXFycnp3eWd6d3Jsemd5bXhrIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NTEyNTYwMzMsImV4cCI6MjA2NjgzMjAzM30.cFeln0b7EtzPaNmuGTCr3sDn_nU_8uNjaIYL9ER1_U0
-      EXPO_PUBLIC_ONESIGNAL_APP_ID_DEFAULT: d43662df-5e0b-46eb-9ee1-258220fc7e4b
+      SHECONOMY_PRODUCTION_BUILD_APPROVED: 'true'
+      EXPO_PUBLIC_SUPABASE_URL: ${{ vars.PRODUCTION_SUPABASE_URL }}
+      EXPO_PUBLIC_SUPABASE_ANON_KEY: ${{ secrets.PRODUCTION_SUPABASE_ANON_KEY }}
+      EXPO_PUBLIC_WEB_APP_URL: https://www.sheconomy.in
+      ONE_SERVER_URL: https://www.sheconomy.in
+      EXPO_PUBLIC_ONESIGNAL_APP_ID: ${{ vars.PRODUCTION_ONESIGNAL_APP_ID }}
+      EXPO_PUBLIC_AI_SERVICE_URL: ${{ vars.PRODUCTION_AI_SERVICE_URL }}
+      NODE_OPTIONS: --max-old-space-size=8192
     steps:
-      - name: Check for EXPO_TOKEN
-        run: |
-          if [ -z "${{ secrets.EXPO_TOKEN }}" ]; then
-            echo "Add repository secret EXPO_TOKEN (Expo access token)."
-            echo "https://docs.expo.dev/eas-update/github-actions/"
-            exit 1
-          fi
-
-      - name: Checkout
-        uses: actions/checkout@v4
-
-      - name: Enable Corepack (Yarn 4)
-        run: corepack enable
-
-      - name: Setup Node
-        uses: actions/setup-node@v4
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
         with:
           node-version: 22.14.0
-          cache: yarn
-
-      - name: Setup EAS
-        uses: expo/expo-github-action@v8
-        with:
-          eas-version: 16.28.0
-          token: ${{ secrets.EXPO_TOKEN }}
-
-      - name: Install dependencies
-        run: yarn install --immutable
+      - name: Verify exact tested release and environment
+        env:
+          TESTED_COMMIT: ${{ inputs.tested_commit }}
+        run: |
+          test "$TESTED_COMMIT" = "$GITHUB_SHA"
+          node scripts/environment-guard.cjs
+      - run: corepack enable
+      - run: yarn install --immutable
         env:
           YARN_ENABLE_GLOBAL_CACHE: 'false'
           YARN_NODE_LINKER: node-modules
-
-      - name: Resolve public Expo env
-        id: expo_env
-        run: |
-          SUPABASE_URL='${{ secrets.EXPO_PUBLIC_SUPABASE_URL }}'
-          SUPABASE_ANON='${{ secrets.EXPO_PUBLIC_SUPABASE_ANON_KEY }}'
-          ONESIGNAL='${{ secrets.EXPO_PUBLIC_ONESIGNAL_APP_ID }}'
-          if [ -z "$SUPABASE_URL" ]; then SUPABASE_URL="$EXPO_PUBLIC_SUPABASE_URL_DEFAULT"; fi
-          if [ -z "$SUPABASE_ANON" ]; then SUPABASE_ANON="$EXPO_PUBLIC_SUPABASE_ANON_KEY_DEFAULT"; fi
-          if [ -z "$ONESIGNAL" ]; then ONESIGNAL="$EXPO_PUBLIC_ONESIGNAL_APP_ID_DEFAULT"; fi
-          {
-            echo "EXPO_PUBLIC_SUPABASE_URL=$SUPABASE_URL"
-            echo "EXPO_PUBLIC_SUPABASE_ANON_KEY=$SUPABASE_ANON"
-            echo "EXPO_PUBLIC_ONESIGNAL_APP_ID=$ONESIGNAL"
-          } >> "$GITHUB_ENV"
-          echo "Resolved public Expo env for OTA bundle (secrets override defaults when set)."
-
-      - name: Publish EAS Update (production)
-        id: publish
-        run: |
-          MESSAGE=$(printf '%s' "${{ github.event.head_commit.message }}" | head -n 1 | cut -c1-200)
-          if [ -z "$MESSAGE" ]; then
-            MESSAGE="OTA from ${GITHUB_SHA::7}"
-          fi
-          echo "PUBLISH_MESSAGE<<EOF" >> "$GITHUB_ENV"
-          echo "$MESSAGE" >> "$GITHUB_ENV"
-          echo "EOF" >> "$GITHUB_ENV"
-          # Store binaries only install an exact runtime match:
-          # Play 6.1.0 (versionCode 204) on English-locale phones reports 6.0.8: Play's
-          #   config.en split overrides expo_runtime_version. Android only — iOS 6.0.8
-          #   is the old App Store 6.0.11 binary and must keep the 6.0.x branch code.
-          # Some iOS clients report runtime 6.0.11 (app version) — publish that too.
-          # Last Play-approved FGS-stripped Android → 6.0.7.
-          EAS_UPDATE_RUNTIME_VERSION=6.0.8 eas update --channel production --platform android --message "$MESSAGE (runtime 6.0.8 android)" --non-interactive
-          EAS_UPDATE_RUNTIME_VERSION=6.0.11 eas update --channel production --message "$MESSAGE (runtime 6.0.11)" --non-interactive
-          EAS_UPDATE_RUNTIME_VERSION=6.0.7 eas update --channel production --message "$MESSAGE (runtime 6.0.7)" --non-interactive
-          # app.json runtime last so the verify step sees it as the newest group.
-          eas update --channel production --message "$MESSAGE" --non-interactive
-        env:
-          EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
-          EXPO_PUBLIC_WEB_APP_URL: https://www.sheconomy.in
-          ONE_SERVER_URL: https://www.sheconomy.in
-          EXPO_PUBLIC_APP_ENV: production
-
-      - name: Verify latest production update
-        run: |
-          set -euo pipefail
-          SHORT_SHA="${GITHUB_SHA::7}"
-          RUNTIME=$(node -p "require('./app.json').expo.runtimeVersion")
-          RUNTIME_RE=$(printf '%s' "$RUNTIME" | sed 's/\./\\./g')
-          OUTPUT=$(eas update:list --branch production --limit 1 --non-interactive 2>&1)
-          echo "$OUTPUT"
-          echo "$OUTPUT" | grep -Eqi "Runtime Version[[:space:]]*${RUNTIME_RE}" \
-            || { echo "Expected runtimeVersion $RUNTIME on latest production update."; exit 1; }
-          echo "$OUTPUT" | grep -Eqi 'Platforms[[:space:]]*.*android' \
-            || { echo "Expected android platform on latest update."; exit 1; }
-          echo "$OUTPUT" | grep -Eqi 'Platforms[[:space:]]*.*ios' \
-            || { echo "Expected ios platform on latest update."; exit 1; }
-          # Newest group should reference this commit SHA or the publish message.
-          if ! echo "$OUTPUT" | grep -Fq "$SHORT_SHA" && ! echo "$OUTPUT" | grep -Fq "$PUBLISH_MESSAGE"; then
-            echo "Latest update does not mention SHA $SHORT_SHA or publish message."
-            echo "Publish message was: $PUBLISH_MESSAGE"
-            exit 1
-          fi
-          echo "Verified latest production OTA (runtime $RUNTIME, android+ios). 6.0.8 android, 6.0.11 and 6.0.7 are published in the same job."
-        env:
-          EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
+      - name: Environment guard tests
+        run: node --test scripts/environment-guard.test.cjs
+      - name: Unit tests
+        run: yarn test:unit
+      - name: TypeScript check
+        run: yarn tsc --noEmit
+      - name: Native foreground-service compliance
+        run: yarn verify:android-fgs
+      - name: Deep-link validation
+        run: yarn verify:deep-links
+      - uses: expo/expo-github-action@v8
+        with:
+          eas-version: 16.28.0
+          token: ${{ secrets.EXPO_PRODUCTION_TOKEN }}
+      - name: Publish only the tested app.json runtime
+        run: eas update --channel production --message "Approved OTA ${GITHUB_SHA::7}" --non-interactive

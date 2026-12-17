@@ -1,5 +1,5 @@
 /** Custom URL scheme — opens the native app (sheconomy://path). */
-export const APP_SCHEME = 'sheconomy'
+export const APP_SCHEME = process.env.EXPO_PUBLIC_APP_ENV === 'production' ? 'sheconomy' : 'sheconomy-staging'
 
 /**
  * Production web origin. The apex 308s here, and this is the host Google,
@@ -75,6 +75,10 @@ export function normalizeAppOrigin(value?: string | null): string {
   }
 }
 
+function isNonProduction(): boolean {
+  return process.env.EXPO_PUBLIC_APP_ENV !== 'production'
+}
+
 function readEnvOrigin(): string | undefined {
   const candidates = [
     typeof process !== 'undefined' ? process.env.EXPO_PUBLIC_WEB_APP_URL : undefined,
@@ -87,6 +91,10 @@ function readEnvOrigin(): string | undefined {
     if (!origin) continue
     try {
       const host = new URL(origin).hostname
+      if (isNonProduction()) {
+        if (isBrandAliasHost(host) || host === 'sheconomy-one-eight.vercel.app') continue
+        return origin
+      }
       if (isEphemeralHost(host)) continue
       if (isBrandAliasHost(host)) return DEFAULT_APP_ORIGIN
       return origin
@@ -100,7 +108,7 @@ function readEnvOrigin(): string | undefined {
 
 /** Canonical HTTPS origin for web + native (share links, WebViews, API callbacks). */
 export function resolveAppOrigin(): string {
-  return readEnvOrigin() ?? DEFAULT_APP_ORIGIN
+  return readEnvOrigin() ?? (isNonProduction() ? 'http://localhost:8081' : DEFAULT_APP_ORIGIN)
 }
 
 /**
@@ -112,6 +120,13 @@ export function canonicalizePublicUrl(url: string | null | undefined): string | 
   if (!url) return null
   const trimmed = url.trim()
   if (!trimmed) return null
+  if (isNonProduction()) {
+    if (trimmed.startsWith('/') || trimmed.startsWith(APP_SCHEME + '://')) return trimmed
+    try {
+      const parsed = new URL(trimmed)
+      return resolveAppOrigin() + parsed.pathname + parsed.search + parsed.hash
+    } catch { return null }
+  }
   if (trimmed.startsWith('/') || trimmed.startsWith('sheconomy://')) return trimmed
   try {
     const parsed = new URL(trimmed)
@@ -134,7 +149,7 @@ export function getAppHost(): string {
 
 /** Prefixes One Router uses to map incoming URLs to in-app routes. */
 export function getAppLinkingPrefixes(origin = resolveAppOrigin()): string[] {
-  const hosts = new Set([origin, DEFAULT_APP_ORIGIN, DEEP_LINK_ORIGIN])
+  const hosts = new Set(isNonProduction() ? [origin] : [origin, DEFAULT_APP_ORIGIN, DEEP_LINK_ORIGIN])
   return [`${APP_SCHEME}://`, `${APP_SCHEME}:///`, ...hosts]
 }
 
@@ -157,7 +172,7 @@ export function resolveDeepLinkOrigin(): string {
  */
 export function buildAppUrl(path: string): string {
   const normalized = path.startsWith('/') ? path : `/${path}`
-  return `${DEFAULT_APP_ORIGIN}${normalized}`
+  return `${isNonProduction() ? resolveAppOrigin() : DEFAULT_APP_ORIGIN}${normalized}`
 }
 
 /**
@@ -179,6 +194,16 @@ function normalizeSharePath(pathname: string, search = '', hash = ''): string {
 /** Rewrite share URLs onto the public host (strips *.vercel.app). Meeting links stay on www. */
 export function toPublicShareUrl(url: string): string {
   const trimmed = url.trim()
+  if (isNonProduction()) {
+    if (!trimmed) return resolveAppOrigin()
+    const path = trimmed.startsWith(APP_SCHEME + '://') || trimmed.startsWith('sheconomy://')
+      ? '/' + trimmed.replace(/^[^:]+:\/\//, '').replace(/^\//, '') : trimmed
+    if (path.startsWith('/')) return resolveAppOrigin() + normalizeSharePath(path)
+    try {
+      const parsed = new URL(path.includes('://') ? path : 'https://' + path)
+      return resolveAppOrigin() + normalizeSharePath(parsed.pathname, parsed.search, parsed.hash)
+    } catch { return resolveAppOrigin() }
+  }
   if (!trimmed) return DEFAULT_APP_ORIGIN
   if (trimmed.startsWith('sheconomy://')) {
     const path = trimmed.replace(/^sheconomy:\/\//, '').replace(/^\//, '')

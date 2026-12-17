@@ -15,7 +15,7 @@
     "android": "one run:android",
     "build": "VXRN_FORCE_PATCH=1 ONE_CACHE_KEY=${ONE_CACHE_KEY:-202607151} one build && node scripts/patch-vercel-output.mjs",
     "build:web": "VXRN_FORCE_PATCH=1 ONE_CACHE_KEY=${ONE_CACHE_KEY:-202607151} one build && node scripts/patch-vercel-output.mjs",
-    "deploy:vercel": "yarn build && npx vercel deploy --prebuilt --yes",
+    "deploy:vercel": "node -e \"if(process.env.EXPO_PUBLIC_APP_ENV==='production')process.exit(1)\" && yarn build && npx vercel deploy --prebuilt --yes",
     "clean": "one clean",
     "dev": "one dev",
     "dev:clean": "one dev --clean",
@@ -28,13 +28,13 @@
     "test:unit": "vitest run",
     "test:unit:watch": "vitest",
     "smoke:mint": "node scripts/smoke-mint-sessions.mjs",
-    "supabase:types": "supabase gen types typescript --project-id zsaqrrzwygzwrlzgymxk > lib/supabase/database.types.ts",
+    "supabase:types": "supabase gen types typescript --project-id gltdpaejvweihkpvfozd > lib/supabase/database.types.ts.tmp && mv lib/supabase/database.types.ts.tmp lib/supabase/database.types.ts",
     "desktop:dev": "electron electron/main.cjs",
     "desktop:build:win": "electron-builder --projectDir electron --win --x64 --config electron-builder.yml",
-    "update:development": "eas update --channel development --non-interactive",
-    "update:preview": "eas update --channel preview --non-interactive",
-    "update:production": "eas update --channel production --non-interactive",
-    "update:auto": "eas update --auto --non-interactive"
+    "update:development": "EAS_BUILD_PROFILE=development node scripts/environment-guard.cjs && EAS_BUILD_PROFILE=development eas update --channel development --non-interactive",
+    "update:preview": "EAS_BUILD_PROFILE=preview node scripts/environment-guard.cjs && EAS_BUILD_PROFILE=preview eas update --channel preview --non-interactive",
+    "update:production": "node -e \"console.error('Use the protected production release workflow'); process.exit(1)\"",
+    "verify:environment": "node --test scripts/environment-guard.test.cjs"
   },
   "dependencies": {
     "@babel/core": "^7.26.0",

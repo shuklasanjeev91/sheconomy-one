@@ -5,23 +5,11 @@
 
 import { Alert, Platform } from 'react-native'
 
-const TECHNICAL_PATTERNS: RegExp[] = [
-  /unable to resolve data for blob/i,
-  /specified blob is invalid/i,
-  /network request failed/i,
-  /failed to fetch/i,
-  /fetch failed/i,
-  /timeout/i,
-  /ECONN|ENOTFOUND|ETIMEDOUT/i,
-  /JWT|PGRST|postgres|supabase/i,
-  /^Error:\s*/i,
-]
-
 const DEFAULT_FALLBACK = 'Something went wrong. Please try again shortly.'
 
 /** True only in local/dev clients — store / OTA / production builds are false. */
 export function isDeveloperErrorVisible(): boolean {
-  return typeof __DEV__ !== 'undefined' && __DEV__
+  return process.env.EXPO_PUBLIC_APP_ENV === 'development' && typeof __DEV__ !== 'undefined' && __DEV__
 }
 
 /**
@@ -50,16 +38,6 @@ function extractRawMessage(error: unknown): string {
   }
 }
 
-function looksTechnical(message: string): boolean {
-  if (!message) return true
-  if (TECHNICAL_PATTERNS.some((pattern) => pattern.test(message))) return true
-  // UUID / blob-style identifiers
-  if (/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/i.test(message)) {
-    return true
-  }
-  return false
-}
-
 /** True when the failure is the RN FileReader / blob GC race (or similar transport noise). */
 export function isTransientBlobTransportError(error: unknown): boolean {
   const raw = extractRawMessage(error)
@@ -76,8 +54,7 @@ export function toUserFacingError(
   fallback: string = DEFAULT_FALLBACK,
 ): string {
   const raw = extractRawMessage(error)
-  const friendly =
-    raw && !looksTechnical(raw) ? raw : fallback.trim() || DEFAULT_FALLBACK
+  const friendly = fallback.trim() || DEFAULT_FALLBACK
 
   if (isDeveloperErrorVisible() && raw && raw !== friendly) {
     return `${friendly}\n\n${raw}`

@@ -10,8 +10,8 @@ import { safeAuthStorage } from '~/lib/supabase/safe-auth-storage'
 
 const authOptions = {
   flowType: 'pkce' as const,
-  autoRefreshToken: true,
-  persistSession: true,
+  autoRefreshToken: supabaseConfig.configured,
+  persistSession: supabaseConfig.configured,
   detectSessionInUrl: false,
   experimental: {
     passkey: true,

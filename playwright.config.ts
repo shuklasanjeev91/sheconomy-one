@@ -5,6 +5,12 @@ import { defineConfig, devices } from '@playwright/test'
 import { authStatePath, hasSmokeTier, type SmokeTier } from './tests/smoke/auth-env'
 
 const baseURL = process.env.PLAYWRIGHT_BASE_URL ?? 'http://localhost:8081'
+const smokeOrigin = new URL(baseURL).origin
+if (!['localhost', '127.0.0.1', '[::1]'].includes(new URL(smokeOrigin).hostname) &&
+    (smokeOrigin !== process.env.SHECONOMY_STAGING_ORIGIN || process.env.SHECONOMY_STAGING_DATA_VERIFIED !== 'true')) {
+  throw new Error('Smoke tests are restricted to verified staging or localhost')
+}
+if (['sheconomy.in', 'www.sheconomy.in', 'sheconomy.com', 'www.sheconomy.com', 'sheconomy-one-eight.vercel.app'].includes(new URL(smokeOrigin).hostname) || process.env.EXPO_PUBLIC_APP_ENV === 'production') throw new Error('Production smoke tests forbidden')
 
 function tierProject(tier: SmokeTier, testMatch: RegExp) {
   const stateFile = authStatePath(tier)

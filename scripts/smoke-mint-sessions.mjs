@@ -18,16 +18,12 @@ import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 import { createClient } from '@supabase/supabase-js'
-
-/** Keep in sync with config/supabase-public.ts (anon is public). */
-const PUBLIC_SUPABASE_URL = 'https://zsaqrrzwygzwrlzgymxk.supabase.co'
-const PUBLIC_SUPABASE_ANON_KEY =
-  'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InpzYXFycnp3eWd6d3Jsemd5bXhrIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NTEyNTYwMzMsImV4cCI6MjA2NjgzMjAzM30.cFeln0b7EtzPaNmuGTCr3sDn_nU_8uNjaIYL9ER1_U0'
+import { assertSupabase, STAGING_REF, origin } from './environment-guard.cjs'
 
 const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), '..')
 const AUTH_DIR = path.join(ROOT, 'tests/smoke/.auth')
-const AUTH_STORAGE_KEY = 'sb-zsaqrrzwygzwrlzgymxk-auth-token'
-const ORIGIN = process.env.PLAYWRIGHT_BASE_URL ?? 'http://localhost:8081'
+const AUTH_STORAGE_KEY = 'sb-' + STAGING_REF + '-auth-token'
+let ORIGIN = 'http://localhost:8081'
 
 const TIERS = ['limited', 'verified', 'vendor', 'admin']
 
@@ -128,38 +124,25 @@ async function resolveUserId(admin, tier) {
   const override = process.env[`SMOKE_${tier.toUpperCase()}_USER_ID`]?.trim()
   if (override) return override
 
-  // Service-role client can read profiles via PostgREST.
-  let query = admin.from('profiles').select('id, email, role, gender, is_verified')
+  throw new Error('Explicit synthetic smoke user ID is required for each tier')
 
-  if (tier === 'admin') {
-    query = query.eq('role', 'A').not('email', 'is', null).limit(1)
-  } else if (tier === 'vendor') {
-    query = query.eq('role', 'V').eq('gender', true).eq('is_verified', true).not('email', 'is', null).limit(1)
-  } else if (tier === 'verified') {
-    query = query.eq('role', 'U').eq('gender', true).eq('is_verified', true).not('email', 'is', null).limit(1)
-  } else {
-    // limited — signed-in but not verified female
-    query = query.eq('role', 'U').eq('gender', false).eq('is_verified', false).not('email', 'is', null).limit(1)
-  }
-
-  const { data, error } = await query
-  if (error) throw new Error(`[${tier}] profile lookup failed: ${error.message}`)
-  const row = data?.[0]
-  if (!row?.id) throw new Error(`[${tier}] no matching profile with email found`)
-  return row.id
 }
 
 async function main() {
   loadEnvFiles()
 
-  const url = process.env.SMOKE_SUPABASE_URL?.trim() || process.env.EXPO_PUBLIC_SUPABASE_URL?.trim() || PUBLIC_SUPABASE_URL
-  const anonKey =
-    process.env.SMOKE_SUPABASE_ANON_KEY?.trim() ||
-    process.env.EXPO_PUBLIC_SUPABASE_ANON_KEY?.trim() ||
-    PUBLIC_SUPABASE_ANON_KEY
-  const serviceRole =
-    process.env.SMOKE_SUPABASE_SERVICE_ROLE_KEY?.trim() || process.env.SUPABASE_SERVICE_ROLE_KEY?.trim()
-
+  if (process.env.SHECONOMY_STAGING_DATA_VERIFIED !== 'true') {
+    throw new Error('Smoke account creation is blocked until staging data and external integrations are verified.')
+  }
+  const { url, anonKey } = assertSupabase(process.env.SMOKE_SUPABASE_URL, process.env.SMOKE_SUPABASE_ANON_KEY, 'preview')
+  const smokeOrigin = origin(process.env.PLAYWRIGHT_BASE_URL || 'http://localhost:8081', 'Smoke base URL', true)
+  if (!['localhost', '127.0.0.1', '[::1]'].includes(smokeOrigin.hostname) && smokeOrigin.origin !== process.env.SHECONOMY_STAGING_ORIGIN) throw new Error('Smoke origin not approved')
+  ORIGIN = smokeOrigin.origin
+  const serviceRole = process.env.SMOKE_SUPABASE_SERVICE_ROLE_KEY?.trim()
+  if (serviceRole) {
+    const claims = JSON.parse(Buffer.from(serviceRole.split('.')[1], 'base64url').toString('utf8'))
+    if (claims.ref !== STAGING_REF || claims.role !== 'service_role') throw new Error('Smoke credential is not for staging')
+  }
   const results = []
 
   for (const tier of TIERS) {

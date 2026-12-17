@@ -11,7 +11,7 @@ type Props = {
   children: ReactNode
   /** Optional screen label for crash reports. */
   scope?: string
-  /** Show the underlying error message even in Release (useful for meeting debug). */
+  /** Legacy prop retained for compatibility; never overrides diagnostic policy. */
   alwaysShowError?: boolean
   /** Called when the user taps Try again / Go home (e.g. tear down InstantMeetingHost). */
   onDismiss?: () => void
@@ -21,7 +21,7 @@ type State = {
   error: Error | null
   supportRef: string | null
   componentStack: string | null
-  /** Bumps to remount children after a recoverable DOM mutation error. */
+  /** Bumps to remount children only after an explicit retry. */
   remountKey: number
 }
 
@@ -181,15 +181,12 @@ export class AppErrorBoundary extends Component<Props, State> {
   state: State = { error: null, supportRef: null, componentStack: null, remountKey: 0 }
 
   static getDerivedStateFromError(error: Error): Partial<State> | null {
-    if (Platform.OS === 'web' && isBenignDomMutationError(error)) {
-      return { error: null, supportRef: null, componentStack: null, remountKey: Date.now() }
-    }
     return { error, supportRef: buildSupportRef('APP') }
   }
 
   componentDidCatch(error: Error, info: ErrorInfo) {
     if (Platform.OS === 'web' && isBenignDomMutationError(error)) {
-      logger.warn('Recovered from benign DOM mutation error', {
+      logger.warn('DOM mutation error; showing recovery screen', {
         scope: this.props.scope,
         message: error.message,
         componentStack: info.componentStack,

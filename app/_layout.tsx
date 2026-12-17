@@ -471,7 +471,7 @@ function ThemedApp({ children }: { children: React.ReactNode }) {
               left={0}
               right={0}
             />
-            <Suspense fallback={<AppLoadingFallback />}>
+            <Suspense fallback={null}>
               <AppToasts />
             </Suspense>
           </ToastProvider>

@@ -45,7 +45,7 @@ const OWNED_ACTIONS = new Set([
 /** True when SHERPA can generate a try-on image. Unpaid image plans stay hidden. */
 export async function ownedTryOnReady(): Promise<boolean> {
   const base = ownedAiServiceUrl()
-  if (!base) return true
+  if (!base) return false
   try {
     const response = await fetch(`${base}/health`, { signal: timeoutSignal(4000) })
     if (!response.ok) return false
@@ -59,11 +59,17 @@ export async function ownedTryOnReady(): Promise<boolean> {
 export function ownedAiServiceUrl(): string {
   const raw = process.env.EXPO_PUBLIC_AI_SERVICE_URL
   const trimmed = typeof raw === 'string' ? raw.trim().replace(/\/$/, '') : ''
+  if (process.env.EXPO_PUBLIC_APP_ENV !== 'production') {
+    // Until staging integration is explicitly reviewed, never use the live fallback.
+    if (!trimmed) return ''
+    try { if (new URL(trimmed).hostname === new URL(SHERPA_URL).hostname) return '' } catch { return '' }
+    return trimmed
+  }
   return trimmed || SHERPA_URL
 }
 
 export function usesOwnedAiAction(action: string): boolean {
-  return OWNED_ACTIONS.has(action) && ownedAiServiceUrl() != null
+  return OWNED_ACTIONS.has(action) && Boolean(ownedAiServiceUrl())
 }
 
 function timeoutSignal(ms: number): AbortSignal | undefined {

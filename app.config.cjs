@@ -4,8 +4,16 @@
  * `production` entitlements; local USB installs stay on `development`).
  */
 const appJson = require('./app.json')
+const { checkEnvironment } = require('./scripts/environment-guard.cjs')
 
 const profile = process.env.EAS_BUILD_PROFILE || ''
+if (profile && !['development', 'preview', 'production'].includes(profile)) throw new Error('Unknown EAS profile')
+if (process.env.EAS_BUILD || profile) {
+  checkEnvironment(process.env)
+  if (profile !== 'production' && process.env.SHECONOMY_NATIVE_ISOLATION_VERIFIED !== 'true') {
+    throw new Error('Native testing blocked: verify separate app identifiers, extensions and credentials first')
+  }
+}
 const onesignalMode =
   profile === 'preview' || profile === 'production' ? 'production' : 'development'
 
@@ -20,6 +28,8 @@ const updateChannel =
 
 expo.updates = {
   ...(expo.updates || {}),
+  enabled: Boolean(profile),
+  checkAutomatically: profile ? 'ON_LOAD' : 'NEVER',
   requestHeaders: {
     ...((expo.updates && expo.updates.requestHeaders) || {}),
     'expo-channel-name': updateChannel,
@@ -30,12 +40,15 @@ expo.updates = {
 // without permanently changing app.json. Used by CI / manual publish:
 //   EAS_UPDATE_RUNTIME_VERSION=5.0.14 yarn update:production
 if (process.env.EAS_UPDATE_RUNTIME_VERSION) {
-  expo.runtimeVersion = process.env.EAS_UPDATE_RUNTIME_VERSION
+  throw new Error('Runtime overrides disabled. Publish only to the tested app.json runtime.')
+}
+if (profile && profile !== 'production') {
+  expo.runtimeVersion = String(expo.runtimeVersion) + '-' + profile
 }
 
 // Local USB Release/Debug installs must run the bundled JS. Otherwise
 // expo-updates can pull the production channel OTA on launch and wipe local fixes.
-if (!process.env.EAS_BUILD) {
+if (!profile) {
   expo.updates = {
     ...(expo.updates || {}),
     enabled: false,

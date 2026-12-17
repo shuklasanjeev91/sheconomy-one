@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import {
   DEEP_LINK_ORIGIN,
@@ -12,9 +12,17 @@ import { buildShareTargetUrl } from '~/lib/share/actions'
 import { getListingShareUrl, getMeetingShareUrl, getPostShareUrl, getProfileShopShareUrl, getShoppableFeedShareUrl, getCommunityListingShareUrl } from '~/lib/share/urls'
 
 describe('buildAbsoluteUrl', () => {
+  beforeEach(() => vi.stubEnv('EXPO_PUBLIC_APP_ENV', 'production'))
   afterEach(() => {
     vi.unstubAllEnvs()
     vi.unstubAllGlobals()
+  })
+
+  it('keeps preview shares and absolute links on staging', () => {
+    vi.stubEnv('EXPO_PUBLIC_APP_ENV', 'preview')
+    vi.stubEnv('EXPO_PUBLIC_WEB_APP_URL', 'https://staging.sheconomy.in')
+    expect(toPublicShareUrl('https://sheconomy.in/listing/bag')).toBe('https://staging.sheconomy.in/listing/bag')
+    expect(canonicalizePublicUrl('https://sheconomy.in/listing/bag')).toBe('https://staging.sheconomy.in/listing/bag')
   })
 
   it('uses www.sheconomy.in, not window.location or Vercel preview hosts', () => {

@@ -1,4 +1,4 @@
-import { resolvePublicSupabase } from '~/config/supabase-public'
+import { resolveAppEnv, PUBLIC_SUPABASE_URL, DEV_SUPABASE_URL } from '~/config/supabase-public'
 
 /**
  * Vite only inlines *static* `process.env.EXPO_PUBLIC_*` / `import.meta.env.*`
@@ -21,10 +21,15 @@ const fromMetaUrl = readStaticEnv(import.meta.env.EXPO_PUBLIC_SUPABASE_URL)
 const fromMetaAnon = readStaticEnv(import.meta.env.EXPO_PUBLIC_SUPABASE_ANON_KEY)
 const fromMetaAppEnv = readStaticEnv(import.meta.env.EXPO_PUBLIC_APP_ENV)
 
-const fallback = resolvePublicSupabase(appEnv ?? fromMetaAppEnv)
-
-const supabaseUrl = fromProcessUrl ?? fromMetaUrl ?? fallback.url
-const supabaseAnonKey = fromProcessAnon ?? fromMetaAnon ?? fallback.anonKey
+// The build guard validates credentials as a pair. A misconfigured runtime
+// must never fall through to a different live database or throw during import.
+const expectedUrl = resolveAppEnv(appEnv ?? fromMetaAppEnv) === 'production'
+  ? PUBLIC_SUPABASE_URL : DEV_SUPABASE_URL
+const candidateUrl = fromProcessUrl ?? fromMetaUrl
+const candidateKey = fromProcessAnon ?? fromMetaAnon
+const configReady = candidateUrl?.replace(/\/$/, '') === expectedUrl && Boolean(candidateKey)
+const supabaseUrl = configReady ? expectedUrl : 'https://unconfigured.invalid'
+const supabaseAnonKey = configReady ? candidateKey! : 'unconfigured'
 
 function projectIdFromUrl(url: string): string {
   try {
@@ -41,11 +46,12 @@ export const supabaseConfig = {
   url: supabaseUrl,
   anonKey: supabaseAnonKey,
   projectId,
+  configured: configReady,
   projectName: projectId === 'zsaqrrzwygzwrlzgymxk' ? 'sheconomy_db' : 'sheconomy_db_dev',
 } as const
 
 export function assertSupabaseConfig(): void {
-  if (!supabaseConfig.url || !supabaseConfig.anonKey) {
+  if (!supabaseConfig.configured) {
     throw new Error(
       'Missing Supabase environment variables. Set EXPO_PUBLIC_SUPABASE_URL and EXPO_PUBLIC_SUPABASE_ANON_KEY in your .env file.',
     )

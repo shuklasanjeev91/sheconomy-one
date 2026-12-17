@@ -32,7 +32,7 @@ export function SupabaseProvider({ children }: { children: React.ReactNode }) {
 
     let lastHandledUserId: string | null = null
 
-    void completeStrayOAuthRedirect()
+    void completeStrayOAuthRedirect().catch(() => {})
 
     supabase.auth
       .getSession()
@@ -42,7 +42,7 @@ export function SupabaseProvider({ children }: { children: React.ReactNode }) {
         setIsLoading(false)
         if (session?.user) {
           lastHandledUserId = session.user.id
-          void heartbeatLoginSession()
+          void heartbeatLoginSession().catch(() => {})
         }
       })
       .catch(() => {
@@ -64,9 +64,9 @@ export function SupabaseProvider({ children }: { children: React.ReactNode }) {
         if (isNewUserSignIn) {
           const provider =
             (nextSession.user.app_metadata?.provider as string | undefined) ?? null
-          void recordLoginSession({ provider })
-          void enrichProfileFromAuth(nextSession.user)
-          void applyPendingReferralForUser(nextSession.user.id)
+          void recordLoginSession({ provider }).catch(() => {})
+          void enrichProfileFromAuth(nextSession.user).catch(() => {})
+          void applyPendingReferralForUser(nextSession.user.id).catch(() => {})
         }
       } else if (event === 'SIGNED_OUT') {
         lastHandledUserId = null
@@ -82,7 +82,7 @@ export function SupabaseProvider({ children }: { children: React.ReactNode }) {
 
   useEffect(() => {
     if (!session?.user?.id) return
-    void applyPendingReferralForUser(session.user.id)
+    void applyPendingReferralForUser(session.user.id).catch(() => {})
   }, [session?.user?.id])
 
   useEffect(() => {
@@ -92,7 +92,7 @@ export function SupabaseProvider({ children }: { children: React.ReactNode }) {
       if (typeof document === 'undefined') return
       const onVisible = () => {
         if (document.visibilityState === 'visible') {
-          void heartbeatLoginSession()
+          void heartbeatLoginSession().catch(() => {})
         }
       }
       document.addEventListener('visibilitychange', onVisible)
@@ -100,7 +100,7 @@ export function SupabaseProvider({ children }: { children: React.ReactNode }) {
     }
 
     const onChange = (state: AppStateStatus) => {
-      if (state === 'active') void heartbeatLoginSession()
+      if (state === 'active') void heartbeatLoginSession().catch(() => {})
     }
     const sub = AppState.addEventListener('change', onChange)
     return () => sub.remove()

@@ -23,7 +23,7 @@ export type AppEnvLabel = 'development' | 'preview' | 'production'
 
 export function resolveAppEnv(raw?: string | null): AppEnvLabel {
   const value = (raw ?? '').trim().toLowerCase()
-  if (value === 'preview') return 'preview'
+  if (value === 'preview' || value === 'staging') return 'preview'
   if (value === 'production' || value === 'prod') return 'production'
   return 'development'
 }

@@ -13,13 +13,10 @@
     "runtimeVersion": "6.1.0",
     "orientation": "default",
     "updates": {
-      "enabled": true,
-      "checkAutomatically": "ON_LOAD",
+      "enabled": false,
+      "checkAutomatically": "NEVER",
       "fallbackToCacheTimeout": 0,
-      "url": "https://u.expo.dev/61412da1-9fab-4374-83f5-9e7eba296400",
-      "requestHeaders": {
-        "expo-channel-name": "production"
-      }
+      "url": "https://u.expo.dev/61412da1-9fab-4374-83f5-9e7eba296400"
     },
     "plugins": [
       "./plugins/withUniversalDeviceSupport.cjs",

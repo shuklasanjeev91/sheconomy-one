@@ -3,8 +3,10 @@ const path = require('path')
 
 const PRODUCTION_URL = 'https://sheconomy.in'
 const isDev = !app.isPackaged
-const APP_URL =
-  process.env.SHECONOMY_DESKTOP_URL || (isDev ? 'http://localhost:8081' : PRODUCTION_URL)
+const APP_URL = isDev ? (process.env.SHECONOMY_DESKTOP_URL || 'http://localhost:8081') : PRODUCTION_URL
+if (isDev && ['sheconomy.in', 'www.sheconomy.in', 'sheconomy.com', 'www.sheconomy.com', 'sheconomy-one-eight.vercel.app'].includes(new URL(APP_URL).hostname)) {
+  throw new Error('Desktop development must not target production')
+}
 
 function createWindow() {
   const win = new BrowserWindow({
@@ -22,7 +24,15 @@ function createWindow() {
     },
   })
 
-  win.loadURL(APP_URL)
+  const loadApp = () => win.loadURL(APP_URL).catch(() => showRecovery())
+  const showRecovery = () => {
+    if (!win.isDestroyed()) win.loadFile(path.join(__dirname, 'recovery.html')).catch(() => {})
+  }
+  win.webContents.on('render-process-gone', showRecovery)
+  win.webContents.on('did-fail-load', (_event, code, _message, url, mainFrame) => {
+    if (mainFrame && code !== -3 && url === APP_URL) showRecovery()
+  })
+  loadApp()
 
   win.webContents.setWindowOpenHandler(({ url }) => {
     shell.openExternal(url)
@@ -32,6 +42,7 @@ function createWindow() {
   win.webContents.on('will-navigate', (event, url) => {
     try {
       const target = new URL(url)
+      if (win.webContents.getURL().startsWith('file:') && target.href === new URL(APP_URL).href) return
       const allowed = new URL(APP_URL)
       if (target.origin !== allowed.origin) {
         event.preventDefault()
@@ -42,13 +53,7 @@ function createWindow() {
     }
   })
 
-  if (isDev) {
-    win.webContents.on('did-fail-load', () => {
-      setTimeout(() => {
-        if (!win.isDestroyed()) win.loadURL(APP_URL)
-      }, 1500)
-    })
-  }
+
 }
 
 /**

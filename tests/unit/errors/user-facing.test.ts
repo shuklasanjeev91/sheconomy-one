@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import {
   developerErrorText,
@@ -17,8 +17,10 @@ function setDev(value: boolean | undefined) {
   }
 }
 
+beforeEach(() => vi.stubEnv('EXPO_PUBLIC_APP_ENV', 'development'))
 afterEach(() => {
   setDev(ORIGINAL_DEV)
+  vi.unstubAllEnvs()
 })
 
 describe('isDeveloperErrorVisible', () => {
@@ -33,6 +35,12 @@ describe('isDeveloperErrorVisible', () => {
 })
 
 describe('toUserFacingError', () => {
+  it('never exposes arbitrary backend text or development diagnostics in production', () => {
+    vi.stubEnv('EXPO_PUBLIC_APP_ENV', 'production')
+    setDev(true)
+    expect(toUserFacingError('ambiguous private backend message')).not.toContain('private backend')
+    expect(isDeveloperErrorVisible()).toBe(false)
+  })
   it('never returns blob / UUID transport text in production', () => {
     setDev(false)
     const message = toUserFacingError(
@@ -51,9 +59,9 @@ describe('toUserFacingError', () => {
     expect(message.split('\n\n')[0]).not.toMatch(/blob/i)
   })
 
-  it('passes through non-technical copy', () => {
+  it('uses explicitly supplied safe copy rather than arbitrary backend text', () => {
     setDev(false)
-    expect(toUserFacingError('Please pick a delivery address')).toBe(
+    expect(toUserFacingError('unsafe arbitrary backend text', 'Please pick a delivery address')).toBe(
       'Please pick a delivery address',
     )
   })

@@ -4,8 +4,7 @@ import { defineConfig, loadEnv } from 'vite'
 import { one } from 'one/vite'
 import { tamaguiPlugin } from '@tamagui/vite-plugin'
 
-import { APP_SCHEME, DEFAULT_APP_ORIGIN, getAppLinkingPrefixes, normalizeAppOrigin } from './config/app-origin'
-import { resolvePublicSupabase } from './config/supabase-public'
+import { checkEnvironment } from './scripts/environment-guard.cjs'
 
 const fromProjectRoot = (path: string) => fileURLToPath(new URL(path, import.meta.url).toString())
 
@@ -45,22 +44,9 @@ function loadProjectEnv(mode: string) {
 export default defineConfig(({ mode }) => {
   clearTamaguiViteCaches()
   const env = loadProjectEnv(mode)
-  const resolvedAppEnv =
-    env.EXPO_PUBLIC_APP_ENV?.trim() || (mode === 'production' ? 'production' : mode)
-  const supabaseFallback = resolvePublicSupabase(resolvedAppEnv)
-  const supabaseUrl = env.EXPO_PUBLIC_SUPABASE_URL?.trim() || supabaseFallback.url
-  const supabaseAnonKey = env.EXPO_PUBLIC_SUPABASE_ANON_KEY?.trim() || supabaseFallback.anonKey
-  if (
-    resolvedAppEnv === 'production' &&
-    /gltdpaejvweihkpvfozd/i.test(supabaseUrl)
-  ) {
-    throw new Error(
-      `Refusing to bake developer Supabase (${supabaseUrl}) into a production web build.`,
-    )
-  }
-  const appOrigin = normalizeAppOrigin(
-    env.EXPO_PUBLIC_WEB_APP_URL || env.ONE_SERVER_URL || DEFAULT_APP_ORIGIN,
-  )
+  // Vercel/EAS platform metadata is authoritative, not Vite's optimization mode.
+  const { appEnv: resolvedAppEnv, supabaseUrl, supabaseAnonKey, appOrigin } =
+    checkEnvironment({ ...env, ...process.env }, { mode })
   const useSyncExternalStoreWithSelector = fromProjectRoot(
     './lib/stubs/use-sync-external-store-with-selector.ts',
   )
@@ -224,8 +210,8 @@ module.exports = require('./browser.js');
 
         router: {
           linking: {
-            scheme: APP_SCHEME,
-            prefixes: getAppLinkingPrefixes(appOrigin),
+            scheme: resolvedAppEnv === 'production' ? 'sheconomy' : 'sheconomy-staging',
+            prefixes: resolvedAppEnv === 'production' ? ['sheconomy://', 'sheconomy:///', appOrigin, 'https://www.sheconomy.in'] : ['sheconomy-staging://', appOrigin],
           },
         },
 

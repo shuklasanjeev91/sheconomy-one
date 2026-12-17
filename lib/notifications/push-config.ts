@@ -30,6 +30,7 @@ const DEFAULT_CONFIG: OneSignalConfig = {
 
 /** Env fallback only — prefer `resolveOneSignalAppId()` which uses edge secrets. */
 export function getOneSignalAppIdFromEnv(): string | null {
+  if (process.env.EXPO_PUBLIC_APP_ENV !== 'production') return null
   const value =
     (typeof process !== 'undefined' ? process.env.EXPO_PUBLIC_ONESIGNAL_APP_ID : undefined) ??
     undefined
@@ -47,6 +48,8 @@ export function getOneSignalAppId(): string | null {
 
 /** Fetch public OneSignal config from Supabase edge secrets (cached). */
 export async function fetchOneSignalConfig(): Promise<OneSignalConfig> {
+  // Disable push in non-production until an independently configured project is verified.
+  if (process.env.EXPO_PUBLIC_APP_ENV !== 'production') return DEFAULT_CONFIG
   if (cachedConfig?.enabled && cachedConfig.appId) return cachedConfig
   if (inflight) return inflight
 
