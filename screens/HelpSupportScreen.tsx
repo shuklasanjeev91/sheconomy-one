@@ -404,7 +404,14 @@ export function HelpSupportScreen({ audience = 'customer' }: { audience?: HelpAu
                   <Text fontSize={12} fontWeight="800" color={ui.brand} letterSpacing={0.4}>
                     {AI_NAME}
                   </Text>
-                  <Text fontSize={14} color={ui.textSecondary} lineHeight={21}>
+                  <Text
+                    fontSize={14}
+                    color={ui.textSecondary}
+                    lineHeight={21}
+                    textAlign="justify"
+                    width="100%"
+                    maxWidth="100%"
+                  >
                     {sherpaAnswer}
                   </Text>
                   {user ? (
@@ -486,7 +493,14 @@ export function HelpSupportScreen({ audience = 'customer' }: { audience?: HelpAu
                           </XStack>
                           {open ? (
                             <YStack gap="$3">
-                              <Text fontSize={14} color={ui.textSecondary} lineHeight={21}>
+                              <Text
+                                fontSize={14}
+                                color={ui.textSecondary}
+                                lineHeight={21}
+                                textAlign="justify"
+                                width="100%"
+                                maxWidth="100%"
+                              >
                                 {article.content}
                               </Text>
                               <XStack gap="$2" flexWrap="wrap">
@@ -763,6 +777,9 @@ export function HelpSupportScreen({ audience = 'customer' }: { audience?: HelpAu
                                 fontSize={13}
                                 color={ui.textSecondary}
                                 numberOfLines={open ? undefined : 3}
+                                textAlign="justify"
+                                width="100%"
+                                maxWidth="100%"
                               >
                                 {ticket.description}
                               </Text>

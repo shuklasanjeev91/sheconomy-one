@@ -75,6 +75,9 @@ function PolicyCard({ section }: { section: ShopPolicySection }) {
             flex={1}
             lineHeight={22}
             letterSpacing={-0.1}
+            textAlign="justify"
+            width="100%"
+            maxWidth="100%"
           >
             {point}
           </Text>

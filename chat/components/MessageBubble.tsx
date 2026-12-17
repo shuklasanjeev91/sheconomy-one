@@ -120,7 +120,15 @@ function RichMessageText({
 }) {
   const segments = content.split(URL_RE)
   return (
-    <Text fontSize={fontSize} lineHeight={lineHeight} letterSpacing={-0.12} color={color}>
+    <Text
+      fontSize={fontSize}
+      lineHeight={lineHeight}
+      letterSpacing={-0.12}
+      color={color}
+      textAlign="justify"
+      width="100%"
+      maxWidth="100%"
+    >
       {segments.map((segment, i) => {
         if (!segment) return null
         if (/^https?:\/\//i.test(segment)) {

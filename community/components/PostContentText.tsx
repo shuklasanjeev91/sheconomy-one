@@ -64,6 +64,9 @@ export function PostContentText({
           letterSpacing={-0.15}
           fontWeight="400"
           whiteSpace="pre-wrap"
+          textAlign="justify"
+          width="100%"
+          maxWidth="100%"
         >
           <PostTextSegments segments={segments} />
         </Text>

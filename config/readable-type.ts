@@ -3,12 +3,14 @@
  * Figtree reads best with slightly open leading and mild negative tracking.
  */
 
-/** Default body copy (descriptions, posts, help, legal). */
+/** Default body copy (descriptions, posts, help, legal) — full width, justified. */
 export const READABLE_BODY = {
   fontSize: 15,
   lineHeight: 24,
   letterSpacing: -0.15,
   fontWeight: '400' as const,
+  textAlign: 'justify' as const,
+  width: '100%' as const,
 } as const
 
 /** Secondary / supporting copy. */
@@ -17,6 +19,8 @@ export const READABLE_SECONDARY = {
   lineHeight: 22,
   letterSpacing: -0.12,
   fontWeight: '400' as const,
+  textAlign: 'justify' as const,
+  width: '100%' as const,
 } as const
 
 /** Compact meta / captions — still readable. */
@@ -25,6 +29,7 @@ export const READABLE_CAPTION = {
   lineHeight: 20,
   letterSpacing: -0.1,
   fontWeight: '400' as const,
+  textAlign: 'justify' as const,
 } as const
 
 /** Build Tamagui body lineHeight map (~1.55–1.65× size). */

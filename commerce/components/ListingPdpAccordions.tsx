@@ -109,9 +109,12 @@ export function ListingPdpAccordions({
               paddingTop={0}
               paddingBottom="$4"
               alignItems="stretch"
+              width="100%"
+              maxWidth="100%"
+              textAlign="justify"
             >
               <SeeMoreCollapse collapsedHeight={section.collapsedHeight ?? 168}>
-                <YStack width="100%" alignItems="stretch">
+                <YStack width="100%" maxWidth="100%" alignSelf="stretch" alignItems="stretch">
                   {section.content}
                 </YStack>
               </SeeMoreCollapse>

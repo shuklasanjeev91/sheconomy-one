@@ -299,6 +299,9 @@ export function LegalDocumentScreen({ kind }: LegalDocumentScreenProps) {
               lineHeight={25}
               letterSpacing={-0.15}
               color={ui.textSecondary}
+              textAlign="justify"
+              width="100%"
+              maxWidth="100%"
             >
               {section.body}
             </Text>
