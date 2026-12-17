@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import { useLoader } from 'one'
 
 import { toUserFacingError } from '~/lib/errors/user-facing'
@@ -18,37 +18,43 @@ export default function StoreHomePage() {
   const cachedResult = useLoader(loader)
   const [result, setResult] = useState(cachedResult)
   const [loading, setLoading] = useState(!cachedResult?.data)
+  const [attempt, setAttempt] = useState(0)
+  const retry = useCallback(() => {
+    setLoading(true)
+    setAttempt((value) => value + 1)
+  }, [])
 
   useEffect(() => {
     let active = true
     void homeLoader().then(
       (nextResult) => {
         if (!active) return
-        setResult(nextResult)
+        setResult((previous) => ({
+          ...nextResult,
+          data: nextResult.data ?? previous?.data ?? null,
+        }))
         setLoading(false)
       },
       (error: unknown) => {
         if (!active) return
-        setResult({
-          data: null,
-          error: toUserFacingError(
-            error,
-            'We couldn’t load shops right now. Please try again shortly.',
-          ),
-        })
+        setResult((previous) => ({
+          data: previous?.data ?? null,
+          error: toUserFacingError(error, 'The marketplace is temporarily unavailable. Please try again.'),
+        }))
         setLoading(false)
       },
     )
     return () => {
       active = false
     }
-  }, [])
+  }, [attempt])
 
   return (
     <HomeScreen
       data={result?.data ?? null}
       error={result?.error ?? null}
       loading={loading}
+      onRetry={retry}
     />
   )
 }

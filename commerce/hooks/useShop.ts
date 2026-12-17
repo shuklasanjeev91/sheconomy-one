@@ -6,6 +6,7 @@ import {
   type ShopLoaderResult,
 } from '~/commerce/lib/shop-loader'
 import { shopSlugMatches } from '~/commerce/lib/seo-urls'
+import { toUserFacingError } from '~/lib/errors/user-facing'
 
 export type { ShopAddress, ShopOwnerProfile } from '~/commerce/lib/shop-location'
 export type { ShopDetail } from '~/commerce/lib/shop-loader'
@@ -49,11 +50,16 @@ export function useShop(
     const gen = ++requestGen.current
     setIsLoading(true)
     setError(null)
-    const result = await fetchShopDetail(shopRef)
-    if (requestGen.current !== gen) return
-    setShop(result.data)
-    setError(result.error)
-    setIsLoading(false)
+    try {
+      const result = await fetchShopDetail(shopRef)
+      if (requestGen.current !== gen) return
+      setShop((previous) => result.data ?? (previous && shopSlugMatches(previous, shopRef) ? previous : null))
+      setError(result.error)
+    } catch (requestError) {
+      if (requestGen.current === gen) setError(toUserFacingError(requestError, 'Please try loading the shop again.'))
+    } finally {
+      if (requestGen.current === gen) setIsLoading(false)
+    }
   }, [shopRef])
 
   useEffect(() => {

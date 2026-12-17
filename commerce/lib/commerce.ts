@@ -1,4 +1,6 @@
 import { Platform } from 'react-native'
+import { withDeadline } from '~/lib/async/with-deadline'
+import { resolvePreviewFixtureImageUrl } from '~/commerce/lib/images/preview-fixture-url'
 import { getListingCardTitle } from '~/lib/format'
 import {
   getListingImageUrls,
@@ -522,6 +524,8 @@ export type HomeHeroImageSet = {
 
 export type HomeBootstrapData = {
   stats: CommerceStats
+  /** Cached/partial bootstrap may not have authoritative marketplace counts. */
+  statsUnavailable?: boolean
   heroImages: HomeHeroImageSet
   categories?: PaginatedResult<CategorySummary>
 }
@@ -547,6 +551,9 @@ let trendingIdsPromise: Promise<string[]> | null = null
 let recommendedIdsPromise: Promise<string[]> | null = null
 
 async function getTrendingListingIds(): Promise<string[]> {
+  // Dedicated staging keeps order-derived ranking RPCs quarantined. The
+  // existing latest-products fallback keeps the synthetic catalogue usable.
+  if (process.env.EXPO_PUBLIC_APP_ENV !== 'production') return []
   if (!trendingIdsPromise) {
     trendingIdsPromise = supabase
       .rpc('get_marketplace_trending_listings', { max_results: FEED_RANKING_ID_LIMIT })
@@ -627,6 +634,7 @@ async function buildRecommendedListingIds(): Promise<string[]> {
 }
 
 async function getRecommendedListingIds(): Promise<string[]> {
+  if (process.env.EXPO_PUBLIC_APP_ENV !== 'production') return []
   if (!recommendedIdsPromise) {
     recommendedIdsPromise = buildRecommendedListingIds()
   }
@@ -746,8 +754,14 @@ export async function fetchListingFeedPage(
   }
 }
 
-const SHOP_BROWSE_SELECT =
-  'id, shop_name, slug, logo_url, shop_description, average_rating, total_reviews, verified, shop_currency, shop_addresses(city, state, country)'
+const SHOP_BROWSE_FIELDS =
+  'id, shop_name, slug, logo_url, shop_description, average_rating, total_reviews, verified, shop_currency'
+const SHOP_BROWSE_SELECT = `${SHOP_BROWSE_FIELDS}, shop_addresses(city, state, country)`
+
+function canRetryWithoutShopAddress(error: { code?: string; message?: string }): boolean {
+  return ['PGRST200', 'PGRST201'].includes(error.code ?? '') ||
+    (error.code === '42501' && /shop_addresses|addresses/i.test(error.message ?? ''))
+}
 
 function toNullableNumber(value: unknown): number | null {
   if (value == null || value === '') return null
@@ -794,43 +808,53 @@ export async function fetchShopsBrowsePage(
   const sort = filters.sort ?? 'rating_high'
   const country = filters.country && filters.country !== 'all' ? filters.country : null
 
-  const select = country
-    ? 'id, shop_name, slug, logo_url, shop_description, average_rating, total_reviews, verified, shop_currency, shop_addresses!inner(city, state, country)'
-    : SHOP_BROWSE_SELECT
+  const buildQuery = (includeAddress = true) => {
+    const select = !includeAddress ? SHOP_BROWSE_FIELDS : country
+      ? 'id, shop_name, slug, logo_url, shop_description, average_rating, total_reviews, verified, shop_currency, shop_addresses!inner(city, state, country)'
+      : SHOP_BROWSE_SELECT
 
-  let query = supabase.from('shops').select(select).eq('is_active', true)
+    let query = supabase.from('shops').select(select).eq('is_active', true)
 
-  if (country) {
-    query = query.eq('shop_addresses.country', country)
-  }
+    if (country) {
+      query = query.eq('shop_addresses.country', country)
+    }
 
-  switch (sort) {
-    case 'name_asc':
-      query = query.order('shop_name', { ascending: true })
-      break
-    case 'name_desc':
-      query = query.order('shop_name', { ascending: false })
-      break
-    case 'rating_low':
-      query = query
-        .order('average_rating', { ascending: true, nullsFirst: false })
-        .order('total_reviews', { ascending: true, nullsFirst: false })
-      break
-    case 'country_asc':
-    case 'country_desc':
-      // Nested address sort is unreliable; fall back to name then filter client-side labels.
-      query = query.order('shop_name', { ascending: sort === 'country_asc' })
-      break
-    case 'rating_high':
-    default:
-      query = query
-        .order('average_rating', { ascending: false, nullsFirst: false })
-        .order('total_reviews', { ascending: false, nullsFirst: false })
-      break
+    switch (sort) {
+      case 'name_asc':
+        query = query.order('shop_name', { ascending: true })
+        break
+      case 'name_desc':
+        query = query.order('shop_name', { ascending: false })
+        break
+      case 'rating_low':
+        query = query
+          .order('average_rating', { ascending: true, nullsFirst: false })
+          .order('total_reviews', { ascending: true, nullsFirst: false })
+        break
+      case 'country_asc':
+      case 'country_desc':
+        // Nested address sort is unreliable; fall back to name then filter client-side labels.
+        query = query.order('shop_name', { ascending: sort === 'country_asc' })
+        break
+      case 'rating_high':
+      default:
+        query = query
+          .order('average_rating', { ascending: false, nullsFirst: false })
+          .order('total_reviews', { ascending: false, nullsFirst: false })
+        break
+    }
+
+    return query.range(from, to)
   }
 
   try {
-    const { data, error } = await query.range(from, to)
+    let result = await buildQuery()
+    // A public location join is optional unless explicitly filtering by country.
+    // Missing relationship metadata must not make the whole shop directory fail.
+    if (!country && result.error && canRetryWithoutShopAddress(result.error)) {
+      result = await buildQuery(false)
+    }
+    const { data, error } = result
 
     if (error) {
       return {
@@ -880,46 +904,7 @@ export async function fetchShopsPage(
   page: number,
   pageSize = COMMERCE_HORIZONTAL_PAGE_SIZE,
 ): Promise<PaginatedResult<ShopSummary>> {
-  const from = page * pageSize
-  const to = from + pageSize - 1
-
-  try {
-    const { data, error } = await supabase
-      .from('shops')
-      .select(SHOP_BROWSE_SELECT)
-      .eq('is_active', true)
-      .order('average_rating', { ascending: false, nullsFirst: false })
-      .range(from, to)
-
-    if (error) {
-      return {
-        items: [],
-        page,
-        pageSize,
-        hasMore: false,
-        error: toFriendlyShopError(error, 'We couldn’t load shops right now. Please try again.'),
-      }
-    }
-
-    const items = (data ?? []).map((row) =>
-      mapShopSummaryRow(row as ShopSummary & { shop_addresses?: unknown }),
-    )
-    return {
-      items,
-      page,
-      pageSize,
-      hasMore: items.length === pageSize,
-      error: null,
-    }
-  } catch (error) {
-    return {
-      items: [],
-      page,
-      pageSize,
-      hasMore: false,
-      error: toFriendlyShopError(error, 'We couldn’t load shops right now. Please try again.'),
-    }
-  }
+  return fetchShopsBrowsePage(page, pageSize, { sort: 'rating_high' })
 }
 
 /**
@@ -933,6 +918,8 @@ export async function fetchShopsPage(
 function categoryArtworkUrl(url: string | null | undefined): string | null {
   const trimmed = url?.trim()
   if (!trimmed) return null
+  const fixture = resolvePreviewFixtureImageUrl(trimmed)
+  if (fixture !== undefined) return fixture
   if (!(trimmed.startsWith('http://') || trimmed.startsWith('https://') || trimmed.startsWith('/'))) {
     return null
   }
@@ -1298,21 +1285,19 @@ async function loadStorefrontCategories(): Promise<{ items: CategorySummary[]; e
     await Promise.all([
       supabase
         .from('categories')
-        .select('category_id, category, category_image_url, category_icon, seo_name, parent_id, position')
+        .select('category_id, category, category_image_url, category_icon, seo_name, parent_id, position, product_count')
         .eq('status', 'A')
         .order('position', { ascending: true })
         .order('category', { ascending: true }),
       supabase.from('categories_with_counts').select('category_id, product_count'),
     ])
 
-  const error = categoryError ?? countError
-  if (error) {
-    return { items: [], error: error.message }
-  }
+  // Counts and artwork are enrichments, not prerequisites for browsing categories.
+  if (categoryError) return { items: [], error: categoryError.message }
 
-  const countById = new Map(
-    (countRows ?? []).map((row) => [row.category_id ?? '', row.product_count ?? 0]),
-  )
+  const countById = countError
+    ? new Map((categoryRows ?? []).map((row) => [row.category_id, row.product_count ?? 0]))
+    : new Map((countRows ?? []).map((row) => [row.category_id ?? '', row.product_count ?? 0]))
 
   const byId = new Map<string, CategoryRailRow>()
 
@@ -1368,7 +1353,7 @@ async function loadStorefrontCategories(): Promise<{ items: CategorySummary[]; e
       coverSeedIds.add(descendantId)
     }
   }
-  const listingCovers = await fetchListingCoversForCategories([...coverSeedIds])
+  const listingCovers = await withDeadline(() => fetchListingCoversForCategories([...coverSeedIds]), 4_000).catch(() => new Map<string, string>())
 
   const needsTreeCover = deduped
     .filter((row) => {
@@ -1379,7 +1364,7 @@ async function loadStorefrontCategories(): Promise<{ items: CategorySummary[]; e
     })
     .map((row) => row.category_id)
 
-  const treeCovers = await fetchTreeListingCoversForCategories(needsTreeCover)
+  const treeCovers = await withDeadline(() => fetchTreeListingCoversForCategories(needsTreeCover), 4_000).catch(() => new Map<string, string>())
 
   const items = deduped.map((row) => {
     const parentId = row.parent_id?.trim() || null
@@ -1547,7 +1532,7 @@ export async function fetchHomeBootstrap(): Promise<{
     task: () => Promise<PaginatedResult<T>>,
   ): Promise<PaginatedResult<T>> {
     try {
-      return await task()
+      return await withDeadline(task, 10_000)
     } catch (error) {
       return {
         ...emptyPage<T>(),
@@ -1557,17 +1542,11 @@ export async function fetchHomeBootstrap(): Promise<{
   }
 
   const fetchStats = () =>
-    supabase
-      .from('marketplace_statistics')
-      .select('*')
-      .maybeSingle()
-      .then(
-        (result) => result,
-        (error: unknown) => ({
-          data: null,
-          error: { message: toUserFacingError(error, 'We couldn’t load marketplace stats.') },
-        }),
-      )
+    withDeadline(() => supabase.from('marketplace_statistics').select('*').maybeSingle(), 8_000)
+      .catch((error: unknown) => ({
+        data: null,
+        error: { message: toUserFacingError(error, 'We couldn’t load marketplace stats.') },
+      }))
 
   const fetchShops = () => settledFeed(() => fetchShopsPage(0, COMMERCE_HORIZONTAL_PAGE_SIZE))
   const fetchFeeds = () =>
@@ -1602,24 +1581,12 @@ export async function fetchHomeBootstrap(): Promise<{
   const statsRow = statsResult.data
   const statsError = statsResult.error
 
-  // Soft-fail: still paint home with defaults when stats fail; never surface
-  // raw blob transport errors as a hard home failure in production.
-  if (statsError && !statsRow) {
-    const friendly = toFriendlyShopError(
-      statsError,
-      'We couldn’t load the marketplace right now. Please try again.',
-    )
-    // Only hard-fail when we also have no feed seeds to show.
-    const hasAnyFeed =
-      shops.items.length > 0 ||
-      physical.items.length > 0 ||
-      digital.items.length > 0 ||
-      trending.items.length > 0 ||
-      featured.items.length > 0
-    if (!hasAnyFeed) {
-      return { data: null, error: friendly }
-    }
-  }
+  // Preserve the marketplace shell even if *every* request fails. Sections
+  // independently expose retry/empty states instead of replacing the whole tab.
+  const bootstrapError = statsError && !statsRow &&
+    [shops, physical, digital, trending, categories, featured].every((feed) => Boolean(feed.error))
+      ? toFriendlyShopError(statsError, 'The marketplace is temporarily unavailable. Please try again.')
+      : null
 
   const stats: CommerceStats = statsRow
     ? {
@@ -1644,10 +1611,11 @@ export async function fetchHomeBootstrap(): Promise<{
   return {
     data: {
       stats,
+      statsUnavailable: !statsRow,
       heroImages,
       ...(categories.error ? {} : { categories }),
     },
-    error: null,
+    error: bootstrapError,
     feedSeeds: { shops, physical, digital, trending, categories },
   }
 }

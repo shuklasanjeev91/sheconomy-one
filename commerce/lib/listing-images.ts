@@ -1,4 +1,5 @@
 import { supabaseConfig } from '~/lib/supabase/env'
+import { resolvePreviewFixtureImageUrl } from '~/commerce/lib/images/preview-fixture-url'
 
 type ImageMetadata = {
   bucket?: string | null
@@ -89,6 +90,8 @@ export function normalizeListingImageUrl(
   if (!url?.trim()) return null
 
   const value = url.trim()
+  const fixture = resolvePreviewFixtureImageUrl(value)
+  if (fixture !== undefined) return fixture
 
   // Incomplete storage paths saved without a file name.
   if (/\/listing-images\/?$/.test(value)) return null

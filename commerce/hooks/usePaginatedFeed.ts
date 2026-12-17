@@ -4,6 +4,7 @@ import { peekAppCache, readAppCache, writeAppCache } from '~/lib/cache/app-cache
 import { FEED_FRESH_MS, isFeedFresh, markFeedFresh } from '~/lib/cache/feed-freshness'
 import { useAutoRefresh } from '~/lib/cache/useAutoRefresh'
 import { toUserFacingError } from '~/lib/errors/user-facing'
+import { withDeadline } from '~/lib/async/with-deadline'
 import { scheduleIdle } from '~/lib/schedule-idle'
 import type { PaginatedResult } from '~/lib/supabase/commerce'
 import { useOnReconnect } from '~/providers/ConnectivityProvider'
@@ -119,8 +120,7 @@ export function usePaginatedFeed<T extends { id: string }>({
       }
 
       prefetchInFlightPageRef.current = nextPage
-      const promise = fetchPageRef
-        .current(nextPage)
+      const promise = withDeadline(() => fetchPageRef.current(nextPage))
         .then((result) => {
           if (generation !== fetchGenerationRef.current) return null
           if (pageRef.current !== afterPage) return null
@@ -131,10 +131,8 @@ export function usePaginatedFeed<T extends { id: string }>({
         })
         .catch(() => null)
         .finally(() => {
-          if (prefetchInFlightPageRef.current === nextPage) {
-            prefetchInFlightPageRef.current = null
-          }
           if (prefetchPromiseRef.current === promise) {
+            prefetchInFlightPageRef.current = null
             prefetchPromiseRef.current = null
           }
         })
@@ -212,7 +210,7 @@ export function usePaginatedFeed<T extends { id: string }>({
       }
 
       try {
-        const result = await fetchPage(pageToLoad)
+        const result = await withDeadline(() => fetchPage(pageToLoad))
 
         // Stale response after tab/filter change — ignore payload, but always
         // clear this request's loading flags so skeletons cannot stick forever.
@@ -261,6 +259,14 @@ export function usePaginatedFeed<T extends { id: string }>({
             schedulePrefetch(0, generation)
           }
         }
+      } catch (requestError) {
+        if (generation === fetchGenerationRef.current) {
+          setError(toUserFacingError(requestError, 'We couldn’t load this section. Please try again.'))
+          if (!append && !hasItemsRef.current) {
+            setHasMore(false)
+            hasMoreRef.current = false
+          }
+        }
       } finally {
         if (generation === fetchGenerationRef.current) {
           setIsLoading(false)
@@ -283,6 +289,8 @@ export function usePaginatedFeed<T extends { id: string }>({
 
   useEffect(() => {
     if (!enabled) {
+      fetchGenerationRef.current += 1
+      inFlightRef.current = false
       clearPrefetch()
       setItems([])
       setPage(0)
@@ -308,7 +316,7 @@ export function usePaginatedFeed<T extends { id: string }>({
         const cached =
           initialDataSnapshot ??
           peekAppCache<PaginatedCacheSnapshot<T>>(cacheKey) ??
-          (await readAppCache<PaginatedCacheSnapshot<T>>(cacheKey))
+          (await withDeadline(() => readAppCache<PaginatedCacheSnapshot<T>>(cacheKey), 1_500).catch(() => null))
         if (cancelled) return
         if (cached?.items?.length) {
           hasCached = true
@@ -351,6 +359,8 @@ export function usePaginatedFeed<T extends { id: string }>({
 
     return () => {
       cancelled = true
+      fetchGenerationRef.current += 1
+      inFlightRef.current = false
       cancelIdlePrefetchRef.current?.()
       cancelIdlePrefetchRef.current = null
     }
@@ -401,17 +411,21 @@ export function usePaginatedFeed<T extends { id: string }>({
             applyAppendResult(nextPage, ready.result, generation)
             return
           }
-          return fetchPageRef.current(nextPage).then((result) => {
+          return withDeadline(() => fetchPageRef.current(nextPage)).then((result) => {
             if (generation !== fetchGenerationRef.current) return
             applyAppendResult(nextPage, result, generation)
           })
         })
-      : fetchPageRef.current(nextPage).then((result) => {
+      : withDeadline(() => fetchPageRef.current(nextPage)).then((result) => {
           if (generation !== fetchGenerationRef.current) return
           applyAppendResult(nextPage, result, generation)
         })
 
-    void work.finally(() => {
+    void work.catch((requestError) => {
+      if (generation === fetchGenerationRef.current) {
+        setError(toUserFacingError(requestError, 'Couldn’t load more items. Please try again.'))
+      }
+    }).finally(() => {
       if (generation === fetchGenerationRef.current) {
         setIsLoadingMore(false)
         inFlightRef.current = false

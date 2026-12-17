@@ -15,6 +15,7 @@
  */
 
 import { PUBLIC_SUPABASE_URL, DEV_SUPABASE_URL } from '~/config/supabase-public'
+import { resolvePreviewFixtureImageUrl } from './preview-fixture-url'
 import {
   LISTING_IMAGE_PROXY_REQUIRED_HOSTS,
   isAllowedListingImageHost,
@@ -138,6 +139,8 @@ export function getListingImageUrl(
 
   const url = rawUrl.trim()
   if (!url) return placeholder
+  const fixture = resolvePreviewFixtureImageUrl(url)
+  if (fixture !== undefined) return fixture ?? placeholder
 
   if (BROKEN_IMAGE_CACHE.has(url)) return placeholder
 

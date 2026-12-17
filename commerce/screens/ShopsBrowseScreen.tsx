@@ -64,7 +64,7 @@ export function ShopsBrowseScreen() {
           <YStack alignItems="center" paddingVertical="$8">
             <Spinner size="large" />
           </YStack>
-        ) : error ? (
+        ) : error && items.length === 0 ? (
           <YStack
             alignItems="center"
             gap="$3"
@@ -114,6 +114,12 @@ export function ShopsBrowseScreen() {
           </YStack>
         ) : (
           <>
+            {error ? (
+              <YStack gap="$2" paddingVertical="$3" paddingHorizontal="$3" backgroundColor={ui.surfaceMuted} borderRadius={radius.card}>
+                <Text color={ui.textSecondary}>Showing saved shops. Refresh to check for updates.</Text>
+                <Button tone="outline" size="$3" alignSelf="flex-start" onPress={() => refresh()}>Try again</Button>
+              </YStack>
+            ) : null}
             <ShopGrid shops={items} columns={gridColumns as 1 | 2 | 3 | 4 | 5 | 6} />
             <LoadMoreSentinel
               hasMore={hasMore}

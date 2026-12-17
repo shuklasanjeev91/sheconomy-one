@@ -1,4 +1,6 @@
 import type { LoaderProps } from 'one'
+import { withDeadline } from '~/lib/async/with-deadline'
+import { toUserFacingError } from '~/lib/errors/user-facing'
 
 import { isTestStoreMetadata } from '~/commerce/lib/listing-visibility'
 import { isUuid, shopSlugMatches, slugifyTitle } from '~/commerce/lib/seo-urls'
@@ -89,12 +91,12 @@ export type ShopLoaderResult = {
   error: string | null
 }
 
-export async function fetchShopDetail(shopRef: string): Promise<ShopLoaderResult> {
+async function fetchShopDetailInternal(shopRef: string): Promise<ShopLoaderResult> {
   let shopResult = isUuid(shopRef)
     ? await supabase.from('shops').select(SHOP_DETAIL_SELECT).eq('id', shopRef).maybeSingle()
     : await supabase.from('shops').select(SHOP_DETAIL_SELECT).eq('slug', shopRef).maybeSingle()
 
-  if (!shopResult.data && !isUuid(shopRef)) {
+  if (!shopResult.error && !shopResult.data && !isUuid(shopRef)) {
     const slugGuess = shopRef.replace(/-/g, ' ')
     shopResult = await supabase
       .from('shops')
@@ -103,7 +105,7 @@ export async function fetchShopDetail(shopRef: string): Promise<ShopLoaderResult
       .maybeSingle()
   }
 
-  if (!shopResult.data && !isUuid(shopRef)) {
+  if (!shopResult.error && !shopResult.data && !isUuid(shopRef)) {
     const { data: activeShops } = await supabase
       .from('shops')
       .select(SHOP_DETAIL_SELECT)
@@ -120,12 +122,8 @@ export async function fetchShopDetail(shopRef: string): Promise<ShopLoaderResult
     }
   }
 
-  if (!shopResult.data && !isUuid(shopRef)) {
-    shopResult = await supabase.from('shops').select(SHOP_DETAIL_SELECT).eq('id', shopRef).maybeSingle()
-  }
-
   if (shopResult.error || !shopResult.data) {
-    return { data: null, error: shopResult.error?.message ?? 'Shop not found' }
+    return { data: null, error: shopResult.error ? toUserFacingError(shopResult.error, 'This shop is temporarily unavailable.') : 'Shop not found' }
   }
 
   const mappedShop = mapShopRow(shopResult.data as ShopRow)
@@ -139,7 +137,8 @@ export async function fetchShopDetail(shopRef: string): Promise<ShopLoaderResult
     }
   }
 
-  const owner = await loadShopOwner(mappedShop.user_id)
+  // Owner profile is optional. Do not block the storefront on a restricted or slow lookup.
+  const owner = await withDeadline(() => loadShopOwner(mappedShop.user_id), 2_500).catch(() => null)
 
   return {
     data: {
@@ -147,6 +146,14 @@ export async function fetchShopDetail(shopRef: string): Promise<ShopLoaderResult
       owner,
     },
     error: null,
+  }
+}
+
+export async function fetchShopDetail(shopRef: string): Promise<ShopLoaderResult> {
+  try {
+    return await withDeadline(() => fetchShopDetailInternal(shopRef))
+  } catch (error) {
+    return { data: null, error: toUserFacingError(error, 'This shop could not be loaded. Please try again.') }
   }
 }
 

@@ -42,6 +42,7 @@ import { getShadowStyle, radius } from '~/config/tokens'
 import { useVendorShops } from '~/hooks/useVendorShops'
 import { useProfile } from '~/hooks/useProfile'
 import { commerceRoutes } from '~/lib/routes'
+import { toUserFacingError } from '~/lib/errors/user-facing'
 import { useAppUi } from '~/lib/theme/useAppUi'
 import { usePageSeo } from '~/components/seo/RouteSeo'
 
@@ -127,7 +128,7 @@ export function ShopScreen(
     }, [shop]),
   )
 
-  if (isLoading) {
+  if (isLoading && !shop) {
     return (
       <FullWidthLayout scroll>
         <YStack gap="$4" width="100%" paddingBottom="$6">
@@ -162,7 +163,7 @@ export function ShopScreen(
     )
   }
 
-  if (error || !shop) {
+  if (!shop) {
     return (
       <FullWidthLayout scroll>
         <PageSection paddingVertical="$10">
@@ -179,9 +180,10 @@ export function ShopScreen(
             style={getShadowStyle('sm')}
           >
             <Text fontWeight="600" fontSize={22} color={ui.text}>
-              Shop not found
+              {error === 'Shop not found' ? 'Shop not found' : 'Unable to load shop'}
             </Text>
-            <Paragraph color={ui.textSecondary}>{error ?? 'This shop could not be loaded.'}</Paragraph>
+            <Paragraph color={ui.textSecondary}>{toUserFacingError(error, 'This shop is temporarily unavailable. Please try again.')}</Paragraph>
+            <Button tone="outline" size="$3" alignSelf="flex-start" onPress={() => void refresh()}>Try again</Button>
             <AppLink href={commerceRoutes.home} asChild>
               <Button tone="primary" size="$4" borderRadius={8} alignSelf="flex-start">
                 Browse marketplace
@@ -251,6 +253,12 @@ export function ShopScreen(
   return (
     <FullWidthLayout scroll>
       <YStack width="100%" paddingBottom="$2" backgroundColor={ui.background}>
+        {error ? (
+          <PageSection>
+            <Paragraph color={ui.textSecondary}>Showing the last loaded shop details.</Paragraph>
+            <Button tone="outline" size="$3" alignSelf="flex-start" onPress={() => void refresh()}>Try again</Button>
+          </PageSection>
+        ) : null}
         <ShopHero
           shopId={shop.id}
           shopName={shop.shop_name}

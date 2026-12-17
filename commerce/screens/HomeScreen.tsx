@@ -40,7 +40,6 @@ import { SponsoredListingsRail } from '~/commerce/components/SponsoredListingsRa
 import {
   Button,
   Card,
-  Icons,
   Paragraph,
   Spinner,
   Text,
@@ -61,7 +60,7 @@ import {
   type HomeBootstrapData,
   type HomeHeroImageSet,
 } from '~/commerce/lib/commerce'
-import { commerceRoutes, routes } from '~/lib/routes'
+import { commerceRoutes } from '~/lib/routes'
 import { useAccess } from '~/hooks/useAccess'
 
 import { BRAND_NAME } from '~/config/brand'
@@ -76,6 +75,7 @@ type HomeScreenProps = {
   data: HomeBootstrapData | null
   error: string | null
   loading?: boolean
+  onRetry?: () => void
 }
 
 const EMPTY_STATS: CommerceStats = {
@@ -105,7 +105,7 @@ const EMPTY_HERO_IMAGES: HomeHeroImageSet = {
  * Never swaps the home return for `public/splash.png` / a brand splash.
  * Paint the home shell immediately; sections fill in as feeds resolve.
  */
-export function HomeScreen({ data, error, loading = false }: HomeScreenProps) {
+export function HomeScreen({ data, error, loading = false, onRetry }: HomeScreenProps) {
   const ui = useAppUi()
   const { canManageShops } = useAccess()
   const homeSeo = useMemo(
@@ -117,43 +117,18 @@ export function HomeScreen({ data, error, loading = false }: HomeScreenProps) {
     [],
   )
   usePageSeo(homeSeo)
-  // Start category/shop rails even before bootstrap stats arrive.
-  const feedsEnabled = !error || !!data
-  const categoriesFeed = useCategoriesFeed(feedsEnabled, data?.categories)
-  const shopsFeed = useShopsFeed(feedsEnabled)
-
-  // Only hard-fail after the loader finished with nothing usable.
-  if (!loading && (error || !data)) {
-    const friendly = toUserFacingError(
-      error,
-      'We couldn’t load shops right now. Please try again shortly.',
-    )
-    return (
-      <FullWidthLayout>
-        <PageSection paddingVertical="$10">
-          <Card>
-            <YStack gap="$3">
-              <XStack gap="$2" alignItems="center">
-                <Icons.AlertCircle size={20} color="$red10" />
-                <Text fontWeight="500" fontSize={18} color={ui.text}>
-                  Could not load shops
-                </Text>
-              </XStack>
-              {/* Production: friendly copy only. __DEV__: includes technical detail. */}
-              <Paragraph color={ui.textSecondary}>{friendly}</Paragraph>
-              <AppLink href={routes.home} asChild>
-                <Button tone="primary" size="$4" alignSelf="flex-start" borderRadius={999}>
-                  Browse shops
-                </Button>
-              </AppLink>
-            </YStack>
-          </Card>
-        </PageSection>
-      </FullWidthLayout>
-    )
+  // Always keep the independently loaded sections available. A statistics or
+  // bootstrap failure must not replace the home shell or disable these feeds.
+  const categoriesFeed = useCategoriesFeed(true, data?.categories)
+  const shopsFeed = useShopsFeed()
+  const retry = () => {
+    onRetry?.()
+    categoriesFeed.refresh()
+    shopsFeed.refresh()
   }
 
   const stats = data?.stats ?? EMPTY_STATS
+  const statsAvailable = !!data && !data.statsUnavailable
   // Cached native home payloads may predate categories/products hero fields.
   const heroImages = {
     ...EMPTY_HERO_IMAGES,
@@ -161,17 +136,15 @@ export function HomeScreen({ data, error, loading = false }: HomeScreenProps) {
   }
   const heroSlides = buildHomeHeroSlides(stats, {
     includeSellerSlide: canManageShops,
-    includeAppSlide: Platform.OS === 'web',
+    includeAppSlide: Platform.OS === 'web' && process.env.EXPO_PUBLIC_APP_ENV === 'production',
+    statsAvailable,
     images: heroImages,
   })
 
   return (
     <FullWidthLayout
       scroll
-      onRefresh={async () => {
-        categoriesFeed.refresh()
-        shopsFeed.refresh()
-      }}
+      onRefresh={async () => retry()}
       refreshing={categoriesFeed.isRefreshing || shopsFeed.isRefreshing}
     >
       <YStack
@@ -185,6 +158,20 @@ export function HomeScreen({ data, error, loading = false }: HomeScreenProps) {
           <HomeHeroSlider slides={heroSlides} />
         </PageSection>
 
+        {!loading && error ? (
+          <PageSection>
+            <Card>
+              <YStack gap="$2">
+                <Text fontWeight="600" color={ui.text}>Marketplace temporarily unavailable</Text>
+                <Paragraph color={ui.textSecondary}>
+                  {toUserFacingError(error, 'Some information could not be updated. You can still browse available sections.')}
+                </Paragraph>
+                <Button tone="outline" size="$3" alignSelf="flex-start" onPress={retry}>Try again</Button>
+              </YStack>
+            </Card>
+          </PageSection>
+        ) : null}
+
         {categoriesFeed.items.length > 0 || categoriesFeed.isLoading ? (
           <PageSection paddingTop="$2">
             <ShopByCategorySection
@@ -194,6 +181,13 @@ export function HomeScreen({ data, error, loading = false }: HomeScreenProps) {
               isLoadingMore={categoriesFeed.isLoadingMore}
               onLoadMore={categoriesFeed.loadMore}
             />
+          </PageSection>
+        ) : categoriesFeed.error ? (
+          <PageSection>
+            <CommerceSection title="Shop by category">
+              <Paragraph color={ui.textSecondary}>Categories are temporarily unavailable.</Paragraph>
+              <Button tone="outline" size="$3" alignSelf="flex-start" onPress={categoriesFeed.refresh}>Try again</Button>
+            </CommerceSection>
           </PageSection>
         ) : null}
 
@@ -241,7 +235,7 @@ export function HomeScreen({ data, error, loading = false }: HomeScreenProps) {
         <InfiniteListingSection
           kind="physical"
           title="Physical goods"
-          subtitle={`${formatCount(stats.physical_listings)} active listings`}
+          subtitle={statsAvailable ? `${formatCount(stats.physical_listings)} active listings` : 'Explore physical goods'}
           actionLabel="See more"
           actionHref={commerceRoutes.browse('physical')}
           inset
@@ -250,7 +244,7 @@ export function HomeScreen({ data, error, loading = false }: HomeScreenProps) {
         <InfiniteListingSection
           kind="digital"
           title="Instant delivery"
-          subtitle={`${formatCount(stats.digital_listings)} active listings`}
+          subtitle={statsAvailable ? `${formatCount(stats.digital_listings)} active listings` : 'Explore digital goods'}
           actionLabel="See more"
           actionHref={commerceRoutes.browse('digital')}
           inset
@@ -288,11 +282,25 @@ export function HomeScreen({ data, error, loading = false }: HomeScreenProps) {
                 </InfiniteHorizontalSection>
               </CommerceSection>
             </PageSection>
-          ) : shopsFeed.isLoading && shopsFeed.items.length === 0 ? (
+          ) : (
             <PageSection>
-              <Spinner size="small" />
+              <CommerceSection title="Shops to explore" actionLabel="See more" actionHref={commerceRoutes.shops}>
+                {shopsFeed.isLoading ? (
+                  <YStack alignItems="center" gap="$2" paddingVertical="$4">
+                    <Spinner size="small" />
+                    <Text color={ui.textSecondary}>Loading shops…</Text>
+                  </YStack>
+                ) : shopsFeed.error ? (
+                  <YStack gap="$2" paddingVertical="$3">
+                    <Paragraph color={ui.textSecondary}>Shops are temporarily unavailable.</Paragraph>
+                    <Button tone="outline" size="$3" alignSelf="flex-start" onPress={shopsFeed.refresh}>Try again</Button>
+                  </YStack>
+                ) : (
+                  <Paragraph color={ui.textSecondary} paddingVertical="$3">No shops to show yet.</Paragraph>
+                )}
+              </CommerceSection>
             </PageSection>
-          ) : null}
+          )}
 
           <InfiniteListingSection
             kind="latest"
@@ -325,7 +333,7 @@ export function HomeScreen({ data, error, loading = false }: HomeScreenProps) {
                   Ready to start selling?
                 </Text>
                 <Paragraph color={ui.textSecondary} fontSize={15} lineHeight={22}>
-                  Join {formatCount(stats.shops_with_listings)} sellers on {BRAND_NAME}. List your
+                  {statsAvailable ? `Join ${formatCount(stats.shops_with_listings)} sellers on ${BRAND_NAME}.` : `Join sellers on ${BRAND_NAME}.`} List your
                   products and reach shoppers across India.
                 </Paragraph>
               </YStack>
