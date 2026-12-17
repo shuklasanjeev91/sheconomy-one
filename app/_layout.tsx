@@ -1,6 +1,6 @@
 import { LoadProgressBar, Slot, usePathname } from 'one'
 import { SafeAreaProvider, useSafeAreaInsets } from 'react-native-safe-area-context'
-import { Platform } from 'react-native'
+import { ActivityIndicator, Platform, Text as RNText, View } from 'react-native'
 import { TamaguiProvider, Theme, YStack } from 'tamagui'
 import { MetaTheme, SchemeProvider, useUserScheme } from '@vxrn/color-scheme'
 import { ToastProvider, ToastViewport } from '@tamagui/toast'
@@ -14,6 +14,28 @@ import { ExternalAnalyticsScripts } from '~/components/analytics/ExternalAnalyti
 import { useAppFonts } from '~/hooks/useAppFonts'
 import { SupabaseProvider } from '~/providers/SupabaseProvider'
 import { RouteSeoProvider } from '~/components/seo/RouteSeo'
+
+function AppLoadingFallback() {
+  return (
+    <View
+      accessibilityLabel="Loading SHEconomy"
+      style={{
+        flex: 1,
+        width: '100%',
+        alignItems: 'center',
+        justifyContent: 'center',
+        padding: 32,
+        backgroundColor: '#FFFFFF',
+        gap: 12,
+      }}
+    >
+      <ActivityIndicator size="large" color="#D81B60" />
+      <RNText style={{ color: '#444444', fontSize: 14, textAlign: 'center' }}>
+        Loading SHEconomy…
+      </RNText>
+    </View>
+  )
+}
 
 const ReduxProvider = lazy(() =>
   import('~/components/providers/AppReduxProvider').then((module) => ({
@@ -335,7 +357,7 @@ function AppProviders({ children }: { children: React.ReactNode }) {
 
   if (Platform.OS === 'web' && (isAuthRoute || isSearchRoute)) {
     return (
-      <Suspense fallback={null}>
+      <Suspense fallback={<AppLoadingFallback />}>
         <ReduxProvider>
           <SupabaseProvider>
             <SchemeProvider>
@@ -364,7 +386,7 @@ function AppProviders({ children }: { children: React.ReactNode }) {
   }
 
   return (
-    <Suspense fallback={null}>
+    <Suspense fallback={<AppLoadingFallback />}>
       <ReduxProvider>
         <SupabaseProvider>
           <RegionPreferencesProvider>
@@ -387,7 +409,7 @@ function AppProviders({ children }: { children: React.ReactNode }) {
                                         <AppErrorBoundary scope="AppShell">
                                           <RouteSeoProvider>
                                             {!deferGlobalHosts ? <AppGlobalHosts /> : null}
-                                            <Suspense fallback={null}>
+                                            <Suspense fallback={<AppLoadingFallback />}>
                                               <AppShell>{children}</AppShell>
                                             </Suspense>
                                           </RouteSeoProvider>
@@ -449,7 +471,7 @@ function ThemedApp({ children }: { children: React.ReactNode }) {
               left={0}
               right={0}
             />
-            <Suspense fallback={null}>
+            <Suspense fallback={<AppLoadingFallback />}>
               <AppToasts />
             </Suspense>
           </ToastProvider>
