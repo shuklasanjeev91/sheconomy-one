@@ -21,6 +21,8 @@ Create these repository/environment settings before preview builds can run:
 | `STAGING_ONE_SERVER_URL` | Repository variable | Non-production One server URL |
 | `EXPO_TOKEN` | Repository secret | EAS access token |
 
+Audit finding: GitHub currently reports `main` as unprotected (branch protection disabled). The repository API metadata also reports the repository visibility as `public`; confirm that this is intentional because it differs from the earlier private-repository expectation. Do not assume strict release policy is enforced until these settings are corrected.
+
 Configure a GitHub environment named `production` with required reviewers and prevent self-approval where available. Configure a branch ruleset for `main`: require pull requests, at least one approval, dismiss stale approvals, require the Quality gates and Security guards checks, and block force pushes/deletion.
 
 Configure Vercel so pull requests create Preview deployments and only the protected `main` branch is the Production Branch. Keep production environment variables scoped to Production; do not copy them into Preview or Development.
