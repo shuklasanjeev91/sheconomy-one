@@ -68,13 +68,14 @@ function FatalErrorFallback({
 }) {
   return (
     <View style={styles.root}>
-      {/* Customers never see error copy — only recovery actions. */}
+      {/* Always show a meaningful customer-safe fallback; never leave a white screen. */}
+      <RNText style={styles.title}>SHEconomy is having trouble loading</RNText>
+      <RNText style={styles.body}>
+        Something went wrong while opening this screen. Please try again. If the problem continues, return home and try later.
+      </RNText>
       {showDetail ? (
         <>
-          <RNText style={styles.title}>Something went wrong (dev)</RNText>
-          <RNText style={styles.body}>
-            Developer detail below. Production users only see Try again / Go home.
-          </RNText>
+          <RNText style={styles.title}>Developer diagnostics</RNText>
           <RNText style={styles.detail}>{message}</RNText>
           {detailExtra ? <RNText style={styles.detail}>{detailExtra}</RNText> : null}
           <View style={styles.refBox}>
