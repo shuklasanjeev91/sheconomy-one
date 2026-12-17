@@ -1,0 +1,77 @@
+name: Quality gates
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches:
+      - "chore/**"
+      - "feature/**"
+      - "fix/**"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: quality-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  validate:
+    name: Validate before preview or release
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Enable Corepack
+        run: corepack enable
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22.14.0
+          cache: yarn
+
+      - name: Install dependencies
+        run: yarn install --immutable
+        env:
+          YARN_ENABLE_GLOBAL_CACHE: 'false'
+          YARN_NODE_LINKER: node-modules
+
+      - name: Validate staging configuration (fail closed)
+        env:
+          STAGING_SUPABASE_URL: ${{ vars.STAGING_SUPABASE_URL }}
+          STAGING_SUPABASE_ANON_KEY: ${{ secrets.STAGING_SUPABASE_ANON_KEY }}
+          STAGING_WEB_APP_URL: ${{ vars.STAGING_WEB_APP_URL }}
+          STAGING_ONE_SERVER_URL: ${{ vars.STAGING_ONE_SERVER_URL }}
+        run: |
+          set -euo pipefail
+          for name in STAGING_SUPABASE_URL STAGING_SUPABASE_ANON_KEY STAGING_WEB_APP_URL STAGING_ONE_SERVER_URL; do
+            if [ -z "${!name:-}" ]; then echo "Missing GitHub staging variable/secret: $name"; exit 1; fi
+          done
+          case "$STAGING_SUPABASE_URL" in *zsaqrrzwygzwrlzgymxk*) echo "Production Supabase URL is forbidden in CI."; exit 1;; esac
+          case "$STAGING_WEB_APP_URL $STAGING_ONE_SERVER_URL" in *sheconomy.in*) echo "Production app domain is forbidden in CI."; exit 1;; esac
+
+      - name: Unit tests
+        run: yarn test:unit
+
+      - name: TypeScript check
+        run: yarn tsc --noEmit
+
+      - name: Android foreground-service compliance
+        run: yarn verify:android-fgs
+
+      - name: Deep-link validation
+        run: yarn verify:deep-links
+
+      - name: Production-safe web build against staging only
+        run: yarn build
+        env:
+          EXPO_PUBLIC_APP_ENV: staging
+          EXPO_PUBLIC_SUPABASE_URL: ${{ vars.STAGING_SUPABASE_URL }}
+          EXPO_PUBLIC_SUPABASE_ANON_KEY: ${{ secrets.STAGING_SUPABASE_ANON_KEY }}
+          EXPO_PUBLIC_WEB_APP_URL: ${{ vars.STAGING_WEB_APP_URL }}
+          ONE_SERVER_URL: ${{ vars.STAGING_ONE_SERVER_URL }}
+          YARN_ENABLE_GLOBAL_CACHE: 'false'
+          YARN_NODE_LINKER: node-modules
