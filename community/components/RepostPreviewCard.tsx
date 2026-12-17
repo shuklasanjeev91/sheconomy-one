@@ -50,7 +50,7 @@ export function RepostPreviewCard({ post }: RepostPreviewCardProps) {
         ) : null}
       </XStack>
       {post.content?.trim() ? (
-        <PostContentText content={post.content} collapsible={false} fontSize={14} lineHeight={20} />
+        <PostContentText content={post.content} collapsible={false} fontSize={14} lineHeight={22} />
       ) : null}
     </YStack>
   )

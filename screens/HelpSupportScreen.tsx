@@ -374,7 +374,7 @@ export function HelpSupportScreen({ audience = 'customer' }: { audience?: HelpAu
                       <Text fontSize={15} fontWeight="700" color={ui.text}>
                         {topic.label}
                       </Text>
-                      <Text fontSize={13} color={ui.textMuted} lineHeight={18}>
+                      <Text fontSize={13} color={ui.textMuted} lineHeight={20} letterSpacing={-0.1}>
                         {topic.hint}
                       </Text>
                     </YStack>

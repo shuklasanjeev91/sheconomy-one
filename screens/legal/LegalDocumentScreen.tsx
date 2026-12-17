@@ -294,7 +294,12 @@ export function LegalDocumentScreen({ kind }: LegalDocumentScreenProps) {
             <Text fontSize={17} fontWeight="600" color={ui.text}>
               {section.heading}
             </Text>
-            <Text fontSize={15} lineHeight={24} color={ui.textSecondary}>
+            <Text
+              fontSize={15}
+              lineHeight={25}
+              letterSpacing={-0.15}
+              color={ui.textSecondary}
+            >
               {section.body}
             </Text>
           </YStack>

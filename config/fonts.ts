@@ -1,9 +1,14 @@
 import { config as configBase } from '@tamagui/config/v3'
 import { createFont, isWeb } from 'tamagui'
 
+import {
+  buildReadableBodyLineHeights,
+  buildReadableLetterSpacing,
+} from '~/config/readable-type'
+
 /**
- * Figtree — live Myntra storefront family (and a common modern marketplace face).
- * Clean geometric sans: international, professional, strong for commerce + community.
+ * Figtree — live Myntra storefront family.
+ * Body leading/tracking tuned for readable marketplace + community copy app-wide.
  *
  * Web: `@fontsource/figtree`
  * Native: `@expo-google-fonts/figtree`
@@ -31,20 +36,22 @@ const nativeFace = {
 export function createAppFonts() {
   const bodyBase = configBase.fonts.body
   const headingBase = configBase.fonts.heading
+  const bodyLineHeight = buildReadableBodyLineHeights(bodyBase.size as Record<string | number, number>)
+  const bodyLetterSpacing = buildReadableLetterSpacing(bodyBase.size as Record<string | number, number>)
 
   const body = createFont({
     family: isWeb ? APP_FONT_FAMILY_WEB : NATIVE_REGULAR,
     size: bodyBase.size,
-    lineHeight: bodyBase.lineHeight,
+    lineHeight: bodyLineHeight,
     weight: bodyBase.weight,
-    letterSpacing: bodyBase.letterSpacing,
+    letterSpacing: bodyLetterSpacing,
     ...(isWeb ? {} : { face: nativeFace }),
   })
 
   const heading = createFont({
     family: isWeb ? APP_FONT_FAMILY_WEB : NATIVE_BOLD,
     size: headingBase.size,
-    lineHeight: headingBase.lineHeight,
+    lineHeight: buildReadableBodyLineHeights(headingBase.size as Record<string | number, number>),
     weight: headingBase.weight,
     letterSpacing: headingBase.letterSpacing,
     transform: headingBase.transform,

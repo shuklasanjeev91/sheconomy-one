@@ -10,8 +10,11 @@ import {
   Paragraph as TParagraph,
   SizableText as TSizableText,
   Text as TText,
+  styled,
   type GetProps,
 } from 'tamagui'
+
+import { READABLE_BODY, READABLE_SECONDARY } from '~/config/readable-type'
 
 /** Cap OS accessibility font scaling so layout stays usable on Large/Largest settings. */
 export const MAX_FONT_SIZE_MULTIPLIER = 1.3
@@ -41,13 +44,32 @@ function withFontCap<P extends WithFontCap>(Component: ComponentType<P>, display
   return Wrapped
 }
 
-export const Text = withFontCap(TText as ComponentType<GetProps<typeof TText>>, 'Text')
+/** App Text — Figtree tracking by default (readable across every screen). */
+const AppText = styled(TText, {
+  name: 'AppText',
+  letterSpacing: -0.12,
+})
+
+const AppParagraph = styled(TParagraph, {
+  name: 'AppParagraph',
+  fontSize: READABLE_BODY.fontSize,
+  lineHeight: READABLE_BODY.lineHeight,
+  letterSpacing: READABLE_BODY.letterSpacing,
+  fontWeight: READABLE_BODY.fontWeight,
+})
+
+const AppSizableText = styled(TSizableText, {
+  name: 'AppSizableText',
+  letterSpacing: READABLE_SECONDARY.letterSpacing,
+})
+
+export const Text = withFontCap(AppText as ComponentType<GetProps<typeof AppText>>, 'Text')
 export const Paragraph = withFontCap(
-  TParagraph as ComponentType<GetProps<typeof TParagraph>>,
+  AppParagraph as ComponentType<GetProps<typeof AppParagraph>>,
   'Paragraph',
 )
 export const SizableText = withFontCap(
-  TSizableText as ComponentType<GetProps<typeof TSizableText>>,
+  AppSizableText as ComponentType<GetProps<typeof AppSizableText>>,
   'SizableText',
 )
 export const H1 = withFontCap(TH1 as ComponentType<GetProps<typeof TH1>>, 'H1')

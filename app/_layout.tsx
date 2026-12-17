@@ -153,13 +153,27 @@ html, body, #root {
   -moz-osx-font-smoothing: grayscale;
   text-rendering: optimizeLegibility;
 }
+html {
+  font-size: 16px;
+}
+body, button, input, textarea, select, option {
+  font-family: ${APP_FONT_FAMILY_WEB};
+  letter-spacing: -0.01em;
+}
 body {
   min-height: 100vh;
   min-height: 100dvh;
   background-color: var(--background, #fef5f9);
   color: var(--color, #1a0a12);
-  font-family: ${APP_FONT_FAMILY_WEB};
+  font-size: 15px;
+  line-height: 1.55;
   font-feature-settings: 'kern' 1, 'liga' 1, 'ss01' 1;
+}
+/* Tamagui RN-web text nodes — open tracking for Figtree across every route/tab. */
+[class*="is_Text"],
+[class*="font_body"],
+[class*="font_heading"] {
+  letter-spacing: -0.01em;
 }
 @media (max-width: 1020px) {
   html, body {

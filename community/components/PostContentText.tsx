@@ -35,7 +35,7 @@ function stopPress(event?: PressEvent) {
 export function PostContentText({
   content,
   fontSize = 15,
-  lineHeight = 24,
+  lineHeight = 25,
   collapsible = true,
   onPressContent,
 }: PostContentTextProps) {
@@ -57,7 +57,14 @@ export function PostContentText({
         onPress={onPressContent}
         pressStyle={onPressContent ? { opacity: 0.92 } : undefined}
       >
-        <Text fontSize={fontSize} color={ui.text} lineHeight={lineHeight} whiteSpace="pre-wrap">
+        <Text
+          fontSize={fontSize}
+          color={ui.text}
+          lineHeight={lineHeight}
+          letterSpacing={-0.15}
+          fontWeight="400"
+          whiteSpace="pre-wrap"
+        >
           <PostTextSegments segments={segments} />
         </Text>
       </YStack>

@@ -120,7 +120,7 @@ function RichMessageText({
 }) {
   const segments = content.split(URL_RE)
   return (
-    <Text fontSize={fontSize} lineHeight={lineHeight} color={color}>
+    <Text fontSize={fontSize} lineHeight={lineHeight} letterSpacing={-0.12} color={color}>
       {segments.map((segment, i) => {
         if (!segment) return null
         if (/^https?:\/\//i.test(segment)) {
@@ -522,7 +522,7 @@ export const MessageBubble = memo(function MessageBubble({
                 color={textColor}
                 linkColor={isOwn ? chat.bubbleOutText : chat.brand}
                 fontSize={15}
-                lineHeight={20}
+                lineHeight={23}
                 highlight={highlightTerm}
                 highlightBg={chat.reactionMineBorder}
               />
