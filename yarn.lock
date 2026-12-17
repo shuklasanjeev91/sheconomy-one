@@ -1840,10 +1840,10 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@expo-google-fonts/plus-jakarta-sans@npm:^0.4.2":
-  version: 0.4.2
-  resolution: "@expo-google-fonts/plus-jakarta-sans@npm:0.4.2"
-  checksum: 10/97ba5ace10b6efd815e623a2f7e02f2c00e868d49701b771e54ccbb8960633d8a1f35fcfb7f32c9799dc875b2a809015d643c8e5b453f10661fc6a4cf8718d25
+"@expo-google-fonts/figtree@npm:^0.4.1":
+  version: 0.4.1
+  resolution: "@expo-google-fonts/figtree@npm:0.4.1"
+  checksum: 10/825e3de2d5574bfca9ef75a6e6f1e203f721fe54a3374904052deb51f07b83eae5dbd1a5f7e60eb873b258f66cccc5412c5b1f2da27ed27a5033f149a2f4cd91
   languageName: node
   linkType: hard
 
@@ -2985,10 +2985,10 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@fontsource/plus-jakarta-sans@npm:^5.3.1":
+"@fontsource/figtree@npm:^5.3.1":
   version: 5.3.1
-  resolution: "@fontsource/plus-jakarta-sans@npm:5.3.1"
-  checksum: 10/f6d01ab3afbf9faacef6b68e057e797d1e74a3711e54af687117cb290f1fb1fade776e41955eef2e3725eea0847bdcbd756bebc931c9cdf685b9c6427af458df
+  resolution: "@fontsource/figtree@npm:5.3.1"
+  checksum: 10/788939f13b3a8310cc45641c81e3bc4e99dd6f6e53166c10e8aa811e717018e35420a535a4762c9bed322266a091e99c1504dcd88061c749aeec5aa69d1e77e5
   languageName: node
   linkType: hard
 
@@ -7969,8 +7969,8 @@ __metadata:
   dependencies:
     "@babel/core": "npm:^7.26.0"
     "@babel/runtime": "npm:^7.26.0"
-    "@expo-google-fonts/plus-jakarta-sans": "npm:^0.4.2"
-    "@fontsource/plus-jakarta-sans": "npm:^5.3.1"
+    "@expo-google-fonts/figtree": "npm:^0.4.1"
+    "@fontsource/figtree": "npm:^5.3.1"
     "@mediapipe/face_mesh": "npm:~0.4.0"
     "@mediapipe/tasks-vision": "npm:0.10.14"
     "@microsoft/react-native-clarity": "npm:^4.6.3"

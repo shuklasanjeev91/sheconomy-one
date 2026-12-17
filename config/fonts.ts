@@ -2,30 +2,30 @@ import { config as configBase } from '@tamagui/config/v3'
 import { createFont, isWeb } from 'tamagui'
 
 /**
- * Plus Jakarta Sans — modern geometric sans used across marketplace + community UI.
- * Warm enough for SHEconomy, crisp enough for commerce price/meta type.
+ * Figtree — live Myntra storefront family (and a common modern marketplace face).
+ * Clean geometric sans: international, professional, strong for commerce + community.
  *
- * Web loads via `@fontsource/plus-jakarta-sans`.
- * Native loads via `@expo-google-fonts/plus-jakarta-sans` (face map below).
+ * Web: `@fontsource/figtree`
+ * Native: `@expo-google-fonts/figtree`
  */
 export const APP_FONT_FAMILY_WEB =
-  '"Plus Jakarta Sans", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Helvetica, Arial, sans-serif'
+  'Figtree, ui-sans-serif, system-ui, -apple-system, "Segoe UI", Helvetica, Arial, sans-serif'
 
-const NATIVE_REGULAR = 'PlusJakartaSans_400Regular'
-const NATIVE_MEDIUM = 'PlusJakartaSans_500Medium'
-const NATIVE_SEMIBOLD = 'PlusJakartaSans_600SemiBold'
-const NATIVE_BOLD = 'PlusJakartaSans_700Bold'
-const NATIVE_EXTRABOLD = 'PlusJakartaSans_800ExtraBold'
+const NATIVE_REGULAR = 'Figtree_400Regular'
+const NATIVE_MEDIUM = 'Figtree_500Medium'
+const NATIVE_SEMIBOLD = 'Figtree_600SemiBold'
+const NATIVE_BOLD = 'Figtree_700Bold'
+const NATIVE_EXTRABOLD = 'Figtree_800ExtraBold'
+const NATIVE_BLACK = 'Figtree_900Black'
 
 const nativeFace = {
-  200: { normal: 'PlusJakartaSans_200ExtraLight' },
-  300: { normal: 'PlusJakartaSans_300Light' },
+  300: { normal: 'Figtree_300Light' },
   400: { normal: NATIVE_REGULAR },
   500: { normal: NATIVE_MEDIUM },
   600: { normal: NATIVE_SEMIBOLD },
   700: { normal: NATIVE_BOLD },
   800: { normal: NATIVE_EXTRABOLD },
-  900: { normal: NATIVE_EXTRABOLD },
+  900: { normal: NATIVE_BLACK },
 } as const
 
 export function createAppFonts() {
