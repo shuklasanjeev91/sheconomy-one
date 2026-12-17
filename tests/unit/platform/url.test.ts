@@ -23,6 +23,8 @@ describe('buildAbsoluteUrl', () => {
     vi.stubEnv('EXPO_PUBLIC_WEB_APP_URL', 'https://staging.sheconomy.in')
     expect(toPublicShareUrl('https://sheconomy.in/listing/bag')).toBe('https://staging.sheconomy.in/listing/bag')
     expect(canonicalizePublicUrl('https://sheconomy.in/listing/bag')).toBe('https://staging.sheconomy.in/listing/bag')
+    expect(normalizeAppOrigin('https://sheconomy.in')).toBe('https://staging.sheconomy.in')
+    expect(normalizeAppOrigin('https://preview.vercel.app')).toBe('https://staging.sheconomy.in')
   })
 
   it('uses www.sheconomy.in, not window.location or Vercel preview hosts', () => {

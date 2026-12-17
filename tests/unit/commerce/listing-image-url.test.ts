@@ -12,7 +12,7 @@ describe('listing image display sizing', () => {
   it('blocks production media/proxy URLs in preview', () => {
     vi.stubEnv('EXPO_PUBLIC_APP_ENV', 'preview')
     expect(getListingImageUrl('https://zsaqrrzwygzwrlzgymxk.supabase.co/storage/v1/object/public/listing-images/a.jpg')).toBe(LISTING_IMAGE_PLACEHOLDER)
-    expect(getListingImageUrl('photo.jpg')).toContain('gltdpaejvweihkpvfozd.supabase.co')
+    expect(getListingImageUrl('photo.jpg')).toContain('zhzuvcwmwwmrxfgascah.supabase.co')
   })
   it('keeps supabase object URLs (no image transforms under spend-cap quota)', () => {
     const raw =

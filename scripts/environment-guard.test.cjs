@@ -32,3 +32,20 @@ for (const [name, changes, base = staging] of [
 test('rejects implicit production build', () => assert.throws(() => checkEnvironment({}, {mode:'production'})))
 test('accepts local development on explicit staging DB', () => assert.equal(checkEnvironment({...staging, EXPO_PUBLIC_APP_ENV:'development',EXPO_PUBLIC_WEB_APP_URL:'http://localhost:8081',ONE_SERVER_URL:'http://localhost:8081'}).appEnv,'development'))
 test('Vercel unique preview deployment URL is accepted', () => assert.equal(checkEnvironment({...staging,VERCEL_ENV:'preview',VERCEL_URL:'preview-abc.vercel.app',EXPO_PUBLIC_WEB_APP_URL:'https://preview-abc.vercel.app',ONE_SERVER_URL:'https://preview-abc.vercel.app'}).appEnv,'preview'))
+
+test('Vercel preview resolves its actual generated URL even if static origin is absent or stale', () => {
+  const base = {...staging, VERCEL_ENV:'preview', VERCEL_URL:'sheconomy-one-new-preview.vercel.app'}
+  assert.equal(checkEnvironment({...base,EXPO_PUBLIC_WEB_APP_URL:'',ONE_SERVER_URL:''}).appOrigin,'https://sheconomy-one-new-preview.vercel.app')
+  assert.equal(checkEnvironment({...base,EXPO_PUBLIC_WEB_APP_URL:'https://sheconomy.in',ONE_SERVER_URL:'https://old.vercel.app'}).appOrigin,'https://sheconomy-one-new-preview.vercel.app')
+})
+for (const host of ['', 'sheconomy.in', 'sheconomy-one-sanjeev-shuklas-projects.vercel.app', 'sheconomy-one-git-main-sanjeev-shuklas-projects.vercel.app', 'preview.vercel.app.evil.example', 'https://preview.vercel.app', 'preview.vercel.app:443', 'preview.vercel.app/path']) {
+  test('Vercel preview rejects missing, malformed or live hostname: '+(host||'<missing>'), () => {
+    assert.throws(() => checkEnvironment({...staging,VERCEL_ENV:'preview',VERCEL_URL:host}), /environment isolation/)
+  })
+}
+test('rejects the provider-reported production URL even if it looks like a valid preview', () => {
+  assert.throws(() => checkEnvironment({...staging,VERCEL_ENV:'preview',VERCEL_URL:'live-alias.vercel.app',VERCEL_PROJECT_PRODUCTION_URL:'live-alias.vercel.app'}), /environment isolation/)
+})
+test('the dynamic preview URL never bypasses staging data verification', () => {
+  assert.throws(() => checkEnvironment({...staging,VERCEL_ENV:'preview',VERCEL_URL:'preview.vercel.app',SHECONOMY_STAGING_DATA_VERIFIED:''}), /Staging data and integrations/)
+})

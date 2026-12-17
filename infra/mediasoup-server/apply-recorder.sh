@@ -8,7 +8,7 @@ SERVER_DIR="${SERVER_DIR:-/home/ubuntu/mediasoup-demo/server}"
 SERVICE="${SERVICE:-mediasoup-server.service}"
 CALLBACK_URL="${SHECONOMY_RECORDING_CALLBACK_URL:-}"
 # This script is staging-only. Never restart a live server by using default credentials.
-if [[ "${SHECONOMY_STAGING_DATA_VERIFIED:-}" != true || "$CALLBACK_URL" != "https://gltdpaejvweihkpvfozd.supabase.co/functions/v1/mediasoup-recording" || "${SHECONOMY_INFRA_ENV:-}" != staging ]]; then
+if [[ "${SHECONOMY_STAGING_DATA_VERIFIED:-}" != true || "$CALLBACK_URL" != "https://zhzuvcwmwwmrxfgascah.supabase.co/functions/v1/mediasoup-recording" || "${SHECONOMY_INFRA_ENV:-}" != staging ]]; then
   echo "Recorder setup blocked: verified staging infrastructure required." >&2
   exit 1
 fi

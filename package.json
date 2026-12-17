@@ -28,7 +28,7 @@
     "test:unit": "vitest run",
     "test:unit:watch": "vitest",
     "smoke:mint": "node scripts/smoke-mint-sessions.mjs",
-    "supabase:types": "supabase gen types typescript --project-id gltdpaejvweihkpvfozd > lib/supabase/database.types.ts.tmp && mv lib/supabase/database.types.ts.tmp lib/supabase/database.types.ts",
+    "supabase:types": "supabase gen types typescript --project-id zhzuvcwmwwmrxfgascah > lib/supabase/database.types.ts.tmp && mv lib/supabase/database.types.ts.tmp lib/supabase/database.types.ts",
     "desktop:dev": "electron electron/main.cjs",
     "desktop:build:win": "electron-builder --projectDir electron --win --x64 --config electron-builder.yml",
     "update:development": "EAS_BUILD_PROFILE=development node scripts/environment-guard.cjs && EAS_BUILD_PROFILE=development eas update --channel development --non-interactive",

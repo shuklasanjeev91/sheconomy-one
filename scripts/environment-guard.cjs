@@ -1,8 +1,8 @@
 'use strict'
 // Build-time checks. Never print URLs, tokens or secret values on failure.
 const PROD_REF = 'zsaqrrzwygzwrlzgymxk'
-const STAGING_REF = 'gltdpaejvweihkpvfozd'
-const PROD_HOSTS = new Set(['sheconomy.in', 'www.sheconomy.in', 'sheconomy.com', 'www.sheconomy.com', 'sheconomy-one-eight.vercel.app'])
+const STAGING_REF = 'zhzuvcwmwwmrxfgascah'
+const PROD_HOSTS = new Set(['sheconomy.in', 'www.sheconomy.in', 'sheconomy.com', 'www.sheconomy.com', 'sheconomy-one-eight.vercel.app', 'sheconomy-one-sanjeev-shuklas-projects.vercel.app', 'sheconomy-one-git-main-sanjeev-shuklas-projects.vercel.app'])
 const PROD_AI = 'd314vqsvc8rb4h.cloudfront.net'
 const PROD_PUSH = 'd43662df-5e0b-46eb-9ee1-258220fc7e4b'
 function fail(message) { throw new Error('[environment isolation] ' + message) }
@@ -57,14 +57,26 @@ function checkEnvironment(env, { mode = 'development' } = {}) {
   }
   if (appEnv !== 'production' && env.SHECONOMY_STAGING_DATA_VERIFIED !== 'true') fail('Staging data and integrations must be verified first')
   const { url, anonKey } = assertSupabase(env.EXPO_PUBLIC_SUPABASE_URL, env.EXPO_PUBLIC_SUPABASE_ANON_KEY, appEnv)
-  const web = origin(env.EXPO_PUBLIC_WEB_APP_URL, 'Web app URL', appEnv === 'development')
-  const server = origin(env.ONE_SERVER_URL, 'One server URL', appEnv === 'development')
+  // Vercel provides the immutable hostname for each deployment. Static preview
+  // variables can lag behind a deployment and cause requests to hit an old site.
+  let previewOrigin
+  if (vercel === 'preview') {
+    const host = clean(env.VERCEL_URL).toLowerCase()
+    const productionHost = clean(env.VERCEL_PROJECT_PRODUCTION_URL).toLowerCase()
+    if (!/^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.vercel\.app$/.test(host) ||
+        PROD_HOSTS.has(host) || host === productionHost) {
+      fail('Vercel preview requires a valid, non-production deployment hostname')
+    }
+    previewOrigin = 'https://' + host
+  }
+  const web = origin(previewOrigin || env.EXPO_PUBLIC_WEB_APP_URL, 'Web app URL', appEnv === 'development')
+  const server = origin(previewOrigin || env.ONE_SERVER_URL, 'One server URL', appEnv === 'development')
   if (web.origin !== server.origin) fail('Web and One server origins must match')
   if (appEnv === 'production') {
     if (web.origin !== 'https://www.sheconomy.in' && web.origin !== 'https://sheconomy.in') fail('Production web origin mismatch')
   } else {
     const local = ['localhost', '127.0.0.1', '[::1]'].includes(web.hostname)
-    const previewHost = vercel === 'preview' && clean(env.VERCEL_URL) === web.hostname
+    const previewHost = vercel === 'preview' && clean(env.VERCEL_URL).toLowerCase() === web.hostname
     const staging = clean(env.SHECONOMY_STAGING_ORIGIN)
     if (PROD_HOSTS.has(web.hostname) || (!local && !previewHost && web.origin !== staging)) fail('Web origin is not a verified staging/local/preview origin')
     if (local && appEnv !== 'development') fail('Preview must use staging rather than localhost')

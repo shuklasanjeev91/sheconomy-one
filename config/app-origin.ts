@@ -33,6 +33,10 @@ function isEphemeralHost(hostname: string): boolean {
  * Known brand hosts that must always surface as the apex production domain.
  * Covers legacy sheconomy.com links and www variants.
  */
+function isProductionVercelHost(hostname: string): boolean {
+  return ['sheconomy-one-eight.vercel.app', 'sheconomy-one-sanjeev-shuklas-projects.vercel.app', 'sheconomy-one-git-main-sanjeev-shuklas-projects.vercel.app'].includes(hostname.toLowerCase())
+}
+
 function isBrandAliasHost(hostname: string): boolean {
   const host = hostname.toLowerCase()
   return (
@@ -58,9 +62,11 @@ function parseOrigin(value: string): string | undefined {
 /**
  * Normalize a candidate origin for public share / notification / deep links.
  * Ephemeral hosts (*.vercel.app, localhost, …) and brand aliases collapse to
- * https://www.sheconomy.in. Unknown non-ephemeral origins are kept (staging).
+ * https://www.sheconomy.in only in production. Staging retains its own origin.
  */
 export function normalizeAppOrigin(value?: string | null): string {
+  // Outside production, share/callback origins must never normalize to a live hostname.
+  if (isNonProduction()) return resolveAppOrigin()
   if (!value) return DEFAULT_APP_ORIGIN
   const origin = parseOrigin(value)
   if (!origin) return DEFAULT_APP_ORIGIN
@@ -92,7 +98,7 @@ function readEnvOrigin(): string | undefined {
     try {
       const host = new URL(origin).hostname
       if (isNonProduction()) {
-        if (isBrandAliasHost(host) || host === 'sheconomy-one-eight.vercel.app') continue
+        if (isBrandAliasHost(host) || isProductionVercelHost(host)) continue
         return origin
       }
       if (isEphemeralHost(host)) continue
@@ -160,9 +166,9 @@ export function getAppLinkingPrefixes(origin = resolveAppOrigin()): string[] {
 export function resolveDeepLinkOrigin(): string {
   const origin = resolveAppOrigin()
   try {
-    return isBrandAliasHost(new URL(origin).hostname) ? DEEP_LINK_ORIGIN : origin
+    return !isNonProduction() && isBrandAliasHost(new URL(origin).hostname) ? DEEP_LINK_ORIGIN : origin
   } catch {
-    return DEEP_LINK_ORIGIN
+    return isNonProduction() ? 'http://localhost:8081' : DEEP_LINK_ORIGIN
   }
 }
 

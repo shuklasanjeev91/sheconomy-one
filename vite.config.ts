@@ -47,6 +47,12 @@ export default defineConfig(({ mode }) => {
   // Vercel/EAS platform metadata is authoritative, not Vite's optimization mode.
   const { appEnv: resolvedAppEnv, supabaseUrl, supabaseAnonKey, appOrigin } =
     checkEnvironment({ ...env, ...process.env }, { mode })
+  // One's plugin also reads process.env directly during its build. Align that
+  // value with the validated generated deployment URL, not a stale static URL.
+  if (process.env.VERCEL_ENV === 'preview') {
+    process.env.ONE_SERVER_URL = appOrigin
+    process.env.EXPO_PUBLIC_WEB_APP_URL = appOrigin
+  }
   const useSyncExternalStoreWithSelector = fromProjectRoot(
     './lib/stubs/use-sync-external-store-with-selector.ts',
   )

@@ -5,7 +5,7 @@ import { fileURLToPath } from 'node:url'
 const SMOKE_DIR = path.dirname(fileURLToPath(import.meta.url))
 
 /** Supabase-js web storage key for the isolated staging project. */
-export const AUTH_STORAGE_KEY = 'sb-gltdpaejvweihkpvfozd-auth-token'
+export const AUTH_STORAGE_KEY = 'sb-zhzuvcwmwwmrxfgascah-auth-token'
 
 export const SMOKE_TIERS = ['limited', 'verified', 'vendor', 'admin'] as const
 export type SmokeTier = (typeof SMOKE_TIERS)[number]

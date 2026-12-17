@@ -6,7 +6,7 @@ set -euo pipefail
 
 # This developer script can only deploy to the verified staging project.
 PROJECT_ID="${SHECONOMY_STAGING_PROJECT_REF:-}"
-if [[ "$PROJECT_ID" != 'gltdpaejvweihkpvfozd' || "${SHECONOMY_STAGING_DATA_VERIFIED:-}" != true ]]; then
+if [[ "$PROJECT_ID" != 'zhzuvcwmwwmrxfgascah' || "${SHECONOMY_STAGING_DATA_VERIFIED:-}" != true ]]; then
   echo 'Razorpay deployment blocked: verified staging only; use a separate approved production release.' >&2
   exit 1
 fi
