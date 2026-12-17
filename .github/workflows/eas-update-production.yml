@@ -7,10 +7,14 @@
 name: EAS Update (production)
 
 on:
-  push:
-    branches:
-      - main
+  # Production OTA is intentionally manual. Never publish merely because main changed.
   workflow_dispatch:
+    inputs:
+      confirm_production_release:
+        description: "Confirm that this tested release is approved for live users"
+        required: true
+        type: boolean
+        default: false
 
 concurrency:
   group: eas-update-production
@@ -19,6 +23,8 @@ concurrency:
 jobs:
   update:
     name: Publish production OTA
+    if: github.ref == 'refs/heads/main' && inputs.confirm_production_release == true
+    environment: production
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -27,6 +33,7 @@ jobs:
       EXPO_PUBLIC_WEB_APP_URL: https://www.sheconomy.in
       ONE_SERVER_URL: https://www.sheconomy.in
       EXPO_PUBLIC_APP_ENV: production
+      EAS_BUILD_PROFILE: production
       # Public client defaults (same as eas.json production). Secrets override when set.
       EXPO_PUBLIC_SUPABASE_URL_DEFAULT: https://zsaqrrzwygzwrlzgymxk.supabase.co
       EXPO_PUBLIC_SUPABASE_ANON_KEY_DEFAULT: eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InpzYXFycnp3eWd6d3Jsemd5bXhrIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NTEyNTYwMzMsImV4cCI6MjA2NjgzMjAzM30.cFeln0b7EtzPaNmuGTCr3sDn_nU_8uNjaIYL9ER1_U0
