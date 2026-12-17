@@ -34,5 +34,8 @@ export const AccordionContent = styled(TAccordion.Content, {
   paddingHorizontal: '$4',
   paddingVertical: '$3.5',
   alignItems: 'stretch',
-  textAlign: 'left',
+  width: '100%',
+  maxWidth: '100%',
+  // Body copy fills the card and justifies; titles stay left on the trigger.
+  textAlign: 'justify',
 })

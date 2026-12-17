@@ -56,6 +56,10 @@ const AppParagraph = styled(TParagraph, {
   lineHeight: READABLE_BODY.lineHeight,
   letterSpacing: READABLE_BODY.letterSpacing,
   fontWeight: READABLE_BODY.fontWeight,
+  textAlign: READABLE_BODY.textAlign,
+  width: '100%',
+  maxWidth: '100%',
+  alignSelf: 'stretch',
 })
 
 const AppSizableText = styled(TSizableText, {

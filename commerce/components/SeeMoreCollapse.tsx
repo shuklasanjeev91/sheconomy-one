@@ -29,10 +29,12 @@ export function SeeMoreCollapse({
   const showToggle = alwaysShowToggle
 
   return (
-    <YStack gap="$2" width="100%">
-      <YStack width="100%" position="relative">
+    <YStack gap="$2" width="100%" maxWidth="100%" alignSelf="stretch">
+      <YStack width="100%" maxWidth="100%" position="relative">
         <YStack
           width="100%"
+          maxWidth="100%"
+          alignSelf="stretch"
           maxHeight={!expanded ? collapsedHeight : undefined}
           overflow={!expanded ? 'hidden' : undefined}
         >

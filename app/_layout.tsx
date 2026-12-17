@@ -253,18 +253,22 @@ a {
 img {
   max-width: 100%;
 }
-/* Marketplace prose — PDP description, legal, seller HTML (Myntra-like readability). */
+/* Marketplace prose — full card width, justified body (every route/tab). */
 .listing-html-content,
 .sheconomy-prose {
-  width: 100%;
-  max-width: 42rem;
+  display: block;
+  box-sizing: border-box;
+  width: 100% !important;
+  max-width: 100% !important;
   color: var(--color, #1a0a12);
   font-family: ${APP_FONT_FAMILY_WEB};
   font-size: 15px;
   font-weight: 400;
   line-height: 1.65;
   letter-spacing: -0.01em;
-  text-align: left;
+  text-align: justify;
+  text-justify: inter-word;
+  hyphens: auto;
   word-break: break-word;
   overflow-wrap: anywhere;
   -webkit-font-smoothing: antialiased;
@@ -272,6 +276,10 @@ img {
 .listing-html-content p,
 .sheconomy-prose p {
   margin: 0 0 14px;
+  width: 100%;
+  max-width: 100%;
+  text-align: justify;
+  text-justify: inter-word;
 }
 .listing-html-content p:last-child,
 .sheconomy-prose p:last-child {
@@ -283,11 +291,15 @@ img {
 .sheconomy-prose ol {
   margin: 0 0 14px;
   padding-left: 1.2rem;
+  width: 100%;
+  max-width: 100%;
+  text-align: justify;
 }
 .listing-html-content li,
 .sheconomy-prose li {
   margin: 0 0 8px;
   line-height: 1.6;
+  text-align: justify;
 }
 .listing-html-content h1,
 .listing-html-content h2,
