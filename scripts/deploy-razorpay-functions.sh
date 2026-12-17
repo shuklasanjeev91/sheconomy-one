@@ -2,10 +2,15 @@
 # Deploy all Razorpay edge functions to Supabase.
 # Run from the project root:  bash scripts/deploy-razorpay-functions.sh
 
-set -e
+set -euo pipefail
 
-PROJECT_ID="zsaqrrzwygzwrlzgymxk"
-ENV_FILE=".env"
+# This developer script can only deploy to the verified staging project.
+PROJECT_ID="${SHECONOMY_STAGING_PROJECT_REF:-}"
+if [[ "$PROJECT_ID" != 'gltdpaejvweihkpvfozd' || "${SHECONOMY_STAGING_DATA_VERIFIED:-}" != true ]]; then
+  echo 'Razorpay deployment blocked: verified staging only; use a separate approved production release.' >&2
+  exit 1
+fi
+ENV_FILE=".env.staging.local"
 
 # ── 1. Check for supabase CLI ──────────────────────────────────────────────────
 if ! command -v supabase &> /dev/null; then
@@ -27,9 +32,9 @@ if [ -f "$ENV_FILE" ]; then
 fi
 
 if [ -z "$PAYMENT_KEY" ]; then
-  echo "  ❌  PAYMENT_ENCRYPTION_KEY not found in .env"
+  echo "  ❌  PAYMENT_ENCRYPTION_KEY not found in .env.staging.local"
   echo "  Generate one with:  openssl rand -hex 32"
-  echo "  Add to .env:  PAYMENT_ENCRYPTION_KEY=<64-hex-chars>"
+  echo "  Add to .env.staging.local:  PAYMENT_ENCRYPTION_KEY=<64-hex-chars>"
   exit 1
 fi
 
@@ -60,7 +65,7 @@ FUNCTIONS=(
 
 for fn in "${FUNCTIONS[@]}"; do
   echo "  → Deploying $fn..."
-  supabase functions deploy "$fn" --project-ref "$PROJECT_ID" --no-verify-jwt 2>&1 | tail -3
+  supabase functions deploy "$fn" --project-ref "$PROJECT_ID" 2>&1 | tail -3
   echo "  ✓  $fn deployed"
   echo ""
 done

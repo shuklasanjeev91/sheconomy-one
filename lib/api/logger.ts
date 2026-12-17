@@ -2,10 +2,11 @@ type LogLevel = 'debug' | 'info' | 'warn' | 'error'
 
 type LogContext = Record<string, unknown>
 
-const IS_DEV = typeof __DEV__ !== 'undefined' ? __DEV__ : process.env.NODE_ENV !== 'production'
+const IS_DEV = process.env.EXPO_PUBLIC_APP_ENV === 'development' && (typeof __DEV__ !== 'undefined' ? __DEV__ : process.env.NODE_ENV !== 'production')
 
 function write(level: LogLevel, message: string, context?: LogContext) {
-  if (!IS_DEV && level === 'debug') return
+  // Client console is visible to customers. No raw messages/context outside development.
+  if (!IS_DEV) return
 
   const payload = context ? { message, ...context } : { message }
 

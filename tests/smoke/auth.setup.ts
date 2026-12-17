@@ -5,7 +5,7 @@ import { fileURLToPath } from 'node:url'
 import { test as setup } from '@playwright/test'
 import { createClient } from '@supabase/supabase-js'
 
-import { PUBLIC_SUPABASE_ANON_KEY, PUBLIC_SUPABASE_URL } from '../../config/supabase-public'
+import { assertSupabase } from '../../scripts/environment-guard.cjs'
 import {
   AUTH_STORAGE_KEY,
   SMOKE_TIERS,
@@ -18,8 +18,10 @@ import {
 const AUTH_DIR = path.join(path.dirname(fileURLToPath(import.meta.url)), '.auth')
 
 async function writeSessionState(tier: SmokeTier, accessToken: string, refreshToken: string) {
-  const url = process.env.SMOKE_SUPABASE_URL?.trim() || PUBLIC_SUPABASE_URL
-  const anon = process.env.SMOKE_SUPABASE_ANON_KEY?.trim() || PUBLIC_SUPABASE_ANON_KEY
+  if (process.env.SHECONOMY_STAGING_DATA_VERIFIED !== 'true') throw new Error('Staging data not verified')
+  const { url, anonKey: anon } = assertSupabase(process.env.SMOKE_SUPABASE_URL ?? '', process.env.SMOKE_SUPABASE_ANON_KEY ?? '', 'preview')
+  const claims = JSON.parse(Buffer.from(accessToken.split('.')[1], 'base64url').toString('utf8'))
+  if (claims.iss !== url + '/auth/v1') throw new Error('Smoke token does not belong to staging')
   const supabase = createClient(url, anon, {
     auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false },
   })

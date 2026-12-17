@@ -1,4 +1,4 @@
-import { PUBLIC_SUPABASE_ANON_KEY, PUBLIC_SUPABASE_URL } from '~/config/supabase-public'
+import { supabaseConfig } from '~/lib/supabase/env'
 
 import {
   entriesFromCatalog,
@@ -12,15 +12,16 @@ const PAGE_SIZE = 1000
 const MAX_ROWS = 10000
 
 async function restGet<T>(pathAndQuery: string): Promise<T[]> {
+  if (!supabaseConfig.configured) return []
   const rows: T[] = []
   for (let offset = 0; offset < MAX_ROWS; offset += PAGE_SIZE) {
     const joiner = pathAndQuery.includes('?') ? '&' : '?'
-    const url = `${PUBLIC_SUPABASE_URL}/rest/v1/${pathAndQuery}${joiner}limit=${PAGE_SIZE}&offset=${offset}`
+    const url = `${supabaseConfig.url}/rest/v1/${pathAndQuery}${joiner}limit=${PAGE_SIZE}&offset=${offset}`
     try {
       const response = await fetch(url, {
         headers: {
-          apikey: PUBLIC_SUPABASE_ANON_KEY,
-          Authorization: `Bearer ${PUBLIC_SUPABASE_ANON_KEY}`,
+          apikey: supabaseConfig.anonKey,
+          Authorization: `Bearer ${supabaseConfig.anonKey}`,
           Accept: 'application/json',
         },
       })

@@ -14,6 +14,7 @@
  * Works on both Web (Vite) and Native (Expo) — no Next.js dependency.
  */
 
+import { PUBLIC_SUPABASE_URL, DEV_SUPABASE_URL } from '~/config/supabase-public'
 import {
   LISTING_IMAGE_PROXY_REQUIRED_HOSTS,
   isAllowedListingImageHost,
@@ -21,10 +22,11 @@ import {
 
 // ─── Constants ───────────────────────────────────────────────────────────────
 
-const SUPABASE_PROJECT_URL = 'https://zsaqrrzwygzwrlzgymxk.supabase.co'
+const production = () => process.env.EXPO_PUBLIC_APP_ENV === 'production'
+const supabaseProjectUrl = () => production() ? PUBLIC_SUPABASE_URL : DEV_SUPABASE_URL
 
 /** Your Supabase Edge Function proxy URL */
-const IMAGE_PROXY_FUNCTION_URL = `${SUPABASE_PROJECT_URL}/functions/v1/image-proxy`
+const imageProxyFunctionUrl = () => `${supabaseProjectUrl()}/functions/v1/image-proxy`
 
 /** Cloudfront CDN for uploaded listing images */
 const CLOUDFRONT_CDN_HOST = 'dfasp73o8frrg.cloudfront.net'
@@ -84,7 +86,7 @@ function needsProxy(hostname: string): boolean {
 }
 
 function buildProxyUrl(originalUrl: string): string {
-  return `${IMAGE_PROXY_FUNCTION_URL}?url=${encodeURIComponent(originalUrl)}`
+  return `${imageProxyFunctionUrl()}?url=${encodeURIComponent(originalUrl)}`
 }
 
 /**
@@ -149,6 +151,7 @@ export function getListingImageUrl(
       return placeholder
     }
 
+    if (!production() && (hostname === new URL(PUBLIC_SUPABASE_URL).hostname || hostname === CLOUDFRONT_CDN_HOST)) return placeholder
     if (needsProxy(hostname)) {
       return buildProxyUrl(url)
     }
@@ -161,7 +164,7 @@ export function getListingImageUrl(
   }
 
   // Relative storage key — serve via CloudFront/object URL (no image transforms).
-  return `${CLOUDFRONT_CDN_URL}/${url}`
+  return production() ? `${CLOUDFRONT_CDN_URL}/${url}` : `${supabaseProjectUrl()}${OBJECT_PUBLIC_PREFIX}listing-images/${url}`
 }
 
 /**
@@ -181,6 +184,7 @@ export function getListingImageFallbackUrl(
     try {
       const parsed = new URL(url)
 
+      if (!production() && (parsed.hostname === new URL(PUBLIC_SUPABASE_URL).hostname || parsed.hostname === CLOUDFRONT_CDN_HOST)) return LISTING_IMAGE_PLACEHOLDER
       if (needsProxy(parsed.hostname)) {
         return LISTING_IMAGE_PLACEHOLDER
       }
@@ -201,7 +205,7 @@ export function getListingImageFallbackUrl(
       if (parsed.hostname === CLOUDFRONT_CDN_HOST) {
         const path = parsed.pathname.replace(/^\/+/, '')
         if (path.startsWith('listing-images/')) {
-          return `${SUPABASE_PROJECT_URL}${OBJECT_PUBLIC_PREFIX}${path}`
+          return `${supabaseProjectUrl()}${OBJECT_PUBLIC_PREFIX}${path}`
         }
         return url
       }
@@ -212,5 +216,5 @@ export function getListingImageFallbackUrl(
     }
   }
 
-  return `${SUPABASE_PROJECT_URL}${OBJECT_PUBLIC_PREFIX}listing-images/${url}`
+  return `${supabaseProjectUrl()}${OBJECT_PUBLIC_PREFIX}listing-images/${url}`
 }

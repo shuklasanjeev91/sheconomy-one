@@ -8,6 +8,7 @@ directories:
 files:
   - main.cjs
   - preload.cjs
+  - recovery.html
   - package.json
 asar: true
 npmRebuild: false

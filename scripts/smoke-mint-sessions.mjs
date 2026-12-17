@@ -76,6 +76,8 @@ function writeStorageState(tier, session) {
 }
 
 async function sessionFromTokens(url, anonKey, access, refresh) {
+  const claims = JSON.parse(Buffer.from(access.split('.')[1], 'base64url').toString('utf8'))
+  if (claims.iss !== url + '/auth/v1') throw new Error('Smoke token does not belong to staging')
   const client = createClient(url, anonKey, {
     auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false },
   })

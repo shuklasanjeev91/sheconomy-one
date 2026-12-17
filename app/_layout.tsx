@@ -1,10 +1,10 @@
 import { LoadProgressBar, Slot, usePathname } from 'one'
 import { SafeAreaProvider, useSafeAreaInsets } from 'react-native-safe-area-context'
-import { ActivityIndicator, Platform, Text as RNText, View } from 'react-native'
+import { ActivityIndicator, Platform, Pressable, Text as RNText, View } from 'react-native'
 import { TamaguiProvider, Theme, YStack } from 'tamagui'
 import { MetaTheme, SchemeProvider, useUserScheme } from '@vxrn/color-scheme'
 import { ToastProvider, ToastViewport } from '@tamagui/toast'
-import { lazy, Suspense, type ReactNode } from 'react'
+import { lazy, Suspense, useEffect, useState, type ReactNode } from 'react'
 
 import { AppErrorBoundary } from '~/components/AppErrorBoundary'
 import { AppGlobalHosts } from '~/components/navigation/app/AppGlobalHosts'
@@ -16,6 +16,11 @@ import { SupabaseProvider } from '~/providers/SupabaseProvider'
 import { RouteSeoProvider } from '~/components/seo/RouteSeo'
 
 function AppLoadingFallback() {
+  const [slow, setSlow] = useState(false)
+  useEffect(() => {
+    const timer = setTimeout(() => setSlow(true), 15000)
+    return () => clearTimeout(timer)
+  }, [])
   return (
     <View
       accessibilityLabel="Loading SHEconomy"
@@ -31,8 +36,13 @@ function AppLoadingFallback() {
     >
       <ActivityIndicator size="large" color="#D81B60" />
       <RNText style={{ color: '#444444', fontSize: 14, textAlign: 'center' }}>
-        Loading SHEconomy…
+        {slow ? 'This is taking longer than expected. Please check your connection.' : 'Loading SHEconomy…'}
       </RNText>
+      {slow && Platform.OS === 'web' ? (
+        <Pressable accessibilityRole="button" onPress={() => window.location.reload()}>
+          <RNText style={{ color: '#B51451', fontWeight: '600', padding: 12 }}>Try again</RNText>
+        </Pressable>
+      ) : null}
     </View>
   )
 }
@@ -315,6 +325,7 @@ img {
         </head>
 
         <body>
+          <noscript><p style={{ padding: 24, textAlign: 'center' }}>Enable JavaScript and reload to open SHEconomy.</p></noscript>
           {/* Above every provider: a throw in one of them unmounts the whole root and paints a blank page. */}
           <AppErrorBoundary scope="Root">
             <SafeAreaProvider>
@@ -327,13 +338,13 @@ img {
   }
 
   return (
-    <NativeRootShell>
-      <AppErrorBoundary scope="Root">
+    <AppErrorBoundary scope="Root">
+      <NativeRootShell>
         <SafeAreaProvider>
           <AppProviders>{routes}</AppProviders>
         </SafeAreaProvider>
-      </AppErrorBoundary>
-    </NativeRootShell>
+      </NativeRootShell>
+    </AppErrorBoundary>
   )
 }
 
