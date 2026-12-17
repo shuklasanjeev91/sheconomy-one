@@ -18,6 +18,12 @@ export const AccordionTrigger = styled(
     paddingHorizontal: '$4',
     paddingVertical: '$3.5',
     fontWeight: '600',
+    // Marketplace pattern: title left, chevron right — never centered.
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    flexDirection: 'row',
+    width: '100%',
+    textAlign: 'left',
     hoverStyle: { backgroundColor: '$color3' },
   } as any
 )
@@ -27,4 +33,6 @@ export const AccordionContent = styled(TAccordion.Content, {
   backgroundColor: '$background',
   paddingHorizontal: '$4',
   paddingVertical: '$3.5',
+  alignItems: 'stretch',
+  textAlign: 'left',
 })

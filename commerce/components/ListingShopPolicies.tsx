@@ -67,16 +67,28 @@ function PolicyCard({ section }: { section: ShopPolicySection }) {
       </XStack>
 
       {section.points.map((point) => (
-        <XStack key={point} gap="$2" alignItems="flex-start">
-          <Icons.Check size={13} color={ui.success} style={{ marginTop: 2 }} />
-          <Text fontSize={13} color={ui.textSecondary} flex={1} lineHeight={18}>
+        <XStack key={point} gap="$2.5" alignItems="flex-start">
+          <Icons.Check size={14} color={ui.success} style={{ marginTop: 3 }} />
+          <Text
+            fontSize={14}
+            color={ui.textSecondary}
+            flex={1}
+            lineHeight={22}
+            letterSpacing={-0.1}
+          >
             {point}
           </Text>
         </XStack>
       ))}
 
       {section.details ? (
-        <Text fontSize={12.5} color={ui.textMuted} lineHeight={18} paddingTop="$1">
+        <Text
+          fontSize={13}
+          color={ui.textMuted}
+          lineHeight={20}
+          paddingTop="$1"
+          letterSpacing={-0.05}
+        >
           {section.details}
         </Text>
       ) : null}

@@ -41,14 +41,23 @@ export function ListingSpecifications({
               <Text
                 width="38%"
                 maxWidth={220}
-                fontSize={13}
+                fontSize={14}
                 color={ui.textSecondary}
                 fontWeight="500"
                 flexShrink={0}
+                lineHeight={22}
+                letterSpacing={-0.1}
               >
                 {spec.label}
               </Text>
-              <Text flex={1} fontSize={13} color={ui.text} lineHeight={20}>
+              <Text
+                flex={1}
+                fontSize={14}
+                color={ui.text}
+                lineHeight={22}
+                fontWeight="500"
+                letterSpacing={-0.1}
+              >
                 {spec.value}
               </Text>
             </XStack>

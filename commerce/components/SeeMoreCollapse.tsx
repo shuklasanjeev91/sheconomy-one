@@ -5,7 +5,7 @@ import { LinearGradient } from 'expo-linear-gradient'
 import { Text, YStack } from '~/components/ui'
 import { useAppUi } from '~/lib/theme/useAppUi'
 
-const DEFAULT_COLLAPSED_HEIGHT = 140
+const DEFAULT_COLLAPSED_HEIGHT = 168
 
 type SeeMoreCollapseProps = {
   children: ReactNode

@@ -2,7 +2,8 @@ import { createElement, useEffect, useState } from 'react'
 import { Platform } from 'react-native'
 
 import { Paragraph, Text, YStack } from '~/components/ui'
-import { htmlToPlainText, sanitizeListingHtml } from '~/lib/listing-html'
+import { APP_FONT_FAMILY_WEB } from '~/config/fonts'
+import { formatListingHtml, htmlToPlainText } from '~/lib/listing-html'
 import { useAppUi } from '~/lib/theme/useAppUi'
 
 type HtmlContentProps = {
@@ -10,16 +11,20 @@ type HtmlContentProps = {
   emptyMessage?: string
 }
 
+/**
+ * Marketplace-readable rich text — Figtree prose, relaxed leading, short paragraphs.
+ * Used for PDP description, shop legal copy, and other seller HTML.
+ */
 export function HtmlContent({
   html,
   emptyMessage = 'No description provided for this listing.',
 }: HtmlContentProps) {
   const ui = useAppUi()
-  const sanitized = sanitizeListingHtml(html)
+  const formatted = formatListingHtml(html)
 
-  if (!sanitized) {
+  if (!formatted) {
     return (
-      <Paragraph color={ui.textSecondary} fontSize={14} lineHeight={22}>
+      <Paragraph color={ui.textSecondary} fontSize={15} lineHeight={24} fontWeight="400">
         {emptyMessage}
       </Paragraph>
     )
@@ -27,12 +32,17 @@ export function HtmlContent({
 
   if (Platform.OS === 'web') {
     return createElement('div', {
-      className: 'listing-html-content',
-      dangerouslySetInnerHTML: { __html: sanitized },
+      className: 'listing-html-content sheconomy-prose',
+      style: {
+        fontFamily: APP_FONT_FAMILY_WEB,
+        color: ui.text,
+        textAlign: 'left',
+      },
+      dangerouslySetInnerHTML: { __html: formatted },
     })
   }
 
-  return <NativeHtmlContent html={sanitized} />
+  return <NativeHtmlContent html={formatted} />
 }
 
 function NativeHtmlContent({ html }: { html: string }) {
@@ -45,7 +55,7 @@ function NativeHtmlContent({ html }: { html: string }) {
 
   if (!WebViewComponent) {
     return (
-      <Text color={ui.text} fontSize={14} lineHeight={22} whiteSpace="pre-wrap">
+      <Text color={ui.text} fontSize={15} lineHeight={24} whiteSpace="pre-wrap" fontWeight="400">
         {htmlToPlainText(html)}
       </Text>
     )
@@ -53,10 +63,24 @@ function NativeHtmlContent({ html }: { html: string }) {
 
   const WebView = WebViewComponent
   const wrappedHtml = `<!DOCTYPE html><html><head><meta name="viewport" content="width=device-width, initial-scale=1"><style>
-    body { margin: 0; padding: 0; font-family: -apple-system, system-ui, sans-serif; font-size: 14px; line-height: 1.7; color: ${ui.text}; background: transparent; }
-    img { max-width: 100%; border-radius: 8px; }
-    a { color: ${ui.brand}; }
+    html, body { margin: 0; padding: 0; background: transparent; }
+    body {
+      font-family: Figtree, -apple-system, system-ui, sans-serif;
+      font-size: 15px;
+      line-height: 1.65;
+      letter-spacing: -0.01em;
+      color: ${ui.text};
+      text-align: left;
+      -webkit-font-smoothing: antialiased;
+    }
     p { margin: 0 0 14px; }
+    p:last-child { margin-bottom: 0; }
+    ul, ol { margin: 0 0 14px; padding-left: 1.2rem; }
+    li { margin: 0 0 8px; line-height: 1.6; }
+    img { max-width: 100%; border-radius: 10px; margin: 8px 0 14px; }
+    a { color: ${ui.brand}; }
+    h1,h2,h3,h4 { margin: 0 0 10px; line-height: 1.35; font-weight: 700; letter-spacing: -0.02em; }
+    strong, b { font-weight: 700; }
   </style></head><body>${html}</body></html>`
 
   return (

@@ -49,6 +49,9 @@ export function ListingPdpAccordions({
       onValueChange={(next) => setValue(typeof next === 'string' ? next : '')}
       width="100%"
       gap={0}
+      paddingHorizontal="$4"
+      paddingTop="$1"
+      paddingBottom="$2"
     >
       {sections.map((section, index) => {
         const isOpen = value === section.id
@@ -68,11 +71,29 @@ export function ListingPdpAccordions({
               paddingHorizontal={0}
               paddingVertical="$3.5"
               borderWidth={0}
+              width="100%"
+              alignItems="center"
+              justifyContent="space-between"
+              flexDirection="row"
+              textAlign="left"
               hoverStyle={{ backgroundColor: 'transparent' }}
               pressStyle={{ backgroundColor: 'transparent', opacity: 0.85 }}
             >
-              <XStack width="100%" alignItems="center" justifyContent="space-between" gap="$3">
-                <Text fontSize={15} fontWeight="700" color={ui.text} flex={1}>
+              <XStack
+                width="100%"
+                alignItems="center"
+                justifyContent="space-between"
+                gap="$3"
+                flex={1}
+              >
+                <Text
+                  fontSize={16}
+                  fontWeight="700"
+                  color={ui.text}
+                  flex={1}
+                  textAlign="left"
+                  letterSpacing={-0.2}
+                >
                   {section.title}
                 </Text>
                 {isOpen ? (
@@ -87,9 +108,12 @@ export function ListingPdpAccordions({
               paddingHorizontal={0}
               paddingTop={0}
               paddingBottom="$4"
+              alignItems="stretch"
             >
-              <SeeMoreCollapse collapsedHeight={section.collapsedHeight}>
-                <YStack width="100%">{section.content}</YStack>
+              <SeeMoreCollapse collapsedHeight={section.collapsedHeight ?? 168}>
+                <YStack width="100%" alignItems="stretch">
+                  {section.content}
+                </YStack>
               </SeeMoreCollapse>
             </AccordionContent>
           </AccordionItem>
