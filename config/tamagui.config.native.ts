@@ -2,6 +2,7 @@ import { config as configBase } from '@tamagui/config/v3'
 import { createAnimations } from '@tamagui/animations-react-native'
 import { createTamagui } from 'tamagui'
 
+import { createAppFonts } from '~/config/fonts'
 import { themes, tokens } from '~/config/themes'
 
 /**
@@ -71,6 +72,7 @@ const nativeAnimations = createAnimations({
 
 const tamaguiConfig = createTamagui({
   ...configBase,
+  fonts: createAppFonts(),
   tokens,
   themes,
   animations: nativeAnimations,

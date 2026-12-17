@@ -2,6 +2,7 @@ import { config as configBase } from '@tamagui/config/v3'
 import { createAnimations } from '@tamagui/animations-css'
 import { createTamagui } from 'tamagui'
 
+import { createAppFonts } from '~/config/fonts'
 import { themes, tokens } from '~/config/themes'
 
 const extraAnimations = createAnimations({
@@ -16,6 +17,7 @@ const extraAnimations = createAnimations({
  */
 const tamaguiConfig = createTamagui({
   ...configBase,
+  fonts: createAppFonts(),
   tokens,
   themes,
   animations: {

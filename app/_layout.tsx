@@ -9,6 +9,7 @@ import { lazy, Suspense, type ReactNode } from 'react'
 import { AppErrorBoundary } from '~/components/AppErrorBoundary'
 import { SoftLoadFallback } from '~/components/brand/SoftLoadFallback'
 import { AppGlobalHosts } from '~/components/navigation/app/AppGlobalHosts'
+import { APP_FONT_FAMILY_WEB } from '~/config/fonts'
 import config from '~/config/tamagui.config'
 import '~/lib/brand/register-suspense-fallback'
 import { screenFillStyle } from '~/lib/platform/viewport'
@@ -157,7 +158,8 @@ body {
   min-height: 100dvh;
   background-color: var(--background, #fef5f9);
   color: var(--color, #1a0a12);
-  font-feature-settings: 'kern' 1, 'liga' 1;
+  font-family: ${APP_FONT_FAMILY_WEB};
+  font-feature-settings: 'kern' 1, 'liga' 1, 'ss01' 1;
 }
 @media (max-width: 1020px) {
   html, body {
