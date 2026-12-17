@@ -216,7 +216,7 @@ export function HeroSection({ onScrollToForm }: HeroSectionProps) {
   const { isDesktop } = useAppLayout()
 
   const openWhatsApp = () => {
-    if (Platform.OS === 'web') {
+    if (process.env.EXPO_PUBLIC_APP_ENV === 'production' && Platform.OS === 'web') {
       window.open(WHATSAPP_URL, '_blank')
     }
   }
@@ -328,6 +328,7 @@ export function HeroSection({ onScrollToForm }: HeroSectionProps) {
               size="$5"
               borderRadius={radius.card}
               onPress={openWhatsApp}
+              disabled={process.env.EXPO_PUBLIC_APP_ENV !== 'production'}
             >
               <XStack alignItems="center" gap="$2">
                 <Icons.MessageCircle size={18} color={ui.brand} />

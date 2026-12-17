@@ -20,7 +20,7 @@ export function SellerLandingHeader({ onScrollToForm }: SellerLandingHeaderProps
   const [menuOpen, setMenuOpen] = useState(false)
 
   const openWhatsApp = () => {
-    if (Platform.OS === 'web') {
+    if (process.env.EXPO_PUBLIC_APP_ENV === 'production' && Platform.OS === 'web') {
       window.open(WHATSAPP_URL, '_blank')
     }
   }
@@ -92,6 +92,7 @@ export function SellerLandingHeader({ onScrollToForm }: SellerLandingHeaderProps
               size="$3"
               borderRadius={radius.pill}
               onPress={openWhatsApp}
+              disabled={process.env.EXPO_PUBLIC_APP_ENV !== 'production'}
             >
               <XStack alignItems="center" gap="$1.5">
                 <Icons.MessageCircle size={16} color={ui.textSecondary} />
@@ -147,6 +148,7 @@ export function SellerLandingHeader({ onScrollToForm }: SellerLandingHeaderProps
             size="$4"
             borderRadius={radius.card}
             onPress={openWhatsApp}
+            disabled={process.env.EXPO_PUBLIC_APP_ENV !== 'production'}
           >
             <XStack alignItems="center" gap="$2">
               <Icons.MessageCircle size={18} color={ui.textSecondary} />

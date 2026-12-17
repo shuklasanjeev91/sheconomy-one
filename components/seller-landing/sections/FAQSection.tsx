@@ -45,7 +45,7 @@ const WHATSAPP_URL =
   'https://wa.me/918448991181?text=Hi, I have a question about selling on SHEconomy'
 
 function openWhatsApp() {
-  if (Platform.OS === 'web' && typeof window !== 'undefined') {
+  if (process.env.EXPO_PUBLIC_APP_ENV === 'production' && Platform.OS === 'web' && typeof window !== 'undefined') {
     window.open(WHATSAPP_URL, '_blank')
   }
 }
@@ -168,6 +168,7 @@ export function FAQSection() {
             </YStack>
             <XStack
               onPress={openWhatsApp}
+              disabled={process.env.EXPO_PUBLIC_APP_ENV !== 'production'}
               cursor="pointer"
               alignItems="center"
               gap="$2"
@@ -250,6 +251,7 @@ export function FAQSection() {
           </YStack>
           <XStack
             onPress={openWhatsApp}
+            disabled={process.env.EXPO_PUBLIC_APP_ENV !== 'production'}
             cursor="pointer"
             alignItems="center"
             gap="$2"
