@@ -40,6 +40,9 @@ No Supabase project, database, migration, branch, production environment variabl
 - `preview` profile -> preview
 - `production` profile -> production
 - Local non-EAS builds disable expo-updates.
+- The root React error boundary always renders customer-safe recovery copy; developer details remain development-only.
+- Root/provider and app-shell Suspense boundaries use a visible loading fallback instead of rendering `null` while lazy chunks load.
+- The local `deploy:vercel` script now creates a Preview deployment (no `--prod` flag).
 
 The CI workflows must set `EAS_BUILD_PROFILE` explicitly for OTA commands. Store binaries still need matching EAS build profiles and runtime versions; do not publish OTA updates to a runtime that has not been tested.
 
