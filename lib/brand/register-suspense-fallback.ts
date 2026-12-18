@@ -9,6 +9,6 @@ declare global {
 
 /**
  * Web: One may wrap screens in Suspense when ONE_SUSPEND_ROUTES=1.
- * Always prefer a visible soft loader over `fallback={null}` blank paint.
+ * Soft shell only — never a spinner / never blank-white fallback={null}.
  */
 globalThis.__SHECONOMY_SUSPENSE_FALLBACK__ = createElement(SoftLoadFallback)

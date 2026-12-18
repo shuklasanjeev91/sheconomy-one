@@ -424,7 +424,7 @@ export function parseWebBuildErrors(input) {
               return contents.replace(
                 /const wrapSuspense = children => \{\s*if \(process\.env\.ONE_SUSPEND_ROUTES === "1" && globalThis\.__ONE_DISABLE_SUSPENSE_ROUTES__ !== true\) return \/\* @__PURE__ \*\/jsx\(Suspense, \{\s*fallback: null,\s*children\s*\}\);/,
                 `const wrapSuspense = children => {
-    // sheconomy-soft-suspense-fallback: visible loader instead of blank white
+    // sheconomy-soft-suspense-fallback: soft shell (no spinner) instead of blank white
     if (process.env.ONE_SUSPEND_ROUTES === "1" && globalThis.__ONE_DISABLE_SUSPENSE_ROUTES__ !== true) return /* @__PURE__ */jsx(Suspense, {
       fallback: globalThis.__SHECONOMY_SUSPENSE_FALLBACK__ || null,
       children
