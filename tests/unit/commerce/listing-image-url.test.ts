@@ -28,11 +28,11 @@ describe('listing image display sizing', () => {
     expect(withListingImageDisplaySize(proxy, { width: 640 })).toBe(proxy)
   })
 
-  it('keeps object URLs through getListingImageUrl for allowed hosts', () => {
+  it('rewrites supabase public object URLs to CloudFront via getListingImageUrl', () => {
     const raw =
       'https://zsaqrrzwygzwrlzgymxk.supabase.co/storage/v1/object/public/post-media/listings/x.jpg'
     const out = getListingImageUrl(raw, undefined, { width: 144, height: 144 })
-    expect(out).toBe(raw)
+    expect(out).toBe('https://dfasp73o8frrg.cloudfront.net/post-media/listings/x.jpg')
   })
 
   it('leaves cloudfront listing-images unchanged (no supabase render rewrite)', () => {

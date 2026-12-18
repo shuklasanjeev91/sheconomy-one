@@ -1,3 +1,4 @@
+import { preferCdnPublicUrl } from '~/lib/media/cdn-url'
 import { blockedImageMessage } from '~/lib/safety/content-screen'
 import { supabase } from '~/lib/supabase'
 
@@ -6,6 +7,7 @@ import {
   uploadFilesWithAggregateProgress,
   type UploadProgressHandler,
 } from '~/lib/supabase/storage-upload-progress'
+import { scheduleStorageCdnMirror } from '~/lib/media/mirror-storage-cdn'
 
 export type { UploadProgressHandler }
 
@@ -77,7 +79,7 @@ async function blockMemberImage(
 
 export function getStoragePublicUrl(bucket: string, path: string) {
   const { data } = supabase.storage.from(bucket).getPublicUrl(path)
-  return data.publicUrl
+  return preferCdnPublicUrl(bucket, data.publicUrl, path)
 }
 
 export async function uploadStorageObject(
@@ -121,6 +123,8 @@ export async function uploadStorageObject(
   if (error) {
     return { data: null, error }
   }
+
+  scheduleStorageCdnMirror(bucket, path)
 
   return {
     data: {

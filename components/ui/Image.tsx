@@ -1,8 +1,14 @@
-import { forwardRef, useCallback, useEffect, useRef, useState } from 'react'
+import { forwardRef, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Image as ExpoImage, type ImageContentFit } from 'expo-image'
 import { Platform, type StyleProp, type ImageStyle, type ImageSourcePropType } from 'react-native'
 import type { GetProps } from 'tamagui'
 import { Image as TamaguiImage } from 'tamagui'
+
+import { PUBLIC_SUPABASE_URL } from '~/config/supabase-public'
+import {
+  rewriteSupabasePublicUrlToCdn,
+  supabasePublicFallback,
+} from '~/lib/media/cdn-url'
 
 type TamaguiImageProps = GetProps<typeof TamaguiImage>
 
@@ -56,6 +62,11 @@ function uriFromSource(source: ImageSourcePropType | undefined): string | number
   return null
 }
 
+function supabaseOriginForFallback(): string {
+  const fromEnv = (process.env.EXPO_PUBLIC_SUPABASE_URL || '').replace(/\/$/, '')
+  return fromEnv || PUBLIC_SUPABASE_URL
+}
+
 let deferredImageObserver: IntersectionObserver | null = null
 const deferredImageCallbacks = new WeakMap<HTMLImageElement, () => void>()
 
@@ -95,11 +106,8 @@ function observeDeferredImage(image: HTMLImageElement, onReveal: () => void) {
  *
  * Native: `expo-image` for disk/memory cache and FlashList recycling.
  * Web: Tamagui Image (DOM-friendly `src` / `alt`).
- *
- * Absolute “fill parent” is only used when BOTH axes are percentage-based (or
- * both omitted on native). A common call site is `width="100%" height={168}` —
- * that must stay in normal flow. Treating `%` width alone as absolute made
- * feed/cover photos escape their cards and paint the whole Community page.
+ * Public Supabase object URLs are rewritten to CloudFront; on error we retry
+ * once via the Supabase public object URL.
  */
 export const Image = forwardRef<any, AppImageProps>(function Image(
   {
@@ -123,9 +131,24 @@ export const Image = forwardRef<any, AppImageProps>(function Image(
   ref,
 ) {
   const fromSource = uriFromSource(source as ImageSourcePropType | undefined)
-  const uri =
+  const rawUri =
     (typeof src === 'string' && src.trim() ? src.trim() : undefined) ||
     (typeof fromSource === 'string' && fromSource.trim() ? fromSource.trim() : undefined)
+  const preferredUri = useMemo(
+    () => (typeof rawUri === 'string' ? rewriteSupabasePublicUrlToCdn(rawUri) : rawUri),
+    [rawUri],
+  )
+  const [activeUri, setActiveUri] = useState<string | undefined>(
+    typeof preferredUri === 'string' ? preferredUri : undefined,
+  )
+  const [triedFallback, setTriedFallback] = useState(false)
+
+  useEffect(() => {
+    setActiveUri(typeof preferredUri === 'string' ? preferredUri : undefined)
+    setTriedFallback(false)
+  }, [preferredUri])
+
+  const uri = activeUri
   const imageElementRef = useRef<HTMLImageElement | null>(null)
   const [revealedUri, setRevealedUri] = useState<string | null>(null)
   const shouldLoad = loading === 'eager' || revealedUri === uri
@@ -154,6 +177,23 @@ export const Image = forwardRef<any, AppImageProps>(function Image(
     return observeDeferredImage(image, () => setRevealedUri(uri))
   }, [loading, revealedUri, uri])
 
+  const handleError = useCallback(
+    (event?: unknown) => {
+      if (typeof activeUri === 'string' && !triedFallback) {
+        const fallback = supabasePublicFallback(activeUri, supabaseOriginForFallback())
+        if (fallback && fallback !== activeUri) {
+          setTriedFallback(true)
+          setActiveUri(fallback)
+          return
+        }
+      }
+      if (typeof onError === 'function') {
+        ;(onError as (event?: unknown) => void)(event)
+      }
+    },
+    [activeUri, triedFallback, onError],
+  )
+
   const label = accessibilityLabel ?? alt
   const percentWidth = typeof width === 'string' && width.includes('%')
   const percentHeight = typeof height === 'string' && height.includes('%')
@@ -174,7 +214,8 @@ export const Image = forwardRef<any, AppImageProps>(function Image(
       bundledNumber == null &&
       source != null &&
       typeof source === 'object' &&
-      !Array.isArray(source)
+      !Array.isArray(source) &&
+      typeof preferredUri !== 'string'
         ? source
         : null
     const resolved =
@@ -208,8 +249,8 @@ export const Image = forwardRef<any, AppImageProps>(function Image(
         cachePolicy="memory-disk"
         recyclingKey={recycleKey}
         transition={0}
-        priority="normal"
-        onError={typeof onError === 'function' ? () => (onError as () => void)() : undefined}
+        priority={fetchPriority === 'high' ? 'high' : fetchPriority === 'low' ? 'low' : 'normal'}
+        onError={() => handleError()}
         onLoad={
           typeof onLoad === 'function'
             ? (event) => {
@@ -278,7 +319,7 @@ export const Image = forwardRef<any, AppImageProps>(function Image(
               } as object)
             : style
       }
-      onError={onError}
+      onError={handleError}
       onLoad={onLoad}
     />
   )

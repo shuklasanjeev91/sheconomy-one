@@ -138,6 +138,7 @@ export const ListingCard = memo(function ListingCard({
         height="100%"
         objectFit="cover"
         displaySize={{ width: 720, height: 900, quality: 72, resize: 'cover' }}
+        priority
       />
     </YStack>
   )

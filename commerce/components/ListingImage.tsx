@@ -23,6 +23,8 @@ type ListingImageProps = {
    * otherwise {@link LISTING_CARD_IMAGE_EDGE} for fluid card tiles.
    */
   displaySize?: ListingImageDisplaySize | null
+  /** Above-the-fold / LCP — eager + high fetch priority. */
+  priority?: boolean
 }
 
 function arePropsEqual(prev: ListingImageProps, next: ListingImageProps): boolean {
@@ -41,7 +43,8 @@ function arePropsEqual(prev: ListingImageProps, next: ListingImageProps): boolea
     prev.displaySize?.width === next.displaySize?.width &&
     prev.displaySize?.height === next.displaySize?.height &&
     prev.displaySize?.quality === next.displaySize?.quality &&
-    prev.displaySize?.resize === next.displaySize?.resize
+    prev.displaySize?.resize === next.displaySize?.resize &&
+    prev.priority === next.priority
   )
 }
 
@@ -83,6 +86,7 @@ export const ListingImage = memo(function ListingImage({
   objectFit = 'cover',
   placeholderIconSize = 28,
   displaySize,
+  priority = false,
 }: ListingImageProps) {
   const ui = useAppUi()
 
@@ -135,6 +139,7 @@ export const ListingImage = memo(function ListingImage({
       muted={true}
       controls={false}
       displaySize={resolvedDisplaySize}
+      priority={priority}
     />
   )
 }, arePropsEqual)
