@@ -18,17 +18,22 @@ import {
   LISTING_IMAGE_PROXY_REQUIRED_HOSTS,
   isAllowedListingImageHost,
 } from '~/lib/config/listing-image-import-rules'
+import {
+  MEDIA_CDN_HOST,
+  rewriteSupabasePublicUrlToCdn,
+  supabasePublicFallback,
+  toCdnPublicUrl,
+} from '~/lib/media/cdn-url'
+import { PUBLIC_SUPABASE_URL } from '~/config/supabase-public'
 
 // ─── Constants ───────────────────────────────────────────────────────────────
 
-const SUPABASE_PROJECT_URL = 'https://zsaqrrzwygzwrlzgymxk.supabase.co'
+const SUPABASE_PROJECT_URL = PUBLIC_SUPABASE_URL
 
 /** Your Supabase Edge Function proxy URL */
 const IMAGE_PROXY_FUNCTION_URL = `${SUPABASE_PROJECT_URL}/functions/v1/image-proxy`
 
-/** Cloudfront CDN for uploaded listing images */
-const CLOUDFRONT_CDN_HOST = 'dfasp73o8frrg.cloudfront.net'
-const CLOUDFRONT_CDN_URL = `https://${CLOUDFRONT_CDN_HOST}/listing-images`
+const CLOUDFRONT_CDN_HOST = MEDIA_CDN_HOST
 
 const OBJECT_PUBLIC_PREFIX = '/storage/v1/object/public/'
 const RENDER_PUBLIC_PREFIX = '/storage/v1/render/image/public/'
@@ -154,14 +159,14 @@ export function getListingImageUrl(
     }
 
     if (isAllowedListingImageHost(hostname)) {
-      return withListingImageDisplaySize(url, size)
+      return withListingImageDisplaySize(rewriteSupabasePublicUrlToCdn(url), size)
     }
 
     return placeholder
   }
 
-  // Relative storage key — serve via CloudFront/object URL (no image transforms).
-  return `${CLOUDFRONT_CDN_URL}/${url}`
+  // Relative storage key — serve via CloudFront (no image transforms).
+  return toCdnPublicUrl('listing-images', url)
 }
 
 /**
@@ -196,14 +201,12 @@ export function getListingImageFallbackUrl(
         return parsed.toString()
       }
 
-      // CloudFront `/listing-images/...` mirrors Supabase storage; other CF paths
+      // CloudFront mirrors Supabase public storage; other CF paths
       // (e.g. `/images/detailed/...`) are the canonical source — use them as-is.
       if (parsed.hostname === CLOUDFRONT_CDN_HOST) {
-        const path = parsed.pathname.replace(/^\/+/, '')
-        if (path.startsWith('listing-images/')) {
-          return `${SUPABASE_PROJECT_URL}${OBJECT_PUBLIC_PREFIX}${path}`
-        }
-        return url
+        return (
+          supabasePublicFallback(url, SUPABASE_PROJECT_URL) ?? url
+        )
       }
 
       return url
@@ -212,5 +215,8 @@ export function getListingImageFallbackUrl(
     }
   }
 
-  return `${SUPABASE_PROJECT_URL}${OBJECT_PUBLIC_PREFIX}listing-images/${url}`
+  return (
+    supabasePublicFallback(toCdnPublicUrl('listing-images', url), SUPABASE_PROJECT_URL) ??
+    `${SUPABASE_PROJECT_URL}${OBJECT_PUBLIC_PREFIX}listing-images/${url}`
+  )
 }

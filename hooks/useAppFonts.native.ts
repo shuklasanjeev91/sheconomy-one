@@ -1,12 +1,25 @@
-import { useEffect, useState } from 'react'
 import { useFonts } from 'expo-font'
+import {
+  Figtree_300Light,
+  Figtree_400Regular,
+  Figtree_500Medium,
+  Figtree_600SemiBold,
+  Figtree_700Bold,
+  Figtree_800ExtraBold,
+  Figtree_900Black,
+} from '@expo-google-fonts/figtree'
 
 export function useAppFonts(): [boolean] {
   useFonts({
-    Inter: require('@tamagui/font-inter/otf/Inter-Medium.otf'),
-    InterBold: require('@tamagui/font-inter/otf/Inter-Bold.otf'),
+    Figtree_300Light,
+    Figtree_400Regular,
+    Figtree_500Medium,
+    Figtree_600SemiBold,
+    Figtree_700Bold,
+    Figtree_800ExtraBold,
+    Figtree_900Black,
   })
 
-  // Never block the shell on font bytes — Tamagui falls back to system fonts until ready.
+  // Never block the shell on font bytes — Tamagui falls back until faces resolve.
   return [true]
 }

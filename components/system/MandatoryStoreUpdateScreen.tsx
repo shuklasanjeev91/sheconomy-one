@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { ActivityIndicator, Platform, Pressable, StyleSheet, Text, View } from 'react-native'
+import { Platform, Pressable, StyleSheet, Text, View } from 'react-native'
 
 import { getBundleInfo } from '~/lib/updates/bundle-info'
 import { openAppStore, storeUrlCandidates } from '~/lib/updates/open-store'
@@ -57,11 +57,7 @@ export function MandatoryStoreUpdateScreen({
           { backgroundColor: ui.brand, opacity: pressed || opening ? 0.8 : 1 },
         ]}
       >
-        {opening ? (
-          <ActivityIndicator color="#ffffff" />
-        ) : (
-          <Text style={styles.buttonLabel}>Update now</Text>
-        )}
+        <Text style={styles.buttonLabel}>{opening ? 'Opening…' : 'Update now'}</Text>
       </Pressable>
 
       {openFailed && listingUrl ? (

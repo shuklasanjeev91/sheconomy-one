@@ -53,8 +53,12 @@ type ListingCardProps = {
   onOpen?: (listing: ListingSummary) => void
 }
 
+/** Portrait tile (width/height) — taller than square for stronger product presence. */
+const LISTING_CARD_ASPECT = 4 / 5
+
 /**
- * Listing tile — square image(s), heart overlay, title, optional rating, bold price.
+ * Listing tile — tall image(s), heart overlay, title, optional rating, bold price.
+ * Shared by grids, carousels, sponsored rails, and search across the app.
  */
 export const ListingCard = memo(function ListingCard({
   listing,
@@ -63,8 +67,8 @@ export const ListingCard = memo(function ListingCard({
   onOpen,
 }: ListingCardProps) {
   const ui = useAppUi()
-  const cardShadow = useThemedShadowStyle('sm')
-  const cardShadowMd = useThemedShadowStyle('md')
+  const cardShadow = useThemedShadowStyle('md')
+  const cardShadowLg = useThemedShadowStyle('lg')
   const personalization = useOptionalMarketplacePersonalization()
   const badge = personalization?.getBadge(listing) ?? null
   const hasRating =
@@ -108,13 +112,13 @@ export const ListingCard = memo(function ListingCard({
     <YStack
       width="100%"
       height="100%"
-      borderRadius={16}
+      borderRadius={18}
       overflow="hidden"
       backgroundColor={ui.imagePlaceholder}
       borderWidth={1}
       borderColor={ui.borderSubtle}
       {...motion.cardLift}
-      hoverStyle={{ ...motion.cardLift.hoverStyle, ...cardShadowMd }}
+      hoverStyle={{ ...motion.cardLift.hoverStyle, ...cardShadowLg }}
       style={cardShadow}
       onPressIn={warmListing}
       {...(onOpen
@@ -133,16 +137,18 @@ export const ListingCard = memo(function ListingCard({
         width="100%"
         height="100%"
         objectFit="cover"
-        displaySize={{ width: 640, height: 640, quality: 72, resize: 'cover' }}
+        displaySize={{ width: 720, height: 900, quality: 72, resize: 'cover' }}
+        priority
       />
     </YStack>
   )
 
   const details = (
     <YStack
-      gap={4}
+      gap={compact ? 5 : 6}
       cursor="pointer"
       paddingHorizontal={2}
+      paddingTop={2}
       animation="quick"
       onPressIn={warmListing}
       {...(onOpen
@@ -155,21 +161,21 @@ export const ListingCard = memo(function ListingCard({
         : null)}
     >
       <Text
-        fontSize={compact ? 12 : 13}
-        fontWeight="600"
+        fontSize={compact ? 13 : 15}
+        fontWeight="700"
         numberOfLines={2}
-        lineHeight={compact ? 17 : 19}
+        lineHeight={compact ? 18 : 21}
         color={ui.text}
-        letterSpacing={-0.2}
+        letterSpacing={-0.25}
         hoverStyle={{ color: ui.brand }}
       >
         {cardTitle}
       </Text>
 
       {hasRating ? (
-        <XStack gap={4} alignItems="center">
-          <StarRating rating={listing.average_rating ?? 0} size={11} />
-          <Text fontSize={12} color={ui.textSecondary} fontWeight="500">
+        <XStack gap={5} alignItems="center">
+          <StarRating rating={listing.average_rating ?? 0} size={compact ? 12 : 13} />
+          <Text fontSize={compact ? 12 : 13} color={ui.textSecondary} fontWeight="600">
             {formatRating(listing.average_rating)}
             {listing.total_reviews ? ` (${listing.total_reviews})` : ''}
           </Text>
@@ -183,7 +189,7 @@ export const ListingCard = memo(function ListingCard({
           currency={listing.currency}
           priceIncludesTax={listing.price_includes_tax}
           taxPercent={listing.tax_percent}
-          size="sm"
+          size={compact ? 'sm' : 'md'}
           hideTaxLabel
         />
       </YStack>
@@ -191,11 +197,11 @@ export const ListingCard = memo(function ListingCard({
   )
 
   return (
-    <YStack width="100%" gap={compact ? '$1.5' : '$2'}>
+    <YStack width="100%" gap={compact ? '$2' : '$2.5'}>
       <YStack
         width="100%"
         position="relative"
-        aspectRatio={1}
+        aspectRatio={LISTING_CARD_ASPECT}
         onMouseEnter={() => {
           if (imageUrls.length > 1) setPreviewImageIndex(1)
           warmListing()
@@ -203,22 +209,22 @@ export const ListingCard = memo(function ListingCard({
         onMouseLeave={() => setPreviewImageIndex(0)}
       >
         {onOpen ? media : <AppLink href={listingHref} asChild>{media}</AppLink>}
-        <FavoriteButton listingId={listing.id} size={compact ? 16 : 18} />
+        <FavoriteButton listingId={listing.id} size={compact ? 18 : 20} />
         {imageUrls.length > 1 ? (
           <XStack
             position="absolute"
-            bottom="$2"
+            bottom="$2.5"
             left={0}
             right={0}
             justifyContent="center"
-            gap={4}
+            gap={5}
             pointerEvents={dotsAreTouchControl ? 'box-none' : 'none'}
           >
             {imageUrls.slice(0, 5).map((_, index) => (
               <YStack
                 key={index}
-                width={6}
-                height={6}
+                width={7}
+                height={7}
                 borderRadius={999}
                 backgroundColor={index === previewImageIndex ? ui.overlayDotActive : ui.overlayDot}
                 {...(dotsAreTouchControl
@@ -271,10 +277,10 @@ export const ListingCard = memo(function ListingCard({
         listing.shop_slug || listing.shop_id ? (
           onOpen ? (
             <Text
-              fontSize={12}
+              fontSize={13}
               color={ui.link}
               numberOfLines={1}
-              fontWeight="600"
+              fontWeight="700"
               paddingHorizontal={2}
               cursor="pointer"
               hoverStyle={{ color: ui.brand }}
@@ -289,10 +295,10 @@ export const ListingCard = memo(function ListingCard({
               asChild
             >
               <Text
-                fontSize={12}
+                fontSize={13}
                 color={ui.link}
                 numberOfLines={1}
-                fontWeight="600"
+                fontWeight="700"
                 paddingHorizontal={2}
                 cursor="pointer"
                 hoverStyle={{ color: ui.brand }}
@@ -302,7 +308,7 @@ export const ListingCard = memo(function ListingCard({
             </AppLink>
           )
         ) : (
-          <Text fontSize={12} color={ui.textMuted} numberOfLines={1} fontWeight="500" paddingHorizontal={2}>
+          <Text fontSize={13} color={ui.textMuted} numberOfLines={1} fontWeight="600" paddingHorizontal={2}>
             {listing.shop_name}
           </Text>
         )

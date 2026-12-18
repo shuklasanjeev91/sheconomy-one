@@ -7,16 +7,20 @@ import { SectionTitle } from '~/commerce/components/SectionTitle'
 
 type ListingSpecificationsProps = {
   specifications: ListingSpecification[]
+  showTitle?: boolean
 }
 
-export function ListingSpecifications({ specifications }: ListingSpecificationsProps) {
+export function ListingSpecifications({
+  specifications,
+  showTitle = true,
+}: ListingSpecificationsProps) {
   const ui = useAppUi()
 
   if (!specifications.length) return null
 
   return (
     <YStack gap="$3" width="100%">
-      <SectionTitle title="Product details" />
+      {showTitle ? <SectionTitle title="Specification" /> : null}
       <YStack
         width="100%"
         borderWidth={1}
@@ -37,14 +41,23 @@ export function ListingSpecifications({ specifications }: ListingSpecificationsP
               <Text
                 width="38%"
                 maxWidth={220}
-                fontSize={13}
+                fontSize={14}
                 color={ui.textSecondary}
                 fontWeight="500"
                 flexShrink={0}
+                lineHeight={22}
+                letterSpacing={-0.1}
               >
                 {spec.label}
               </Text>
-              <Text flex={1} fontSize={13} color={ui.text} lineHeight={20}>
+              <Text
+                flex={1}
+                fontSize={14}
+                color={ui.text}
+                lineHeight={22}
+                fontWeight="500"
+                letterSpacing={-0.1}
+              >
                 {spec.value}
               </Text>
             </XStack>

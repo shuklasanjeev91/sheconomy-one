@@ -1,9 +1,8 @@
 import { useLocalSearchParams } from 'one'
 
 import { AuthSignInFlow } from '~/components/auth/AuthSignInFlow'
+import { SoftLoadFallback } from '~/components/brand/SoftLoadFallback'
 import { SpaRedirect } from '~/components/navigation/SpaRedirect'
-import { PageCenter } from '~/components/layout'
-import { Spinner } from '~/components/ui'
 import { useAuth } from '~/hooks/useAuth'
 import { useAccess } from '~/hooks/useAccess'
 import {
@@ -11,8 +10,6 @@ import {
   getReturnToFromLocation,
   normalizeReturnPath,
 } from '~/lib/auth/redirect'
-
-import { useAppUi } from '~/lib/theme/useAppUi'
 
 function useSignInReturnTo(): string {
   const params = useLocalSearchParams<Record<string, string | string[] | undefined>>()
@@ -23,17 +20,12 @@ function useSignInReturnTo(): string {
 }
 
 export default function SignInScreen() {
-  const ui = useAppUi()
   const { isAuthenticated, isLoading } = useAuth()
   const { sanitizeReturnPath, isLoading: accessLoading } = useAccess()
   const returnTo = useSignInReturnTo()
 
   if (isLoading || accessLoading) {
-    return (
-      <PageCenter>
-        <Spinner size="large" color={ui.brand} />
-      </PageCenter>
-    )
+    return <SoftLoadFallback />
   }
 
   if (isAuthenticated) {

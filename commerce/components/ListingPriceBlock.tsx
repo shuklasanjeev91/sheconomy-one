@@ -24,8 +24,8 @@ export function ListingPriceBlock({
   const ui = useAppUi()
   const display = resolveListingPrice(input)
 
-  const priceSize = size === 'lg' ? 30 : size === 'md' ? 20 : 16
-  const mrpSize = size === 'lg' ? 15 : size === 'md' ? 13 : 12
+  const priceSize = size === 'lg' ? 30 : size === 'md' ? 22 : 17
+  const mrpSize = size === 'lg' ? 15 : size === 'md' ? 14 : 13
   const onSale = Boolean(display.discountLabel)
 
   return (

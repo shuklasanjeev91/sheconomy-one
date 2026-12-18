@@ -28,7 +28,7 @@ type ListingGridProps = {
   ) => void
 }
 
-const GRID_GAP = 12
+const GRID_GAP = 16
 
 /**
  * Slot width as a share of the row.

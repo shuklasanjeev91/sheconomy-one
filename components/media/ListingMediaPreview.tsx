@@ -24,6 +24,8 @@ type ListingMediaPreviewProps = {
   controls?: boolean
   /** When set, Supabase images are resized via the render API (faster cards). */
   displaySize?: ListingImageDisplaySize | null
+  /** LCP / above-the-fold — load immediately at high priority. */
+  priority?: boolean
 }
 
 /** Listing gallery tile — photo or inline video preview. */
@@ -38,6 +40,7 @@ export const ListingMediaPreview = memo(function ListingMediaPreview({
   muted = true,
   controls = false,
   displaySize = null,
+  priority = false,
 }: ListingMediaPreviewProps) {
   const ui = useAppUi()
 
@@ -113,7 +116,8 @@ export const ListingMediaPreview = memo(function ListingMediaPreview({
         width={width}
         height={height}
         objectFit={objectFit}
-        loading="lazy"
+        loading={priority ? 'eager' : 'lazy'}
+        fetchPriority={priority ? 'high' : 'auto'}
         decoding="async"
         onError={handleImageError}
       />
@@ -128,6 +132,8 @@ export const ListingMediaPreview = memo(function ListingMediaPreview({
       height={height}
       objectFit={objectFit}
       recyclingKey={currentSrc}
+      fetchPriority={priority ? 'high' : 'auto'}
+      loading={priority ? 'eager' : 'lazy'}
       onError={handleImageError}
     />
   )

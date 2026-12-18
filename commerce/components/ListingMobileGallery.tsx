@@ -1,10 +1,11 @@
-import { useState } from 'react'
-import { Platform } from 'react-native'
+import { useCallback, useEffect, useRef, useState } from 'react'
+import { Platform, useWindowDimensions } from 'react-native'
 import type { NativeScrollEvent, NativeSyntheticEvent } from 'react-native'
 
 import { MediaLightbox } from '~/components/media/MediaLightbox'
 import { Icons, ScrollView, Text, XStack, YStack } from '~/components/ui'
 import { useAppUi } from '~/lib/theme/useAppUi'
+import { feedback } from '~/lib/platform/feedback'
 
 import { FavoriteButton } from '~/commerce/components/FavoriteButton'
 import { ListingImage } from '~/commerce/components/ListingImage'
@@ -38,7 +39,10 @@ const glassButtonStyle = (ui: ReturnType<typeof useAppUi>) =>
     },
   })
 
-/** Full-bleed swipeable gallery with glass controls, counter pill, and progress dots. */
+/**
+ * Full-bleed swipeable PDP gallery for phone + tablet.
+ * Keeps ScrollView position in sync with dots / parent index (HomeHeroSlider pattern).
+ */
 export function ListingMobileGallery({
   images,
   title,
@@ -47,39 +51,125 @@ export function ListingMobileGallery({
   onIndexChange,
 }: ListingMobileGalleryProps) {
   const ui = useAppUi()
+  const { width: windowWidth } = useWindowDimensions()
+  const scrollRef = useRef<ScrollView>(null)
   const [viewportWidth, setViewportWidth] = useState(0)
   const [lightboxOpen, setLightboxOpen] = useState(false)
+  const dragMoved = useRef(false)
+
+  const slideWidth = viewportWidth > 0 ? viewportWidth : windowWidth
+  /** Last index we scrolled to — skip redundant parent→scroll loops during swipe. */
+  const lastScrolledIndex = useRef(activeIndex)
+
+  const goTo = useCallback(
+    (index: number, animated = true) => {
+      if (!slideWidth || images.length === 0) return
+      const next = Math.max(0, Math.min(images.length - 1, index))
+      lastScrolledIndex.current = next
+      scrollRef.current?.scrollTo({ x: next * slideWidth, animated })
+      if (next !== activeIndex) onIndexChange(next)
+    },
+    [activeIndex, images.length, onIndexChange, slideWidth],
+  )
+
+  // Parent-driven index (e.g. listing change) → scroll without fighting swipe updates.
+  useEffect(() => {
+    if (!slideWidth || images.length === 0) return
+    const clamped = Math.max(0, Math.min(images.length - 1, activeIndex))
+    if (clamped === lastScrolledIndex.current) return
+    lastScrolledIndex.current = clamped
+    scrollRef.current?.scrollTo({ x: clamped * slideWidth, animated: true })
+  }, [activeIndex, images.length, slideWidth])
 
   function handleScroll(event: NativeSyntheticEvent<NativeScrollEvent>) {
-    if (!viewportWidth) return
-    const index = Math.round(event.nativeEvent.contentOffset.x / viewportWidth)
-    if (index !== activeIndex) onIndexChange(index)
+    if (!slideWidth) return
+    const index = Math.round(event.nativeEvent.contentOffset.x / slideWidth)
+    if (index < 0 || index >= images.length || index === activeIndex) return
+    lastScrolledIndex.current = index
+    onIndexChange(index)
+  }
+
+  function handleMomentumEnd(event: NativeSyntheticEvent<NativeScrollEvent>) {
+    if (!slideWidth) return
+    const index = Math.round(event.nativeEvent.contentOffset.x / slideWidth)
+    if (index >= 0 && index < images.length && index !== activeIndex) {
+      void feedback('selection')
+      onIndexChange(index)
+    }
   }
 
   return (
     <YStack
       width="100%"
       backgroundColor={ui.imagePlaceholder}
-      onLayout={(event) => setViewportWidth(event.nativeEvent.layout.width)}
+      onLayout={(event) => {
+        const next = Math.round(event.nativeEvent.layout.width)
+        if (next > 0 && next !== viewportWidth) setViewportWidth(next)
+      }}
     >
-      <YStack width="100%" aspectRatio={1} position="relative">
+      <YStack width="100%" aspectRatio={1} position="relative" overflow="hidden">
         {images.length > 0 ? (
           <ScrollView
+            ref={scrollRef}
             horizontal
             pagingEnabled
+            nestedScrollEnabled
+            directionalLockEnabled
+            disableIntervalMomentum
             showsHorizontalScrollIndicator={false}
             onScroll={handleScroll}
+            onMomentumScrollEnd={Platform.OS === 'web' ? undefined : handleMomentumEnd}
+            onScrollBeginDrag={() => {
+              dragMoved.current = false
+            }}
+            onScrollEndDrag={(event) => {
+              const offset = event.nativeEvent.contentOffset.x
+              if (Math.abs(offset - activeIndex * slideWidth) > 8) {
+                dragMoved.current = true
+              }
+            }}
             scrollEventThrottle={16}
+            decelerationRate="fast"
             width="100%"
             height="100%"
+            // Web: snap + pan so swipe works inside the page’s vertical scroller.
+            {...(Platform.OS === 'web'
+              ? {
+                  style: {
+                    width: '100%',
+                    height: '100%',
+                    overflowX: 'auto',
+                    overflowY: 'hidden',
+                    scrollSnapType: 'x mandatory',
+                    WebkitOverflowScrolling: 'touch',
+                    touchAction: 'pan-x',
+                  } as object,
+                }
+              : null)}
           >
             {images.map((image, index) => (
               <YStack
                 key={image.id}
-                width={viewportWidth || '100%'}
+                width={slideWidth}
                 height="100%"
+                flexShrink={0}
                 cursor="pointer"
+                {...(Platform.OS === 'web'
+                  ? {
+                      style: {
+                        scrollSnapAlign: 'start',
+                        flexShrink: 0,
+                        width: slideWidth,
+                        height: '100%',
+                      } as object,
+                    }
+                  : null)}
                 onPress={() => {
+                  // Ignore tap that was really a swipe.
+                  if (dragMoved.current) {
+                    dragMoved.current = false
+                    return
+                  }
                   onIndexChange(index)
                   setLightboxOpen(true)
                 }}
@@ -92,6 +182,7 @@ export function ListingMobileGallery({
                   height="100%"
                   objectFit="cover"
                   placeholderIconSize={48}
+                  displaySize={{ width: 900, height: 900, quality: 74, resize: 'cover' }}
                 />
               </YStack>
             ))}
@@ -112,6 +203,7 @@ export function ListingMobileGallery({
             paddingVertical={6}
             borderRadius={999}
             style={glassButtonStyle(ui)}
+            pointerEvents="none"
           >
             <Text fontSize={12} fontWeight="700" color={ui.text} letterSpacing={0.2}>
               {activeIndex + 1} / {images.length}
@@ -133,10 +225,13 @@ export function ListingMobileGallery({
               backgroundColor={index === activeIndex ? ui.brand : ui.borderSubtle}
               animation="quick"
               cursor="pointer"
-              // 6px dots — grow the tap area into the row's own padding without
-              // reaching the image above, which opens the lightbox.
               hitSlop={{ top: 12, bottom: 12, left: 3, right: 3 }}
-              onPress={() => onIndexChange(index)}
+              onPress={() => {
+                void feedback('selection')
+                goTo(index)
+              }}
+              accessibilityRole="button"
+              accessibilityLabel={`Go to image ${index + 1}`}
             />
           ))}
         </XStack>

@@ -1840,6 +1840,13 @@ __metadata:
   languageName: node
   linkType: hard
 
+"@expo-google-fonts/figtree@npm:^0.4.1":
+  version: 0.4.1
+  resolution: "@expo-google-fonts/figtree@npm:0.4.1"
+  checksum: 10/825e3de2d5574bfca9ef75a6e6f1e203f721fe54a3374904052deb51f07b83eae5dbd1a5f7e60eb873b258f66cccc5412c5b1f2da27ed27a5033f149a2f4cd91
+  languageName: node
+  linkType: hard
+
 "@expo/apple-utils@npm:2.1.12":
   version: 2.1.12
   resolution: "@expo/apple-utils@npm:2.1.12"
@@ -2975,6 +2982,13 @@ __metadata:
   version: 0.2.11
   resolution: "@floating-ui/utils@npm:0.2.11"
   checksum: 10/72150138ba1c274d757a1da85233202fa9fdfd2272ec1fb0883eb0ffdf138863af81573049ed2c20b98adb4b7ae2236065541ce14037fe328955089831a678d5
+  languageName: node
+  linkType: hard
+
+"@fontsource/figtree@npm:^5.3.1":
+  version: 5.3.1
+  resolution: "@fontsource/figtree@npm:5.3.1"
+  checksum: 10/788939f13b3a8310cc45641c81e3bc4e99dd6f6e53166c10e8aa811e717018e35420a535a4762c9bed322266a091e99c1504dcd88061c749aeec5aa69d1e77e5
   languageName: node
   linkType: hard
 
@@ -7955,6 +7969,8 @@ __metadata:
   dependencies:
     "@babel/core": "npm:^7.26.0"
     "@babel/runtime": "npm:^7.26.0"
+    "@expo-google-fonts/figtree": "npm:^0.4.1"
+    "@fontsource/figtree": "npm:^5.3.1"
     "@mediapipe/face_mesh": "npm:~0.4.0"
     "@mediapipe/tasks-vision": "npm:0.10.14"
     "@microsoft/react-native-clarity": "npm:^4.6.3"

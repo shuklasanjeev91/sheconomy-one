@@ -28,12 +28,14 @@ import {
   ListingMobileGallery,
   ListingMobileStickyBuyBar,
   LISTING_MOBILE_STICKY_BAR_HEIGHT,
+  ListingPdpAccordions,
   ListingPriceBlock,
   ListingQuantityStepper,
   ListingRecommendationsSections,
   ListingReturnPolicyCard,
   ListingSellerCard,
   ListingShopPolicies,
+  ListingSpecifications,
   ListingVariantPicker,
   LowStockHint,
   MarketplaceBuyBox,
@@ -97,6 +99,10 @@ import {
   getVariantTaxPercent,
   groupListingVariations,
 } from '~/commerce/lib/listing-detail'
+import {
+  isFashionCategory,
+  isSizeVariationGroup,
+} from '~/commerce/lib/fashion-size-chart'
 import {
   buildManufacturingSpecifications,
   parseListingProductInfo,
@@ -241,7 +247,10 @@ export function ListingScreen({
   useEmailCommerceActions({ listingId: listing?.id ?? null })
   const { user } = useSupabase()
   const toast = useAppToast()
-  const { hasSideRails } = useAppLayout()
+  const { hasSideRails, isDesktop } = useAppLayout()
+  // Mid/tablet (hasSideRails but not desktop) still needs the swipe gallery —
+  // the desktop thumb strip is for large two-column PDPs only.
+  const useSwipeGallery = !isDesktop
   const shopFollow = useShopFollow(listing?.shop_id)
   const listingAssistHandlers = useListingAssistHandlersOptional()
   const { fromCommunityPost, communityPostId } = useCommunityListingAttribution(listing?.id)
@@ -312,14 +321,24 @@ export function ListingScreen({
 
   useEffect(() => {
     setGalleryLightboxOpen(false)
-  }, [hasSideRails])
+  }, [useSwipeGallery])
 
   useEffect(() => {
-    setVariantSelection(getDefaultVariantSelection(groupListingVariations(variations)))
+    const groups = groupListingVariations(variations)
+    const next = getDefaultVariantSelection(groups)
+    // Fashion size guard: never auto-pick Size — shopper must choose explicitly.
+    if (isFashionCategory(listing?.category)) {
+      for (const group of groups) {
+        if (isSizeVariationGroup(group.name)) {
+          delete next[group.name]
+        }
+      }
+    }
+    setVariantSelection(next)
     // `variationKey` changes when options arrive. Depending on the groups array
     // retriggers setState every render (React #185).
     // eslint-disable-next-line react-hooks/exhaustive-deps -- keyed by variation ids
-  }, [listing?.id, variationKey])
+  }, [listing?.id, listing?.category, variationKey])
 
   useEffect(() => {
     if (!listing?.id) return
@@ -560,6 +579,17 @@ export function ListingScreen({
         message: 'Follow this shop to unlock purchase on this listing.',
       })
       return
+    }
+    // Fashion size guard — block add/buy until Size is selected.
+    if (isFashionCategory(listing.category)) {
+      const sizeGroup = variationGroups.find((group) => isSizeVariationGroup(group.name))
+      if (sizeGroup && sizeGroup.options.length > 0 && !variantSelection[sizeGroup.name]) {
+        toast.show('Please select a size', {
+          tone: 'info',
+          message: 'Choose your size before adding this item to cart.',
+        })
+        return
+      }
     }
     if (addingRef.current || (outOfStock && !allowPreorder)) return
     addingRef.current = true
@@ -1000,34 +1030,74 @@ export function ListingScreen({
     </YStack>
   )
 
+  const personalizationBody =
+    listing.personalization_enabled && listing.personalization_instructions?.trim() ? (
+      <Text fontSize={14} color={ui.textSecondary} lineHeight={21}>
+        {listing.personalization_required ? 'Required. ' : ''}
+        {listing.personalization_instructions.trim()}
+        {listing.personalization_char_limit
+          ? ` Up to ${listing.personalization_char_limit} characters.`
+          : ''}
+      </Text>
+    ) : null
+
+  const pdpAccordionSections = [
+    ...(listing.description?.trim()
+      ? [
+          {
+            id: 'description',
+            title: 'Description',
+            content: (
+              <ListingDetailsPanel
+                description={listing.description}
+                showTitle={false}
+                collapsible={false}
+              />
+            ),
+            collapsedHeight: 160,
+          },
+        ]
+      : []),
+    ...(specifications.length > 0
+      ? [
+          {
+            id: 'specification',
+            title: 'Specification',
+            content: <ListingSpecifications specifications={specifications} showTitle={false} />,
+            collapsedHeight: 180,
+          },
+        ]
+      : []),
+    ...(personalizationBody
+      ? [
+          {
+            id: 'personalization',
+            title: 'Personalization',
+            content: personalizationBody,
+            collapsedHeight: 100,
+          },
+        ]
+      : []),
+    ...(shopPolicies
+      ? [
+          {
+            id: 'shipping',
+            title: 'Shipping & returns',
+            content: <ListingShopPolicies policies={shopPolicies} showTitle={false} />,
+            collapsedHeight: 160,
+          },
+        ]
+      : []),
+  ]
+
   const lowerSections = (
     <YStack gap="$4" width="100%">
-      {(listing.description?.trim() || specifications.length > 0) ? (
-        <MarketplaceCard hasSideRails={hasSideRails}>
-          <ListingDetailsPanel description={listing.description} specifications={specifications} />
-        </MarketplaceCard>
-      ) : null}
-
-      {listing.personalization_enabled && listing.personalization_instructions?.trim() ? (
-        <MarketplaceCard hasSideRails={hasSideRails}>
-          <YStack gap="$2" padding="$4">
-            <Text fontSize={16} fontWeight="800" color={ui.text}>
-              Personalization
-            </Text>
-            <Text fontSize={14} color={ui.textSecondary} lineHeight={21}>
-              {listing.personalization_required ? 'Required. ' : ''}
-              {listing.personalization_instructions.trim()}
-              {listing.personalization_char_limit
-                ? ` Up to ${listing.personalization_char_limit} characters.`
-                : ''}
-            </Text>
-          </YStack>
-        </MarketplaceCard>
-      ) : null}
-
-      {shopPolicies ? (
-        <MarketplaceCard hasSideRails={hasSideRails}>
-          <ListingShopPolicies policies={shopPolicies} />
+      {pdpAccordionSections.length > 0 ? (
+        <MarketplaceCard hasSideRails={hasSideRails} gap="$0">
+          <ListingPdpAccordions
+            sections={pdpAccordionSections}
+            defaultValue={pdpAccordionSections[0]?.id}
+          />
         </MarketplaceCard>
       ) : null}
 
@@ -1109,8 +1179,8 @@ export function ListingScreen({
       </YStack>
     ) : null
 
-  // ─── Mobile layout ──────────────────────────────────────────────────────────
-  if (!hasSideRails) {
+  // ─── Phone + tablet layout (swipe gallery) ──────────────────────────────────
+  if (useSwipeGallery) {
     return (
       <YStack flex={1} width="100%" backgroundColor={ui.surfaceMuted} position="relative">
         <FullWidthLayout scroll>
@@ -1175,6 +1245,7 @@ export function ListingScreen({
                   selection={variantSelection}
                   currency={currency}
                   basePrice={listing.price}
+                  category={listing.category}
                   variant="mobile"
                   onSelect={(groupName, variationId) =>
                     setVariantSelection((current) => ({ ...current, [groupName]: variationId }))
@@ -1363,6 +1434,7 @@ export function ListingScreen({
           selection={variantSelection}
           currency={currency}
           basePrice={listing.price}
+          category={listing.category}
           onSelect={(groupName, variationId) =>
             setVariantSelection((current) => ({ ...current, [groupName]: variationId }))
           }

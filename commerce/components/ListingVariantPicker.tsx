@@ -1,4 +1,11 @@
 import { ScrollView, Text, XStack, YStack } from '~/components/ui'
+import { ListingSizeChart } from '~/commerce/components/ListingSizeChart'
+import {
+  isSizeVariationGroup,
+  resolveFashionSizeChart,
+  shouldShowSizeChart,
+  type FashionSizeChart,
+} from '~/commerce/lib/fashion-size-chart'
 import { formatCurrency } from '~/lib/format'
 import type { VariationGroup } from '~/lib/listing-detail'
 import { useAppUi } from '~/lib/theme/useAppUi'
@@ -9,6 +16,8 @@ type ListingVariantPickerProps = {
   currency: string
   basePrice: number
   onSelect: (groupName: string, variationId: string) => void
+  /** Listing category — enables fashion size chart when Size options exist. */
+  category?: string | null
 }
 
 export function ListingVariantPicker({
@@ -17,23 +26,39 @@ export function ListingVariantPicker({
   currency,
   basePrice,
   onSelect,
+  category,
   variant = 'default',
 }: ListingVariantPickerProps & { variant?: 'default' | 'mobile' }) {
   const ui = useAppUi()
 
   if (!groups.length) return null
 
+  const sizeGroup = groups.find((group) => isSizeVariationGroup(group.name))
+  const sizeValues = sizeGroup?.options.map((option) => option.variation_value) ?? []
+  const showChart = shouldShowSizeChart({
+    category,
+    hasSizeGroup: Boolean(sizeGroup),
+  })
+  const chart: FashionSizeChart | null = showChart
+    ? resolveFashionSizeChart(category, sizeValues)
+    : null
+
   if (variant === 'mobile') {
     return (
       <YStack gap="$4" width="100%">
         {groups.map((group) => (
           <YStack key={group.name} gap="$2" width="100%">
-            <Text fontSize={13} color={ui.textMuted} fontWeight="500">
-              {group.name}
-              {selection[group.name]
-                ? `: ${group.options.find((o) => o.id === selection[group.name])?.variation_value ?? ''}`
-                : ''}
-            </Text>
+            <XStack alignItems="center" justifyContent="space-between" gap="$3" width="100%">
+              <Text fontSize={13} color={ui.textMuted} fontWeight="500" flex={1}>
+                {group.name}
+                {selection[group.name]
+                  ? `: ${group.options.find((o) => o.id === selection[group.name])?.variation_value ?? ''}`
+                  : isSizeVariationGroup(group.name)
+                    ? ': Select'
+                    : ''}
+              </Text>
+              {chart && isSizeVariationGroup(group.name) ? <ListingSizeChart chart={chart} /> : null}
+            </XStack>
             <ScrollView horizontal showsHorizontalScrollIndicator={false}>
               <XStack gap="$2" paddingRight="$2">
                 {group.options.map((option) => {
@@ -70,9 +95,12 @@ export function ListingVariantPicker({
     <YStack gap="$4" width="100%">
       {groups.map((group) => (
         <YStack key={group.name} gap="$2" width="100%">
-          <Text fontSize={13} color={ui.text} fontWeight="500">
-            {group.name}
-          </Text>
+          <XStack alignItems="center" justifyContent="space-between" gap="$3" width="100%">
+            <Text fontSize={13} color={ui.text} fontWeight="500" flex={1}>
+              {group.name}
+            </Text>
+            {chart && isSizeVariationGroup(group.name) ? <ListingSizeChart chart={chart} /> : null}
+          </XStack>
           <XStack gap="$2" flexWrap="wrap">
             {group.options.map((option) => {
               const isSelected = selection[group.name] === option.id

@@ -70,7 +70,7 @@ export function useAppLayout() {
   )
 
   /** Fixed card width for horizontal listing carousels, same breakpoints. */
-  const listingCardWidth = isWide ? 220 : isDesktop ? 200 : media.gtSm ? 168 : 160
+  const listingCardWidth = isWide ? 248 : isDesktop ? 224 : media.gtSm ? 188 : 176
 
   return {
     listingGridColumns,

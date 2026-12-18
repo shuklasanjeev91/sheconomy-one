@@ -7,91 +7,34 @@ import { ToastProvider, ToastViewport } from '@tamagui/toast'
 import { lazy, Suspense, type ReactNode } from 'react'
 
 import { AppErrorBoundary } from '~/components/AppErrorBoundary'
+import { BiometricUnlockGate } from '~/components/auth/BiometricUnlockGate'
 import { AppGlobalHosts } from '~/components/navigation/app/AppGlobalHosts'
+import { AppShell } from '~/components/navigation/app/AppShell'
+import { AppReduxProvider as ReduxProvider } from '~/components/providers/AppReduxProvider'
+import { APP_FONT_FAMILY_WEB } from '~/config/fonts'
 import config from '~/config/tamagui.config'
+import { CartProvider } from '~/commerce/hooks/useCart'
+import { FavoritesProvider } from '~/commerce/hooks/useFavorites'
+import { MarketplacePersonalizationProvider } from '~/commerce/context/MarketplacePersonalizationContext'
+import '~/lib/brand/register-suspense-fallback'
+import { CurrencyRatesProvider } from '~/lib/currency/CurrencyRatesProvider'
+import { UserLocationProvider } from '~/lib/location/UserLocationContext'
+import { RegionPreferencesProvider } from '~/lib/locale/RegionPreferencesContext'
+import { ScreenZoomProvider } from '~/lib/zoom/ScreenZoomContext'
 import { screenFillStyle } from '~/lib/platform/viewport'
 import { ExternalAnalyticsScripts } from '~/components/analytics/ExternalAnalyticsScripts'
+import { ScreenZoomRoot } from '~/components/media/ScreenZoomRoot'
 import { useAppFonts } from '~/hooks/useAppFonts'
+import { AiAssistProvider } from '~/providers/AiAssistProvider'
+import { ConnectivityProvider } from '~/providers/ConnectivityProvider'
+import { DictationProvider } from '~/providers/DictationProvider'
+import { PushNotificationsProvider } from '~/providers/PushNotificationsProvider'
 import { SupabaseProvider } from '~/providers/SupabaseProvider'
 import { RouteSeoProvider } from '~/components/seo/RouteSeo'
 
-const ReduxProvider = lazy(() =>
-  import('~/components/providers/AppReduxProvider').then((module) => ({
-    default: module.AppReduxProvider,
-  })),
-)
-const RegionPreferencesProvider = lazy(() =>
-  import('~/lib/locale/RegionPreferencesContext').then((module) => ({
-    default: module.RegionPreferencesProvider,
-  })),
-)
-const CurrencyRatesProvider = lazy(() =>
-  import('~/lib/currency/CurrencyRatesProvider').then((module) => ({
-    default: module.CurrencyRatesProvider,
-  })),
-)
-const UserLocationProvider = lazy(() =>
-  import('~/lib/location/UserLocationContext').then((module) => ({
-    default: module.UserLocationProvider,
-  })),
-)
-const CartProvider = lazy(() =>
-  import('~/commerce/hooks/useCart').then((module) => ({ default: module.CartProvider })),
-)
-const FavoritesProvider = lazy(() =>
-  import('~/commerce/hooks/useFavorites').then((module) => ({
-    default: module.FavoritesProvider,
-  })),
-)
-const MarketplacePersonalizationProvider = lazy(() =>
-  import('~/commerce/context/MarketplacePersonalizationContext').then((module) => ({
-    default: module.MarketplacePersonalizationProvider,
-  })),
-)
+/** Toasts stay lazy — non-blocking; never gate the shell on a spinner. */
 const AppToasts = lazy(() =>
   import('~/components/ui/Toast').then((module) => ({ default: module.AppToasts })),
-)
-
-const AppShell = lazy(() =>
-  import('~/components/navigation/app/AppShell').then((module) => ({
-    default: module.AppShell,
-  })),
-)
-
-const PushNotificationsProvider = lazy(() =>
-  import('~/providers/PushNotificationsProvider').then((module) => ({
-    default: module.PushNotificationsProvider,
-  })),
-)
-const AiAssistProvider = lazy(() =>
-  import('~/providers/AiAssistProvider').then((module) => ({
-    default: module.AiAssistProvider,
-  })),
-)
-const DictationProvider = lazy(() =>
-  import('~/providers/DictationProvider').then((module) => ({
-    default: module.DictationProvider,
-  })),
-)
-const ScreenZoomProvider = lazy(() =>
-  import('~/lib/zoom/ScreenZoomContext').then((module) => ({
-    default: module.ScreenZoomProvider,
-  })),
-)
-const ScreenZoomRoot = lazy(() =>
-  import('~/components/media/ScreenZoomRoot').then((module) => ({
-    default: module.ScreenZoomRoot,
-  })),
-)
-const BiometricUnlockGate = lazy(() =>
-  import('~/components/auth/BiometricUnlockGate').then((module) => ({
-    default: module.BiometricUnlockGate,
-  })),
-)
-const ConnectivityProvider = lazy(() =>
-  import('~/providers/ConnectivityProvider').then((module) => ({
-    default: module.ConnectivityProvider,
-  })),
 )
 
 function NativeRootShell({ children }: { children: ReactNode }) {
@@ -150,12 +93,27 @@ html, body, #root {
   -moz-osx-font-smoothing: grayscale;
   text-rendering: optimizeLegibility;
 }
+html {
+  font-size: 16px;
+}
+body, button, input, textarea, select, option {
+  font-family: ${APP_FONT_FAMILY_WEB};
+  letter-spacing: -0.01em;
+}
 body {
   min-height: 100vh;
   min-height: 100dvh;
   background-color: var(--background, #fef5f9);
   color: var(--color, #1a0a12);
-  font-feature-settings: 'kern' 1, 'liga' 1;
+  font-size: 15px;
+  line-height: 1.55;
+  font-feature-settings: 'kern' 1, 'liga' 1, 'ss01' 1;
+}
+/* Tamagui RN-web text nodes — open tracking for Figtree across every route/tab. */
+[class*="is_Text"],
+[class*="font_body"],
+[class*="font_heading"] {
+  letter-spacing: -0.01em;
 }
 @media (max-width: 1020px) {
   html, body {
@@ -235,43 +193,85 @@ a {
 img {
   max-width: 100%;
 }
-.listing-html-content {
-  width: 100%;
-  color: inherit;
-  font-size: 14px;
-  line-height: 1.7;
+/* Marketplace prose — full card width, justified body (every route/tab). */
+.listing-html-content,
+.sheconomy-prose {
+  display: block;
+  box-sizing: border-box;
+  width: 100% !important;
+  max-width: 100% !important;
+  color: var(--color, #1a0a12);
+  font-family: ${APP_FONT_FAMILY_WEB};
+  font-size: 15px;
+  font-weight: 400;
+  line-height: 1.65;
+  letter-spacing: -0.01em;
+  text-align: justify;
+  text-justify: inter-word;
+  hyphens: auto;
   word-break: break-word;
+  overflow-wrap: anywhere;
+  -webkit-font-smoothing: antialiased;
 }
-.listing-html-content p {
+.listing-html-content p,
+.sheconomy-prose p {
   margin: 0 0 14px;
+  width: 100%;
+  max-width: 100%;
+  text-align: justify;
+  text-justify: inter-word;
+}
+.listing-html-content p:last-child,
+.sheconomy-prose p:last-child {
+  margin-bottom: 0;
 }
 .listing-html-content ul,
-.listing-html-content ol {
+.listing-html-content ol,
+.sheconomy-prose ul,
+.sheconomy-prose ol {
   margin: 0 0 14px;
-  padding-left: 1.25rem;
+  padding-left: 1.2rem;
+  width: 100%;
+  max-width: 100%;
+  text-align: justify;
 }
-.listing-html-content li {
-  margin-bottom: 6px;
+.listing-html-content li,
+.sheconomy-prose li {
+  margin: 0 0 8px;
+  line-height: 1.6;
+  text-align: justify;
 }
 .listing-html-content h1,
 .listing-html-content h2,
 .listing-html-content h3,
-.listing-html-content h4 {
-  margin: 0 0 12px;
+.listing-html-content h4,
+.sheconomy-prose h1,
+.sheconomy-prose h2,
+.sheconomy-prose h3,
+.sheconomy-prose h4 {
+  margin: 0 0 10px;
   color: inherit;
+  font-weight: 700;
+  letter-spacing: -0.02em;
   line-height: 1.35;
+  text-align: left;
 }
-.listing-html-content a {
+.listing-html-content a,
+.sheconomy-prose a {
   color: var(--color9, #D81B60);
   text-decoration: underline;
+  text-underline-offset: 2px;
 }
 .listing-html-content strong,
-.listing-html-content b {
-  font-weight: 600;
+.listing-html-content b,
+.sheconomy-prose strong,
+.sheconomy-prose b {
+  font-weight: 700;
 }
-.listing-html-content img {
-  border-radius: 8px;
-  margin: 8px 0 16px;
+.listing-html-content img,
+.sheconomy-prose img {
+  border-radius: 10px;
+  margin: 8px 0 14px;
 }
 .t_unmounted .is_View,
 .t_unmounted .is_Text,
@@ -333,83 +333,78 @@ function AppProviders({ children }: { children: React.ReactNode }) {
   const deferGlobalHosts =
     isAuthRoute || isSearchRoute
 
+  // Eager shell providers — no Suspense gate / no full-page loader on boot.
   if (Platform.OS === 'web' && (isAuthRoute || isSearchRoute)) {
     return (
-      <Suspense fallback={null}>
-        <ReduxProvider>
-          <SupabaseProvider>
-            <SchemeProvider>
-              <ThemedApp>
-                {isAuthRoute ? (
-                  <AppErrorBoundary scope="AuthRoute">
-                    <RouteSeoProvider>{children}</RouteSeoProvider>
-                  </AppErrorBoundary>
-                ) : (
-                  <CartProvider>
-                    <FavoritesProvider>
-                      <MarketplacePersonalizationProvider>
-                        <AppErrorBoundary scope="SearchRoute">
-                          <RouteSeoProvider>{children}</RouteSeoProvider>
-                        </AppErrorBoundary>
-                      </MarketplacePersonalizationProvider>
-                    </FavoritesProvider>
-                  </CartProvider>
-                )}
-              </ThemedApp>
-            </SchemeProvider>
-          </SupabaseProvider>
-        </ReduxProvider>
-      </Suspense>
+      <ReduxProvider>
+        <SupabaseProvider>
+          <SchemeProvider>
+            <ThemedApp>
+              {isAuthRoute ? (
+                <AppErrorBoundary scope="AuthRoute">
+                  <RouteSeoProvider>{children}</RouteSeoProvider>
+                </AppErrorBoundary>
+              ) : (
+                <CartProvider>
+                  <FavoritesProvider>
+                    <MarketplacePersonalizationProvider>
+                      <AppErrorBoundary scope="SearchRoute">
+                        <RouteSeoProvider>{children}</RouteSeoProvider>
+                      </AppErrorBoundary>
+                    </MarketplacePersonalizationProvider>
+                  </FavoritesProvider>
+                </CartProvider>
+              )}
+            </ThemedApp>
+          </SchemeProvider>
+        </SupabaseProvider>
+      </ReduxProvider>
     )
   }
 
   return (
-    <Suspense fallback={null}>
-      <ReduxProvider>
-        <SupabaseProvider>
-          <RegionPreferencesProvider>
-            <UserLocationProvider>
-              <CurrencyRatesProvider>
-                <PushNotificationsProvider>
-                  <SchemeProvider>
-                    <ThemedApp>
-                      <CartProvider>
-                        <FavoritesProvider>
-                          <MarketplacePersonalizationProvider>
+    <ReduxProvider>
+      <SupabaseProvider>
+        <RegionPreferencesProvider>
+          <UserLocationProvider>
+            <CurrencyRatesProvider>
+              <PushNotificationsProvider>
+                <SchemeProvider>
+                  <ThemedApp>
+                    <CartProvider>
+                      <FavoritesProvider>
+                        <MarketplacePersonalizationProvider>
                           {/* Dictation must wrap AiAssistProvider — the SHERPA sheet
                               renders as a sibling of provider children. */}
-                            <DictationProvider>
-                              <AiAssistProvider>
-                                <ScreenZoomProvider>
-                                  <ScreenZoomRoot>
-                                    <BiometricUnlockGate>
-                                      <ConnectivityProvider>
-                                        <AppErrorBoundary scope="AppShell">
-                                          <RouteSeoProvider>
-                                            {!deferGlobalHosts ? <AppGlobalHosts /> : null}
-                                            <Suspense fallback={null}>
-                                              <AppShell>{children}</AppShell>
-                                            </Suspense>
-                                          </RouteSeoProvider>
-                                        </AppErrorBoundary>
-                                      </ConnectivityProvider>
-                                    </BiometricUnlockGate>
-                                  </ScreenZoomRoot>
-                                </ScreenZoomProvider>
-                              </AiAssistProvider>
-                            </DictationProvider>
-                          </MarketplacePersonalizationProvider>
-                        </FavoritesProvider>
-                      </CartProvider>
-                    </ThemedApp>
-                  </SchemeProvider>
-                </PushNotificationsProvider>
-              </CurrencyRatesProvider>
-            </UserLocationProvider>
-          </RegionPreferencesProvider>
-        </SupabaseProvider>
-      </ReduxProvider>
-    </Suspense>
+                          <DictationProvider>
+                            <AiAssistProvider>
+                              <ScreenZoomProvider>
+                                <ScreenZoomRoot>
+                                  <BiometricUnlockGate>
+                                    <ConnectivityProvider>
+                                      <AppErrorBoundary scope="AppShell">
+                                        <RouteSeoProvider>
+                                          {!deferGlobalHosts ? <AppGlobalHosts /> : null}
+                                          <AppShell>{children}</AppShell>
+                                        </RouteSeoProvider>
+                                      </AppErrorBoundary>
+                                    </ConnectivityProvider>
+                                  </BiometricUnlockGate>
+                                </ScreenZoomRoot>
+                              </ScreenZoomProvider>
+                            </AiAssistProvider>
+                          </DictationProvider>
+                        </MarketplacePersonalizationProvider>
+                      </FavoritesProvider>
+                    </CartProvider>
+                  </ThemedApp>
+                </SchemeProvider>
+              </PushNotificationsProvider>
+            </CurrencyRatesProvider>
+          </UserLocationProvider>
+        </RegionPreferencesProvider>
+      </SupabaseProvider>
+    </ReduxProvider>
   )
 }
 

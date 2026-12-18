@@ -13,6 +13,7 @@ import {
   videoSrcWithFirstFrame,
 } from '~/lib/media/video-thumbnail'
 import { Icons, Image, YStack } from '~/components/ui'
+import { rewriteSupabasePublicUrlToCdn } from '~/lib/media/cdn-url'
 
 type PostMediaSlideProps = {
   item: PostMediaItem
@@ -81,16 +82,17 @@ export function PostMediaSlide({
         : height
   const frameHeight = useResponsive ? responsiveHeight : height
 
-  const provider = parseVideoProvider(item.url)
-  const isEmbedOrVideo = item.kind === 'video' || !!provider || isVideoMediaUrl(item.url)
+  const mediaUrl = rewriteSupabasePublicUrlToCdn(item.url)
+  const provider = parseVideoProvider(mediaUrl)
+  const isEmbedOrVideo = item.kind === 'video' || !!provider || isVideoMediaUrl(mediaUrl)
 
   if (isEmbedOrVideo) {
-    const poster = getVideoPosterUrl(item.url, posterUrl)
+    const poster = getVideoPosterUrl(mediaUrl, posterUrl)
     // Prefer watch/page URL so AutoplayVideo can derive YouTube id + poster.
-    const playSrc = item.url
+    const playSrc = mediaUrl
 
     // Embed hosts (YouTube/Vimeo) always use the in-view autoplay player.
-    if (provider || extractYoutubeId(item.url) || autoplayInView) {
+    if (provider || extractYoutubeId(mediaUrl) || autoplayInView) {
       return (
         <YStack width={frameWidth} height={frameHeight} backgroundColor="#000" overflow="hidden">
           <AutoplayVideo
@@ -121,7 +123,7 @@ export function PostMediaSlide({
             <Image src={poster} width="100%" height="100%" objectFit={fit} alt="" />
           ) : Platform.OS === 'web' ? (
             <video
-              src={videoSrcWithFirstFrame(item.url)}
+              src={videoSrcWithFirstFrame(mediaUrl)}
               muted
               playsInline
               preload="metadata"
@@ -157,7 +159,7 @@ export function PostMediaSlide({
           backgroundColor="#000"
         >
           {createElement('video', {
-            src: videoSrcWithFirstFrame(item.url),
+            src: videoSrcWithFirstFrame(mediaUrl),
             controls: true,
             playsInline: true,
             autoPlay: true,
@@ -177,18 +179,20 @@ export function PostMediaSlide({
         justifyContent="center"
         backgroundColor="#000"
       >
-        <NativeVideoFile uri={item.url} posterUri={poster} autoPlay />
+        <NativeVideoFile uri={mediaUrl} posterUri={poster} autoPlay />
       </YStack>
     )
   }
 
   const image = (
     <Image
-      src={item.url}
+      src={mediaUrl}
       width={frameWidth}
       height={useResponsive ? '100%' : frameHeight}
       objectFit={fit}
       alt=""
+      loading="eager"
+      fetchPriority="high"
       onLoad={(event) => {
         const next = aspectFromLoadEvent(event)
         if (next && next !== aspect) setAspect(next)

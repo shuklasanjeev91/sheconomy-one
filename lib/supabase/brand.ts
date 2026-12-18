@@ -1,4 +1,4 @@
-import { PUBLIC_SUPABASE_URL } from '~/config/supabase-public'
+import { toCdnPublicUrl } from '~/lib/media/cdn-url'
 
 export const SHECONOMY_LOGO_BUCKET = 'sheconomy-logo' as const
 
@@ -22,12 +22,7 @@ const LEGACY_LOGO_PATHS = {
 export type SheconomyLogoVariant = keyof typeof LOGO_PATHS
 
 function publicObjectUrl(objectPath: string): string {
-  const base = PUBLIC_SUPABASE_URL.replace(/\/$/, '')
-  const encoded = objectPath
-    .split('/')
-    .map((segment) => encodeURIComponent(segment))
-    .join('/')
-  return `${base}/storage/v1/object/public/${SHECONOMY_LOGO_BUCKET}/${encoded}`
+  return toCdnPublicUrl(SHECONOMY_LOGO_BUCKET, objectPath)
 }
 
 export function getSheconomyLogoUrl(variant: SheconomyLogoVariant = 'primary') {

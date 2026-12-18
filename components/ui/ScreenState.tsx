@@ -188,7 +188,14 @@ export function EmptyState({
         {title}
       </Text>
       {message ? (
-        <Text fontSize={14} color={ui.textMuted} textAlign="center" maxWidth={360} lineHeight={20}>
+        <Text
+          fontSize={14}
+          color={ui.textMuted}
+          textAlign="center"
+          maxWidth={360}
+          lineHeight={22}
+          letterSpacing={-0.12}
+        >
           {message}
         </Text>
       ) : null}

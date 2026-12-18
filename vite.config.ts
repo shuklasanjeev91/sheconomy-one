@@ -418,6 +418,30 @@ export function parseWebBuildErrors(input) {
                 `          path.unshiftContainer("body", importDeclaration); // sheconomy-setup-first: polyfills before \`one\``,
               )
             },
+            // Web route Suspense: never paint fallback={null} (blank white) if suspend is on.
+            'dist/esm/router/useScreens.mjs': (contents) => {
+              if (!contents || contents.includes('sheconomy-soft-suspense-fallback')) return
+              return contents.replace(
+                /const wrapSuspense = children => \{\s*if \(process\.env\.ONE_SUSPEND_ROUTES === "1" && globalThis\.__ONE_DISABLE_SUSPENSE_ROUTES__ !== true\) return \/\* @__PURE__ \*\/jsx\(Suspense, \{\s*fallback: null,\s*children\s*\}\);/,
+                `const wrapSuspense = children => {
+    // sheconomy-soft-suspense-fallback: soft shell (no spinner) instead of blank white
+    if (process.env.ONE_SUSPEND_ROUTES === "1" && globalThis.__ONE_DISABLE_SUSPENSE_ROUTES__ !== true) return /* @__PURE__ */jsx(Suspense, {
+      fallback: globalThis.__SHECONOMY_SUSPENSE_FALLBACK__ || null,
+      children
+    });`,
+              )
+            },
+            'dist/cjs/router/useScreens.cjs': (contents) => {
+              if (!contents || contents.includes('sheconomy-soft-suspense-fallback')) return
+              return contents.replace(
+                /const wrapSuspense = children => \{\s*if \(process\.env\.ONE_SUSPEND_ROUTES === "1" && globalThis\.__ONE_DISABLE_SUSPENSE_ROUTES__ !== true\) return \/\* @__PURE__ \*\/\(0, import_jsx_runtime\.jsx\)\(import_react\.Suspense, \{\s*fallback: null,\s*children\s*\}\);/,
+                `const wrapSuspense = children => {
+    if (process.env.ONE_SUSPEND_ROUTES === "1" && globalThis.__ONE_DISABLE_SUSPENSE_ROUTES__ !== true) return /* @__PURE__ */(0, import_jsx_runtime.jsx)(import_react.Suspense, {
+      fallback: globalThis.__SHECONOMY_SUSPENSE_FALLBACK__ || null, // sheconomy-soft-suspense-fallback
+      children
+    });`,
+              )
+            },
             // Never hard-reload the SPA shell when One marks a deploy "stale".
             // Also never block tab/link navigation on cold preload waterfalls (100+ modules).
             // NOTE: vxrn skips re-patch when file mtime matches stats — build sets VXRN_FORCE_PATCH=1.
