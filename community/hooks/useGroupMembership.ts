@@ -44,12 +44,18 @@ export function useGroupMembership(groupId?: string | null, groupType?: string |
 
       const soft = hasGroupMembershipState(groupId) && !options?.force
       if (!soft) setIsLoading(true)
-      const next = await ensureGroupMembershipState(user.id, groupId, {
-        force: options?.force,
-      })
-      setState(next)
-      setIsLoading(false)
-      return next
+      try {
+        const next = await ensureGroupMembershipState(user.id, groupId, {
+          force: options?.force,
+        })
+        setState(next)
+        return next
+      } catch {
+        setState(EMPTY)
+        return EMPTY
+      } finally {
+        setIsLoading(false)
+      }
     },
     [groupId, user],
   )
@@ -86,6 +92,8 @@ export function useGroupMembership(groupId?: string | null, groupType?: string |
     return result
   }, [groupId, user])
 
+  const refresh = useCallback(() => load({ force: true }), [load])
+
   return {
     isAuthenticated: !!user,
     isMember: state.isMember,
@@ -95,6 +103,6 @@ export function useGroupMembership(groupId?: string | null, groupType?: string |
     isToggling,
     join,
     leave,
-    refresh: () => load({ force: true }),
+    refresh,
   }
 }

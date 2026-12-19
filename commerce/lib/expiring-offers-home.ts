@@ -1,6 +1,7 @@
 import { fetchAvailableOffers } from '~/commerce/lib/discounts'
 import type { AvailableOffer } from '~/commerce/lib/offer-utils'
 import { commerceRoutes } from '~/lib/routes'
+import { toUserFacingError } from '~/lib/errors/user-facing'
 
 export type ExpiringOfferHomeCard = {
   id: string
@@ -49,7 +50,7 @@ export async function fetchExpiringOfferHomeCards(
     const offers = await fetchAvailableOffers()
     return { cards: buildExpiringOfferHomeCards(offers, Date.now(), limit), error: null }
   } catch (error) {
-    const message = error instanceof Error ? error.message : 'Could not load offers'
+    const message = toUserFacingError(error, 'Could not load offers')
     return { cards: [], error: message }
   }
 }

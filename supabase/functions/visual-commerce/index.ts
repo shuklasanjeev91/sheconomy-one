@@ -483,27 +483,28 @@ Deno.serve(async (req) => {
         : 'jpg'
     const resultPath = `${userId}/${listingId}/${crypto.randomUUID()}.${ext}`
     const bytes = decodeBase64(generated.data)
-
-    const { error: uploadError } = await admin.storage.from(BUCKET).upload(resultPath, bytes, {
-      contentType: generated.mimeType.startsWith('image/') ? generated.mimeType : 'image/jpeg',
-      upsert: true,
-    })
-    if (uploadError) {
-      return jsonResponse({ error: uploadError.message || 'Could not store preview result.' }, 500)
+    const contentType = generated.mimeType.startsWith('image/') ? generated.mimeType : 'image/jpeg'
+    const { cloudFrontUrlForKey, putObjectS3 } = await import('../_shared/aws-s3.ts')
+    try {
+      await putObjectS3(`${BUCKET}/${resultPath}`, bytes, contentType)
+    } catch (uploadError) {
+      return jsonResponse(
+        {
+          error:
+            uploadError instanceof Error
+              ? uploadError.message
+              : 'Could not store preview result.',
+        },
+        500,
+      )
     }
 
-    const { data: signed, error: signError } = await admin.storage
-      .from(BUCKET)
-      .createSignedUrl(resultPath, SIGNED_URL_SECONDS)
-
-    if (signError || !signed?.signedUrl) {
-      return jsonResponse({ error: signError?.message || 'Could not create preview URL.' }, 500)
-    }
+    const resultUrl = cloudFrontUrlForKey(`${BUCKET}/${resultPath}`)
 
     return jsonResponse({
       mode: action,
       placement: action === 'view_in_space' ? placement : null,
-      resultUrl: signed.signedUrl,
+      resultUrl,
       resultPath,
       expiresInSeconds: SIGNED_URL_SECONDS,
       listingId,

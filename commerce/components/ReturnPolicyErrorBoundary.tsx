@@ -5,6 +5,7 @@ import { DevOnlyErrorFallback } from '~/components/DevOnlyErrorFallback'
 import { logger } from '~/lib/api'
 import { toFriendlyReturnPolicyError } from '~/lib/return-policy/return-policy.errors'
 import { RETURN_POLICY_UI_COPY } from '~/lib/return-policy/return-policy-ui.copy'
+import { toUserFacingError } from '~/lib/errors/user-facing'
 
 type Props = {
   children: ReactNode
@@ -27,7 +28,7 @@ export class ReturnPolicyErrorBoundary extends Component<Props, State> {
   componentDidCatch(error: Error, info: ErrorInfo) {
     logger.error('Unhandled return policy error', {
       scope: this.props.scope ?? 'return-policy',
-      message: error.message,
+      message: toUserFacingError(error, 'Please try again.'),
       stack: error.stack,
       componentStack: info.componentStack,
       platform: Platform.OS,

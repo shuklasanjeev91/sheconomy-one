@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import { useRouter, type Href } from 'one'
+import { toUserFacingError } from '~/lib/errors/user-facing'
 
 import {
   Badge,
@@ -62,14 +63,19 @@ export default function AdminPaymentsPage() {
 
   async function load() {
     setLoading(true)
-    const { data, error: loadError } = await supabase
-      .from('order_payments')
-      .select('*')
-      .order('created_at', { ascending: false })
-      .limit(200)
-    if (loadError) setError(loadError.message)
-    else setRows((data as PaymentRow[]) ?? [])
-    setLoading(false)
+    try {
+      const { data, error: loadError } = await supabase
+        .from('order_payments')
+        .select('*')
+        .order('created_at', { ascending: false })
+        .limit(200)
+      if (loadError) setError(toUserFacingError(loadError, 'Could not complete that admin action.'))
+      else setRows((data as PaymentRow[]) ?? [])
+    } catch (error) {
+      setError(toUserFacingError(error, 'Could not complete that admin action.'))
+    } finally {
+      setLoading(false)
+    }
   }
 
   const filtered = useMemo(() => {

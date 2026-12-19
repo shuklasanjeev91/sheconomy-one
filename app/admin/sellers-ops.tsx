@@ -4,6 +4,7 @@ import { adminListSellers } from '~/lib/admin/ops'
 import { Button, Spinner, Text, XStack, YStack, useAppToast } from '~/components/ui'
 import { useAppUi } from '~/lib/theme/useAppUi'
 import { formatCurrency } from '~/lib/format'
+import { toUserFacingError } from '~/lib/errors/user-facing'
 
 type SellerRow = Awaited<ReturnType<typeof adminListSellers>>['data'] extends {
   sellers: infer S
@@ -21,13 +22,18 @@ export default function AdminSellersOpsPage() {
 
   const load = useCallback(async () => {
     setLoading(true)
-    const result = await adminListSellers(80)
-    setLoading(false)
-    if (result.error) {
-      toast.show('Could not load sellers', { tone: 'danger', message: result.error })
-      return
+    try {
+      const result = await adminListSellers(80)
+      if (result.error) {
+        toast.show('Could not load sellers', { tone: 'danger', message: toUserFacingError(result.error, 'Please try again.') })
+        return
+      }
+      setRows(result.data?.sellers ?? [])
+    } catch (error) {
+      toast.show('Could not load sellers', { tone: 'danger', message: toUserFacingError(error, 'Please try again.') })
+    } finally {
+      setLoading(false)
     }
-    setRows(result.data?.sellers ?? [])
   }, [toast])
 
   useEffect(() => {

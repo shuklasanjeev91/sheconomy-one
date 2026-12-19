@@ -57,13 +57,34 @@ describe('toUserFacingError', () => {
       'Please pick a delivery address',
     )
   })
+
+  it('hides postgres uuid syntax errors in production', () => {
+    setDev(false)
+    expect(toUserFacingError('invalid input syntax for type uuid: \"artissans-craft\"')).toBe(
+      'Something went wrong. Please try again shortly.',
+    )
+  })
+
+  it('hides postgres constraint text in production', () => {
+    setDev(false)
+    expect(
+      toUserFacingError(
+        'new row for relation "listings" violates check constraint "listings_price_check"',
+      ),
+    ).toBe('Something went wrong. Please try again shortly.')
+  })
 })
 
 describe('developerErrorText', () => {
-  it('returns null in production', () => {
+  it('returns friendly copy in production', () => {
     setDev(false)
-    expect(developerErrorText(new Error('boom'))).toBeNull()
-    expect(developerErrorText('network failed')).toBeNull()
+    expect(developerErrorText(new Error('boom'))).toBe(
+      'Something went wrong. Please try again shortly.',
+    )
+    expect(developerErrorText('network failed')).toBe(
+      'Something went wrong. Please try again shortly.',
+    )
+    expect(developerErrorText(null)).toBeNull()
   })
 
   it('returns the raw message in __DEV__', () => {

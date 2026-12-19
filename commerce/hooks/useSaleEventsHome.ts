@@ -12,10 +12,15 @@ export function useSaleEventsHome(limit = 3) {
   const [loading, setLoading] = useState(true)
 
   const reload = useCallback(async () => {
-    setLoading(true)
-    const result = await fetchBuyerSaleEventHomeCards(limit)
-    setCards(result.cards)
-    setLoading(false)
+    try {
+      setLoading(true)
+      const result = await fetchBuyerSaleEventHomeCards(limit)
+      setCards(result.cards)
+    } catch {
+      // Keep the rail usable if the fetch throws.
+    } finally {
+      setLoading(false)
+    }
   }, [limit])
 
   useEffect(() => {

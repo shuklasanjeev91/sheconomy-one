@@ -1,0 +1,16 @@
+---
+description: Keep SHErpa as one permissioned assistant with confirmation-gated writes
+alwaysApply: true
+---
+
+# SHErpa core
+
+- One conversation. Route with `routeSherpaAgent` / `lib/ai/agents.ts`. Do not
+  add a second chatbot.
+- Keep `/v1/assist` and `/v1/rank` compatible. Send legacy `sherpa_agent` family
+  plus `sherpa_specialist`.
+- Do not create a second AI backend. Owned host source is not in this repo.
+- Writes go through `lib/ai/tools.ts` + confirmation. Never silent publish.
+- If SHErpa is down, show a friendly retry. Do not blank the app.
+- Develop → staging → production. This engine’s schema starts on developer
+  Supabase only.

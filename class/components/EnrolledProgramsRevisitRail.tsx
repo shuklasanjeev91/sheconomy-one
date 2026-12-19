@@ -29,12 +29,17 @@ export function EnrolledProgramsRevisitRail({ mediaType }: EnrolledProgramsRevis
       return
     }
     setLoading(true)
-    const { programs: rows } = await fetchEnrolledPrograms(user.id)
-    const filtered = mediaType
-      ? rows.filter((program) => program.media_type === mediaType)
-      : rows
-    setPrograms(filtered.slice(0, 8))
-    setLoading(false)
+    try {
+      const { programs: rows } = await fetchEnrolledPrograms(user.id)
+      const filtered = mediaType
+        ? rows.filter((program) => program.media_type === mediaType)
+        : rows
+      setPrograms(filtered.slice(0, 8))
+    } catch {
+      setPrograms([])
+    } finally {
+      setLoading(false)
+    }
   }, [mediaType, user?.id])
 
   useEffect(() => {

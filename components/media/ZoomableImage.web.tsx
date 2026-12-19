@@ -7,6 +7,7 @@ import {
   useRef,
 } from 'react'
 
+import { normalizePublicMediaUrl } from '~/lib/media/cdn-url'
 import {
   IMAGE_ZOOM_MAX,
   IMAGE_ZOOM_MIN,
@@ -40,9 +41,10 @@ export type ZoomableImageProps = {
 /** LinkedIn-style zoom for web: multi-step +/−, wheel, pinch, double-click. */
 export const ZoomableImage = forwardRef<ZoomableImageHandle, ZoomableImageProps>(
   function ZoomableImage(
-    { uri, alt = '', onZoomChange, onScaleChange, onTap, onSwipeLeft, onSwipeRight },
+    { uri: rawUri, alt = '', onZoomChange, onScaleChange, onTap, onSwipeLeft, onSwipeRight },
     ref,
   ) {
+    const uri = normalizePublicMediaUrl(rawUri) || rawUri
     const rootRef = useRef<HTMLDivElement | null>(null)
     const imgRef = useRef<HTMLImageElement | null>(null)
     const scale = useRef(1)

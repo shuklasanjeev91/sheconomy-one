@@ -122,7 +122,7 @@ import { useMeetingUiVisibility } from '~/co-work/hooks/useMeetingUiVisibility'
 import { useMeetingFullscreen } from '~/co-work/hooks/useMeetingFullscreen'
 import { useKeyboardBottomInset } from '~/hooks/useKeyboardVisible'
 import { supportsMeetingVideo } from '~/lib/platform/capabilities'
-import { developerErrorText } from '~/lib/errors/user-facing'
+import { toUserFacingError } from '~/lib/errors/user-facing'
 import {
   describeMeetingWebScreenShare,
   detectMeetingWebCapabilities,
@@ -620,7 +620,7 @@ function MeetingReconnectFallback({
         </Text>
         {error ? (
           <Text color={coworkUi.danger} textAlign="center" maxWidth={460}>
-            {developerErrorText(error)}
+            {toUserFacingError(error, 'Could not join this meeting. Please try again.')}
           </Text>
         ) : null}
         <XStack gap="$3" flexWrap="wrap" justifyContent="center">

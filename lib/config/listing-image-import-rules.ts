@@ -51,6 +51,9 @@ export const LISTING_IMAGE_HOST_ALLOWLIST = {
     'zsaqrrzwygzwrlzgymxk.supabase.co',
     'dfasp73o8frrg.cloudfront.net',
     'cdn.shopify.com',
+    'drive.google.com',
+    'docs.google.com',
+    'lh3.googleusercontent.com',
   ],
   wildcardSuffixes: [
     '.dropboxusercontent.com',
@@ -72,6 +75,7 @@ export const LISTING_IMAGE_HOST_ALLOWLIST = {
     '.cloudfront.net',
     '.shopify.com',
     '.myshopify.com',
+    '.googleusercontent.com',
   ],
 } as const
 

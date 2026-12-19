@@ -43,17 +43,24 @@ export function ShopLegalScreen({ docType }: ShopLegalScreenProps) {
     }
     let cancelled = false
     setLoading(true)
-    void fetchShopLegalDocument(shop.id, docType).then((result) => {
-      if (cancelled) return
-      if (result.data) {
-        setTitle(result.data.title || defaultShopLegalTitle(docType))
-        setBody(result.data.body_markdown)
-      } else {
+    void fetchShopLegalDocument(shop.id, docType)
+      .then((result) => {
+        if (cancelled) return
+        if (result.data) {
+          setTitle(result.data.title || defaultShopLegalTitle(docType))
+          setBody(result.data.body_markdown)
+        } else {
+          setTitle(defaultShopLegalTitle(docType))
+          setBody(null)
+        }
+        setLoading(false)
+      })
+      .catch(() => {
+        if (cancelled) return
         setTitle(defaultShopLegalTitle(docType))
         setBody(null)
-      }
-      setLoading(false)
-    })
+        setLoading(false)
+      })
     return () => {
       cancelled = true
     }

@@ -1,7 +1,7 @@
 /**
  * Files posted in meeting chat. The upload lives in the `chat-files` bucket
  * under `meetings/<meeting>/<sender>/`; the chat row stores only the path in
- * `metadata.attachment`, and every client signs its own short-lived URL.
+ * `metadata.attachment`. Clients resolve playback via CloudFront (not Supabase).
  */
 import {
   detectMeetingContentKind,
@@ -9,6 +9,7 @@ import {
   type MeetingContentKind,
 } from '~/co-work/lib/meeting-content-share'
 import type { MeetingChatAttachment, MeetingChatMessage } from '~/co-work/lib/types'
+import { MEDIA_CDN_HOST, storagePathToCdnUrl } from '~/lib/media/cdn-url'
 
 export const MEETING_CHAT_ATTACHMENT_BUCKET = 'chat-files'
 export const MEETING_CHAT_MAX_PHOTOS = 10
@@ -54,19 +55,31 @@ export function parseMeetingChatAttachmentMetadata(
   return parseStoredAttachment((metadata as { attachment?: unknown }).attachment, meetingId, senderId)
 }
 
-/** Signed URL that `createSignedUrl` returns for `path` in this project. */
+/** CloudFront (or legacy signed) URL for this attachment path. */
 export function isSignedMeetingChatAttachmentUrl(url: unknown, path: string, storageOrigin: string): url is string {
-  if (typeof url !== 'string' || !/^https:\/\//i.test(storageOrigin)) return false
+  if (typeof url !== 'string') return false
+  const cdn = storagePathToCdnUrl(MEETING_CHAT_ATTACHMENT_BUCKET, path)
+  if (url === cdn || url.startsWith(`${cdn}?`)) return true
+  if (!/^https:\/\//i.test(storageOrigin)) return false
   const base = encodeURI(
     `${storageOrigin.replace(/\/+$/, '')}/storage/v1/object/sign/${MEETING_CHAT_ATTACHMENT_BUCKET}/${path}`,
   )
-  return url.startsWith(`${base}?`)
+  if (url.startsWith(`${base}?`)) return true
+  // Accept CloudFront host + path even if encoding differs slightly.
+  try {
+    const parsed = new URL(url)
+    if (parsed.hostname !== MEDIA_CDN_HOST) return false
+    const expected = `/${MEETING_CHAT_ATTACHMENT_BUCKET}/${path}`.replace(/\/+/g, '/')
+    return decodeURIComponent(parsed.pathname) === expected || parsed.pathname.endsWith(`/${path}`)
+  } catch {
+    return false
+  }
 }
 
 /**
  * Realtime chat payloads are untrusted: keep the attachment only when it points
- * into the sender's folder for this meeting, and drop a URL that is not this
- * project's signed URL for that exact file.
+ * into the sender's folder for this meeting, and drop a URL that is not the
+ * CloudFront (or legacy signed) URL for that exact file.
  */
 export function sanitizeRemoteMeetingChatMessage(
   message: MeetingChatMessage,
@@ -75,8 +88,9 @@ export function sanitizeRemoteMeetingChatMessage(
   if (!message.attachment) return message
   const stored = parseStoredAttachment(message.attachment, message.meeting_id, message.sender_id)
   if (!stored) return { ...message, attachment: null }
+  const preferred = storagePathToCdnUrl(MEETING_CHAT_ATTACHMENT_BUCKET, stored.path)
   const url = isSignedMeetingChatAttachmentUrl(message.attachment.url, stored.path, storageOrigin)
-    ? message.attachment.url
+    ? preferred
     : null
   return { ...message, attachment: { ...stored, url } }
 }

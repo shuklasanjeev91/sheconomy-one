@@ -7,7 +7,6 @@ import {
   Icons,
   Paragraph,
   Skeleton,
-  Spinner,
   Text,
   XStack,
   YStack,
@@ -36,11 +35,13 @@ import { useShopReviews } from '~/commerce/hooks/useShopReviews'
 import type { ListingSummary } from '~/commerce/lib/commerce'
 import type { ShopLoaderResult } from '~/commerce/lib/shop-loader'
 import { hasVisibleReviews } from '~/commerce/lib/reviews'
+import { listingShopperPrice } from '~/lib/listing/product-catalog'
 import { formatShopCountry } from '~/commerce/lib/shop-location'
 import { FullWidthLayout, PageSection, StickyRail } from '~/components/layout'
 import { getShadowStyle, radius } from '~/config/tokens'
 import { useVendorShops } from '~/hooks/useVendorShops'
 import { useProfile } from '~/hooks/useProfile'
+import { toUserFacingError } from '~/lib/errors/user-facing'
 import { commerceRoutes } from '~/lib/routes'
 import { useAppUi } from '~/lib/theme/useAppUi'
 import { usePageSeo } from '~/components/seo/RouteSeo'
@@ -60,9 +61,9 @@ function sortListings(items: ListingSummary[], sort: ShopSort): ListingSummary[]
   const next = [...items]
   switch (sort) {
     case 'price-asc':
-      return next.sort((a, b) => a.price - b.price)
+      return next.sort((a, b) => listingShopperPrice(a) - listingShopperPrice(b))
     case 'price-desc':
-      return next.sort((a, b) => b.price - a.price)
+      return next.sort((a, b) => listingShopperPrice(b) - listingShopperPrice(a))
     case 'newest':
       return next.sort(
         (a, b) =>
@@ -181,7 +182,9 @@ export function ShopScreen(
             <Text fontWeight="600" fontSize={22} color={ui.text}>
               Shop not found
             </Text>
-            <Paragraph color={ui.textSecondary}>{error ?? 'This shop could not be loaded.'}</Paragraph>
+            <Paragraph color={ui.textSecondary}>
+              {error ? toUserFacingError(error, 'This shop could not be loaded.') : 'This shop could not be loaded.'}
+            </Paragraph>
             <AppLink href={commerceRoutes.home} asChild>
               <Button tone="primary" size="$4" borderRadius={8} alignSelf="flex-start">
                 Browse marketplace
@@ -197,6 +200,8 @@ export function ShopScreen(
   const shopCountry = formatShopCountry(shop.address)
   const hasReviews = hasVisibleReviews(shopReviewSummary) || shopReviews.length > 0
   const listingsCount = listingsFeed.items.length
+  const listingsCountReady = !listingsFeed.isLoading || listingsCount > 0
+  const shopListingsCount = listingsCountReady ? listingsCount : null
   const announcement = shopAnnouncementFromMetadata(shop.shop_metadata)
   const shopSlug = String(slug ?? shop.slug ?? shop.id)
 
@@ -242,7 +247,7 @@ export function ShopScreen(
       address={shop.address}
       shopCreatedAt={shop.created_at}
       shopCurrency={shop.shop_currency}
-      listingsCount={listingsCount}
+      listingsCount={shopListingsCount}
       ownerUserId={shop.owner?.id}
       onBrowseProducts={() => setTab('products')}
     />
@@ -261,7 +266,7 @@ export function ShopScreen(
           ownerBlueVerified={shop.owner?.blue_verified}
           reviewSummary={shopReviewSummary}
           hasReviews={hasVisibleReviews(shopReviewSummary)}
-          listingsCount={listingsCount}
+          listingsCount={shopListingsCount}
           country={shopCountry}
           websiteUrl={shop.website_url}
           ownerUserId={shop.owner?.id}
@@ -355,8 +360,10 @@ export function ShopScreen(
                       Results
                     </Text>
                     <Text fontSize={13} color={ui.textSecondary}>
-                      {listingsCount}
-                      {listingsFeed.hasMore ? '+' : ''} result{listingsCount === 1 ? '' : 's'} for{' '}
+                      {shopListingsCount == null
+                        ? 'Loading results'
+                        : `${listingsCount}${listingsFeed.hasMore ? '+' : ''} result${listingsCount === 1 ? '' : 's'}`}{' '}
+                      for{' '}
                       <Text fontWeight="600" color={ui.text}>
                         {shop.shop_name}
                       </Text>
@@ -396,8 +403,35 @@ export function ShopScreen(
                 </YStack>
 
                 {listingsFeed.isLoading ? (
-                  <YStack paddingVertical="$8" alignItems="center">
-                    <Spinner size="large" />
+                  <XStack gap="$3" flexWrap="wrap" width="100%">
+                    {Array.from({ length: 4 }).map((_, index) => (
+                      <YStack key={index} flex={1} minWidth={140} gap="$2">
+                        <Skeleton height={210} width="100%" borderRadius={16} />
+                        <Skeleton height={14} width="70%" borderRadius={4} />
+                      </YStack>
+                    ))}
+                  </XStack>
+                ) : listingsFeed.error && listingsCount === 0 ? (
+                  <YStack
+                    alignItems="center"
+                    justifyContent="center"
+                    paddingVertical="$10"
+                    gap="$3"
+                    borderRadius={8}
+                    backgroundColor={ui.surface}
+                    borderWidth={1}
+                    borderColor={ui.borderSubtle}
+                  >
+                    <Icons.Store size={32} color={ui.textMuted} />
+                    <Text fontWeight="700" fontSize={16} color={ui.text}>
+                      Could not load products
+                    </Text>
+                    <Text color={ui.textMuted} fontSize={14} textAlign="center" maxWidth={320}>
+                      Please try again in a moment.
+                    </Text>
+                    <Button tone="outline" onPress={() => void listingsFeed.refresh()}>
+                      Retry
+                    </Button>
                   </YStack>
                 ) : listingsCount === 0 ? (
                   <YStack
@@ -420,7 +454,11 @@ export function ShopScreen(
                   </YStack>
                 ) : (
                   <YStack gap="$4" width="100%">
-                    <ListingGrid listings={sortedListings} columns={gridColumns} />
+                    <ListingGrid
+                      listings={sortedListings}
+                      columns={gridColumns}
+                      priorityCount={2}
+                    />
                     <LoadMoreSentinel
                       hasMore={listingsFeed.hasMore}
                       isLoadingMore={listingsFeed.isLoadingMore}
@@ -476,7 +514,11 @@ export function ShopScreen(
                 <FactRow label="Location" value={shopCountry ?? '—'} />
                 <FactRow
                   label="Products"
-                  value={`${listingsCount}${listingsFeed.hasMore ? '+' : ''}`}
+                  value={
+                    shopListingsCount == null
+                      ? 'Loading'
+                      : `${listingsCount}${listingsFeed.hasMore ? '+' : ''}`
+                  }
                 />
                 {shop.shop_currency ? (
                   <FactRow label="Currency" value={shop.shop_currency} />

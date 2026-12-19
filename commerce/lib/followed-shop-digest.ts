@@ -3,6 +3,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage'
 import type { FollowedShopSummary } from '~/commerce/lib/shop-follows'
 import { fetchActiveListingCards, fetchListingsByIds } from '~/commerce/lib/commerce'
 import type { ListingSummary } from '~/lib/supabase/commerce'
+import { listingShopperPrice } from '~/lib/listing/product-catalog'
 
 const PRICE_BASELINE_KEY = 'sheconomy:followed-shop-digest:price-baseline'
 const MAX_SECTION_ITEMS = 4
@@ -112,7 +113,10 @@ export function buildFollowedShopDigest(input: {
     .filter((item) => item.shop_id && followedShopIds.has(item.shop_id))
     .map((item) => {
       const previousPrice = input.priceBaseline[item.id] ?? null
-      const priceDropAmount = previousPrice && previousPrice > item.price ? previousPrice - item.price : 0
+      const priceDropAmount =
+        previousPrice && previousPrice > listingShopperPrice(item)
+          ? previousPrice - listingShopperPrice(item)
+          : 0
       const freshnessDays = daysSince(item.created_at, nowMs)
       let score = 60
       if (freshnessDays != null) score += Math.max(0, 14 - Math.min(freshnessDays, 14))
@@ -137,7 +141,10 @@ export function buildFollowedShopDigest(input: {
   const priceDropCandidates = allListings
     .map((item) => {
       const previousPrice = input.priceBaseline[item.id] ?? null
-      const priceDropAmount = previousPrice && previousPrice > item.price ? previousPrice - item.price : 0
+      const priceDropAmount =
+        previousPrice && previousPrice > listingShopperPrice(item)
+          ? previousPrice - listingShopperPrice(item)
+          : 0
       if (priceDropAmount <= 0) return null
       const freshnessDays = daysSince(item.created_at, nowMs)
       let score = 70 + Math.min(50, Math.round(priceDropAmount / 10))
@@ -161,7 +168,10 @@ export function buildFollowedShopDigest(input: {
     .filter((item) => item.shop_id && followedShopIds.has(item.shop_id))
     .map((item) => {
       const previousPrice = input.priceBaseline[item.id] ?? null
-      const priceDropAmount = previousPrice && previousPrice > item.price ? previousPrice - item.price : 0
+      const priceDropAmount =
+        previousPrice && previousPrice > listingShopperPrice(item)
+          ? previousPrice - listingShopperPrice(item)
+          : 0
       const freshnessDays = daysSince(item.created_at, nowMs)
       let score = 50
       if (priceDropAmount > 0) score += Math.min(40, Math.round(priceDropAmount / 10))
@@ -255,7 +265,7 @@ async function writeFollowedShopDigestPriceBaseline(value: PriceBaselineMap) {
 export async function persistFollowedShopDigestPriceBaseline(items: ListingSummary[]) {
   if (!items.length) return
   const current = await readFollowedShopDigestPriceBaseline()
-  for (const item of items) current[item.id] = item.price
+  for (const item of items) current[item.id] = listingShopperPrice(item)
   await writeFollowedShopDigestPriceBaseline(current)
 }
 

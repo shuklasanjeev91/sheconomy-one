@@ -26,14 +26,19 @@ export function useSavedNotesRevisit(limit = 6) {
       }
       const key = savedPostsRevisitKey(user.id)
       if (force) invalidateRevisit(key)
-      setLoading(true)
-      const result = await getOrFetchRevisit(
-        key,
-        () => fetchSavedCommunityPosts(user.id),
-        force ? 0 : undefined,
-      )
-      setCards(buildSavedNotesRevisitCards(result.items, limit))
-      setLoading(false)
+      try {
+        setLoading(true)
+        const result = await getOrFetchRevisit(
+          key,
+          () => fetchSavedCommunityPosts(user.id),
+          force ? 0 : undefined,
+        )
+        setCards(buildSavedNotesRevisitCards(result.items, limit))
+      } catch {
+        // Keep the rail usable if the fetch throws.
+      } finally {
+        setLoading(false)
+      }
     },
     [limit, user?.id],
   )

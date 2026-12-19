@@ -11,15 +11,17 @@ import {
 } from '~/class/lib/playlists'
 import { getProgramSlug } from '~/class/lib/programs'
 import { FullWidthLayout, PageCenter } from '~/components/layout'
-import { Button, Spinner, Text, XStack, YStack, useAppToast, useMedia } from '~/components/ui'
+import { Button, Spinner, Text, XStack, YStack, useAppToast } from '~/components/ui'
+import { useStableMedia } from '~/hooks/useStableMedia'
 import { classRoutes } from '~/lib/routes'
 import { useAppUi } from '~/lib/theme/useAppUi'
+import { toUserFacingError } from '~/lib/errors/user-facing'
 
 export function PlaylistDetailScreen() {
   const ui = useAppUi()
   const toast = useAppToast()
   const router = useRouter()
-  const media = useMedia()
+  const media = useStableMedia()
   const { id } = useParams<{ id: string }>()
   const playlistId = id ?? ''
   const [data, setData] = useState<PlaylistWithPrograms | null>(null)
@@ -28,15 +30,27 @@ export function PlaylistDetailScreen() {
   const cardWidth = media.gtLg ? 280 : media.gtSm ? 220 : 168
 
   useEffect(() => {
-    if (!playlistId) return
+    if (!playlistId) {
+      setData(null)
+      setError('Playlist not found')
+      setLoading(false)
+      return
+    }
     let active = true
     setLoading(true)
-    void fetchPlaylistWithPrograms(playlistId).then(({ result, error: fetchError }) => {
-      if (!active) return
-      setData(result)
-      setError(fetchError)
-      setLoading(false)
-    })
+    void fetchPlaylistWithPrograms(playlistId)
+      .then(({ result, error: fetchError }) => {
+        if (!active) return
+        setData(result)
+        setError(fetchError ? toUserFacingError(fetchError, 'This playlist could not be loaded.') : null)
+        setLoading(false)
+      })
+      .catch(() => {
+        if (!active) return
+        setData(null)
+        setError('Could not load this playlist')
+        setLoading(false)
+      })
     return () => {
       active = false
     }

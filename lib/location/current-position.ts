@@ -22,6 +22,12 @@ type GetCurrentPositionOptions = {
   persist?: boolean
   maximumAgeMs?: number
   timeoutMs?: number
+  /**
+   * When false, never show a permission dialog — return early unless location
+   * was already granted (web / iOS / Android). Default true for user-gesture
+   * flows (map pin, “Enable location”, onboarding).
+   */
+  allowPrompt?: boolean
 }
 
 function geolocationErrorMessage(error: unknown): {
@@ -78,8 +84,22 @@ export async function getCurrentPosition(
   const persist = options.persist !== false
   const maximumAge = options.maximumAgeMs ?? 15 * 60 * 1000
   const timeout = options.timeoutMs ?? 12_000
+  const allowPrompt = options.allowPrompt !== false
 
   try {
+    // Soft callers (app boot) must not trigger the OS/browser permission sheet.
+    if (!allowPrompt) {
+      const status = await getLocationPermissionStatus()
+      if (status !== 'granted') {
+        return {
+          coords: null,
+          accuracy: null,
+          permission: status,
+          error: null,
+        }
+      }
+    }
+
     if (Platform.OS === 'web') {
       if (typeof navigator === 'undefined' || !navigator.geolocation) {
         return {

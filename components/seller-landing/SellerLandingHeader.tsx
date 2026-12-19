@@ -7,8 +7,7 @@ import { useAppLayout } from '~/hooks/useAppLayout'
 import { useAppUi } from '~/lib/theme/useAppUi'
 
 const WHATSAPP_URL = 'https://wa.me/918448991181?text=Hi, I want to sell on Sheconomy'
-const LOGO_URL =
-  'https://zsaqrrzwygzwrlzgymxk.supabase.co/storage/v1/object/public/sheconomy-logo/80x80.png'
+const LOGO_URL = 'https://dfasp73o8frrg.cloudfront.net/sheconomy-logo/80x80.png'
 
 type SellerLandingHeaderProps = {
   onScrollToForm: () => void

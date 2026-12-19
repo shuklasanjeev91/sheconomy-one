@@ -78,11 +78,17 @@ export function PeopleScreen({ initialTab, profileHandle }: PeopleScreenProps) {
   useEffect(() => {
     if (profileHandle) {
       setIsResolving(true)
-      fetchPublicProfile(profileHandle).then(({ data }) => {
-        setSubjectId(data?.id ?? null)
-        setSubjectName(data?.full_name || data?.username || 'Member')
-        setIsResolving(false)
-      })
+      fetchPublicProfile(profileHandle)
+        .then(({ data }) => {
+          setSubjectId(data?.id ?? null)
+          setSubjectName(data?.full_name || data?.username || 'Member')
+          setIsResolving(false)
+        })
+        .catch(() => {
+          setSubjectId(null)
+          setSubjectName('Member')
+          setIsResolving(false)
+        })
       return
     }
 

@@ -24,14 +24,19 @@ export function useWishlistPriceDropHome(limit = 6) {
       return
     }
 
-    setLoading(true)
-    const [listings, savedFromCart] = await Promise.all([
-      fetchListingsByIds(favorites.favoriteIds.slice(0, 24)),
-      readSavedFromCartWishlistMap(),
-    ])
-    const result = buildWishlistReactivation({ items: listings, savedFromCart })
-    setCards(buildWishlistPriceDropCards(result.sections, limit))
-    setLoading(false)
+    try {
+      setLoading(true)
+      const [listings, savedFromCart] = await Promise.all([
+        fetchListingsByIds(favorites.favoriteIds.slice(0, 24)),
+        readSavedFromCartWishlistMap(),
+      ])
+      const result = buildWishlistReactivation({ items: listings, savedFromCart })
+      setCards(buildWishlistPriceDropCards(result.sections, limit))
+    } catch {
+      // Keep the rail usable if the fetch throws.
+    } finally {
+      setLoading(false)
+    }
   }, [favorites.favoriteIds, favorites.isLoading, limit])
 
   useEffect(() => {

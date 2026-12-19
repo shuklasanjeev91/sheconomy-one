@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 
 import { normalizeVendorShopAddress } from '~/commerce/lib/shop-address'
 import type { ShopAddress } from '~/commerce/lib/shop-location'
+import { toUserFacingError } from '~/lib/errors/user-facing'
 import { supabase } from '~/lib/supabase'
 import type { Tables } from '~/lib/supabase'
 import { useSupabase } from '~/providers/SupabaseProvider'
@@ -89,7 +90,7 @@ export function useVendorShops() {
       if (fetchGen.current !== gen || timedOut) return
 
       if (shopsError) {
-        setError(shopsError.message)
+        setError(toUserFacingError(shopsError, 'Could not load your shops.'))
         setShops([])
       } else {
         setShops((data ?? []).map((row) => mapVendorShop(row as VendorShopRow)))

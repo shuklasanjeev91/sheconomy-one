@@ -6,6 +6,7 @@ import { APP_SCHEME } from '~/config/app-origin'
 import { tryNativeGoogleSignIn } from '~/features/auth/services/native-google'
 import { AUTH_RETURN_TO_PARAM, getReturnToFromLocation } from '~/lib/auth/redirect'
 import { supabase } from '~/lib/supabase/client'
+import { safeDecodeURIComponent } from '~/lib/url/safe-decode'
 
 WebBrowser.maybeCompleteAuthSession()
 
@@ -51,7 +52,7 @@ function extractAuthCode(url: string | null | undefined): string | null {
     }
   } catch {
     const match = url.match(/[?&#]code=([^&]+)/)
-    if (match?.[1]) return decodeURIComponent(match[1])
+    if (match?.[1]) return safeDecodeURIComponent(match[1], match[1])
   }
   return null
 }

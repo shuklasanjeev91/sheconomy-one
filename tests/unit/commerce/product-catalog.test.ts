@@ -6,6 +6,7 @@ import type { ListingFormData } from '~/lib/listing/listing.type'
 import {
   effectiveUnitPrice,
   listingCompletenessHint,
+  listingSellingPrice,
   saleWindowActive,
   validatePersonalization,
 } from '~/lib/listing/product-catalog'
@@ -94,5 +95,19 @@ describe('inventory hints and sale windows', () => {
     expect(effectiveUnitPrice(500, 399, '2026-06-01', '2026-06-30', now)).toBe(399)
     expect(effectiveUnitPrice(500, 399, '2026-07-01', '2026-07-30', now)).toBe(500)
     expect(effectiveUnitPrice(500, 399, null, null, now)).toBe(500)
+  })
+
+  it('reads the selling price from listing sale metadata', () => {
+    expect(
+      listingSellingPrice({
+        price: 500,
+        listing_metadata: {
+          sale_price: 399,
+          sale_start_at: '2020-01-01',
+          sale_end_at: '2099-01-01',
+        },
+      }),
+    ).toBe(399)
+    expect(listingSellingPrice({ price: 500, listing_metadata: {} })).toBe(500)
   })
 })

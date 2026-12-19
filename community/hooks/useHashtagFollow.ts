@@ -20,9 +20,14 @@ export function useHashtagFollow(hashtag?: string | null) {
       return
     }
     setIsLoading(true)
-    const state = await fetchHashtagFollowState(user.id, hashtag)
-    setIsFollowing(state.isFollowing)
-    setIsLoading(false)
+    try {
+      const state = await fetchHashtagFollowState(user.id, hashtag)
+      setIsFollowing(state.isFollowing)
+    } catch {
+      setIsFollowing(false)
+    } finally {
+      setIsLoading(false)
+    }
   }, [hashtag, user])
 
   useEffect(() => {

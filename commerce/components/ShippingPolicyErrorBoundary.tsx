@@ -5,6 +5,7 @@ import { DevOnlyErrorFallback } from '~/components/DevOnlyErrorFallback'
 import { logger } from '~/lib/api'
 import { toFriendlyShippingPolicyError } from '~/lib/shipping-policy/shipping-policy.errors'
 import { SHIPPING_POLICY_UI_COPY } from '~/lib/shipping-policy/shipping-policy-ui.copy'
+import { toUserFacingError } from '~/lib/errors/user-facing'
 
 type Props = {
   children: ReactNode
@@ -27,7 +28,7 @@ export class ShippingPolicyErrorBoundary extends Component<Props, State> {
   componentDidCatch(error: Error, info: ErrorInfo) {
     logger.error('Unhandled shipping policy error', {
       scope: this.props.scope ?? 'shipping-policy',
-      message: error.message,
+      message: toUserFacingError(error, 'Please try again.'),
       stack: error.stack,
       componentStack: info.componentStack,
       platform: Platform.OS,

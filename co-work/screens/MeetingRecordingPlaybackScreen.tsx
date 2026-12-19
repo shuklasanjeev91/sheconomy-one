@@ -41,23 +41,30 @@ export function MeetingRecordingPlaybackScreen({ token }: MeetingRecordingPlayba
         return
       }
 
-      const result = await resolveMeetingRecordingShare(token.trim())
-      if (cancelled) return
-      if (!result.ok || !result.playbackUrl) {
-        setError(result.error || 'Recording unavailable')
+      try {
+        const result = await resolveMeetingRecordingShare(token.trim())
+        if (cancelled) return
+        if (!result.ok || !result.playbackUrl) {
+          setError(result.error || 'Recording unavailable')
+          setPlaybackUrl(null)
+          setRecordingId(null)
+          return
+        }
+
+        setPlaybackUrl(result.playbackUrl)
+        setRecordingId(result.recordingId ?? null)
+        setMeta({
+          durationSeconds: result.durationSeconds,
+          createdAt: result.createdAt,
+        })
+      } catch {
+        if (cancelled) return
+        setError('Could not load this recording. Try again.')
         setPlaybackUrl(null)
         setRecordingId(null)
-        setLoading(false)
-        return
+      } finally {
+        if (!cancelled) setLoading(false)
       }
-
-      setPlaybackUrl(result.playbackUrl)
-      setRecordingId(result.recordingId ?? null)
-      setMeta({
-        durationSeconds: result.durationSeconds,
-        createdAt: result.createdAt,
-      })
-      setLoading(false)
     }
 
     void load()

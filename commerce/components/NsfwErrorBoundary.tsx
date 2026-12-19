@@ -4,6 +4,7 @@ import { Platform } from 'react-native'
 import { toFriendlyNsfwError } from '~/lib/nsfwjs/nsfw.errors'
 import { DevOnlyErrorFallback } from '~/components/DevOnlyErrorFallback'
 import { logger } from '~/lib/api'
+import { toUserFacingError } from '~/lib/errors/user-facing'
 
 type Props = {
   children: ReactNode
@@ -37,7 +38,7 @@ export class NsfwErrorBoundary extends Component<Props, State> {
   componentDidCatch(error: Error, info: ErrorInfo) {
     logger.error('Unhandled NSFW moderation error', {
       scope: this.props.scope ?? 'nsfw',
-      message: error.message,
+      message: toUserFacingError(error, 'Please try again.'),
       stack: error.stack,
       componentStack: info.componentStack,
       platform: Platform.OS,

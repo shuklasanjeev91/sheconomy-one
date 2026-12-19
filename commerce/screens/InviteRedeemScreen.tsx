@@ -26,25 +26,29 @@ export function InviteRedeemScreen() {
   useEffect(() => {
     let cancelled = false
     async function run() {
-      if (!code) {
-        setReady(true)
-        return
-      }
-      await storePendingInviteCode(code)
-      if (cancelled) return
-      if (!isLoading && user?.id) {
-        const result = await applyPendingReferralForUser(user.id)
-        if (!cancelled && result.applied) {
-          toast.show('Invite applied', {
-            tone: 'success',
-            message: `Welcome to ${BRAND_NAME}! Your friend's invite is linked.`,
-          })
+      try {
+        if (!code) {
+          setReady(true)
+          return
         }
-        navigateApp(commerceRoutes.home)
-        return
-      }
-      if (!isLoading && !user) {
-        setReady(true)
+        await storePendingInviteCode(code)
+        if (cancelled) return
+        if (!isLoading && user?.id) {
+          const result = await applyPendingReferralForUser(user.id)
+          if (!cancelled && result.applied) {
+            toast.show('Invite applied', {
+              tone: 'success',
+              message: `Welcome to ${BRAND_NAME}! Your friend's invite is linked.`,
+            })
+          }
+          navigateApp(commerceRoutes.home)
+          return
+        }
+        if (!isLoading && !user) {
+          setReady(true)
+        }
+      } catch {
+        if (!cancelled) setReady(true)
       }
     }
     void run()

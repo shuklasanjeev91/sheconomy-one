@@ -23,6 +23,7 @@ import { supabase } from '~/lib/supabase/client'
 import { useSupabase } from '~/providers/SupabaseProvider'
 import { communityRoutes, routes } from '~/lib/routes'
 import { useAppUi } from '~/lib/theme/useAppUi'
+import { toUserFacingError } from '~/lib/errors/user-facing'
 import { usePageSeo } from '~/components/seo/RouteSeo'
 
 export function PublicProfileScreen() {
@@ -53,14 +54,19 @@ export function PublicProfileScreen() {
   )
 
   useEffect(() => {
-    if (!handle) return
+    if (!handle) {
+      setProfile(null)
+      setError('Profile not found')
+      setIsLoading(false)
+      return
+    }
 
     let active = true
     setIsLoading(true)
     fetchPublicProfile(handle).then(({ data, error: fetchError }) => {
       if (!active) return
       setProfile(data)
-      setError(fetchError)
+      setError(fetchError ? toUserFacingError(fetchError, 'This profile could not be loaded.') : null)
       setIsLoading(false)
       if (data?.id) {
         void supabase
@@ -72,6 +78,11 @@ export function PublicProfileScreen() {
             if (active) setCreatorMode(parseCreatorMode(row?.job_preferences).enabled)
           })
       }
+    }).catch(() => {
+      if (!active) return
+      setProfile(null)
+      setError('Could not load this profile')
+      setIsLoading(false)
     })
 
     return () => {
@@ -101,9 +112,13 @@ export function PublicProfileScreen() {
       return
     }
     let active = true
-    void fetchMutualConnectionsCount(currentUser.id, profile.id).then((count) => {
-      if (active) setMutualCount(count)
-    })
+    void fetchMutualConnectionsCount(currentUser.id, profile.id)
+      .then((count) => {
+        if (active) setMutualCount(count)
+      })
+      .catch(() => {
+        if (active) setMutualCount(0)
+      })
     return () => {
       active = false
     }

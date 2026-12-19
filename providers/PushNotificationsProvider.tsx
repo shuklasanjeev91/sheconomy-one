@@ -26,6 +26,7 @@ import {
 } from '~/lib/notifications/push-config'
 import { navigateApp } from '~/lib/platform/navigate'
 import { useSupabase } from '~/providers/SupabaseProvider'
+import { toUserFacingError } from '~/lib/errors/user-facing'
 
 type PushNotificationsContextValue = {
   /** Whether OneSignal App ID is configured. */
@@ -201,7 +202,7 @@ export function PushNotificationsProvider({ children }: { children: ReactNode })
     } catch (error) {
       return {
         ok: false,
-        error: error instanceof Error ? error.message : 'Failed to enable push',
+        error: toUserFacingError(error, 'Failed to enable push'),
       }
     } finally {
       setIsBusy(false)
@@ -379,7 +380,7 @@ export function PushNotificationsProvider({ children }: { children: ReactNode })
     } catch (error) {
       return {
         ok: false,
-        error: error instanceof Error ? error.message : 'Failed to disable push',
+        error: toUserFacingError(error, 'Failed to disable push'),
       }
     } finally {
       setIsBusy(false)

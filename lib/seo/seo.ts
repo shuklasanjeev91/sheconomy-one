@@ -28,12 +28,24 @@ export type PageSeo = {
   jsonLd?: Record<string, unknown>
 }
 
+export function stripSiteNameSuffix(title: string) {
+  const suffix = ` | ${SITE_NAME}`
+  let next = title.trim()
+  while (next.toLowerCase().endsWith(suffix.toLowerCase())) {
+    next = next.slice(0, -suffix.length).trim()
+  }
+  return next
+}
+
 export function buildPageTitle(title?: string | null) {
   const trimmed = title?.trim()
   if (!trimmed) return SITE_NAME
+  const withoutBrand = stripSiteNameSuffix(trimmed)
   // Avoid "SHEconomy — … | SHEconomy" on pages that already brand themselves.
-  if (trimmed.startsWith(SITE_NAME)) return trimmed
-  return `${trimmed} | ${SITE_NAME}`
+  if (withoutBrand.startsWith(SITE_NAME) || trimmed.startsWith(SITE_NAME)) {
+    return withoutBrand.startsWith(SITE_NAME) ? withoutBrand : trimmed
+  }
+  return `${withoutBrand} | ${SITE_NAME}`
 }
 
 type RouteRule = {

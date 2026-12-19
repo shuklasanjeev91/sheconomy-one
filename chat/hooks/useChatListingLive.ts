@@ -34,10 +34,12 @@ export function useChatListingLive(listing: ChatListingPayload): EnrichedPostPro
 
   useEffect(() => {
     let cancelled = false
-    void fetchListingsByIds([listing.listingId]).then((rows) => {
-      if (cancelled) return
-      setLive(mergePostProductWithLive(snapshot, rows[0]))
-    })
+    void fetchListingsByIds([listing.listingId])
+      .then((rows) => {
+        if (cancelled) return
+        setLive(mergePostProductWithLive(snapshot, rows[0]))
+      })
+      .catch(() => undefined)
     return () => {
       cancelled = true
     }

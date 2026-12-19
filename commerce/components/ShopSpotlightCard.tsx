@@ -38,7 +38,7 @@ function ShopBanner({ logoUrl, shopName }: { logoUrl: string | null; shopName: s
   }
 
   return (
-    <YStack flex={1} width="100%" height="100%" backgroundColor={ui.roseSurface} alignItems="center" justifyContent="center">
+    <YStack flex={1} width="100%" height="100%" position="relative" overflow="hidden" backgroundColor={ui.roseSurface} alignItems="center" justifyContent="center">
       <Image
         src={logoUrl}
         alt={shopName}
@@ -102,7 +102,7 @@ export function ShopSpotlightCard({ shop, fill = false }: ShopSpotlightCardProps
           position="relative"
           zIndex={1}
         >
-          <YStack width="100%" height="100%" overflow="hidden">
+          <YStack width="100%" height="100%" position="relative" overflow="hidden">
             <ShopBanner logoUrl={shop.logo_url} shopName={shop.shop_name} />
           </YStack>
           <XStack

@@ -11,18 +11,25 @@ export function useShopCategoryOptions() {
   useEffect(() => {
     let cancelled = false
     setLoading(true)
-    void fetchShopCategoryOptions().then((result) => {
-      if (cancelled) return
-      if (result.error || !result.data) {
-        setCategories([])
-        setError(result.error ?? 'Could not load categories.')
+    void fetchShopCategoryOptions()
+      .then((result) => {
+        if (cancelled) return
+        if (result.error || !result.data) {
+          setCategories([])
+          setError(result.error ?? 'Could not load categories.')
+          setLoading(false)
+          return
+        }
+        setCategories(result.data)
+        setError(null)
         setLoading(false)
-        return
-      }
-      setCategories(result.data)
-      setError(null)
-      setLoading(false)
-    })
+      })
+      .catch(() => {
+        if (cancelled) return
+        setCategories([])
+        setError('Could not load categories.')
+        setLoading(false)
+      })
     return () => {
       cancelled = true
     }

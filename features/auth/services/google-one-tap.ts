@@ -1,6 +1,7 @@
 import { Platform } from 'react-native'
 
 import { supabase } from '~/lib/supabase/client'
+import { toUserFacingError } from '~/lib/errors/user-facing'
 
 declare global {
   interface Window {
@@ -72,7 +73,7 @@ export async function promptGoogleOneTap(): Promise<OneTapResult> {
     await loadGisScript()
   } catch (error) {
     return {
-      error: error instanceof Error ? error.message : 'Unable to load Google Sign-In',
+      error: toUserFacingError(error, 'Unable to load Google Sign-In'),
     }
   }
 

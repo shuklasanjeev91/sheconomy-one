@@ -228,14 +228,21 @@ export function applyMeetingContentEvent(
 
 const CONTENT_KINDS = new Set<MeetingContentKind>(['image', 'pdf', 'office', 'video', 'audio', 'text', 'file'])
 
+function isTrustedMeetingContentUrl(url: string, storageOrigin: string): boolean {
+  if (!/^https:\/\//i.test(url)) return false
+  // CloudFront mirror of chat-files (canonical delivery).
+  if (url.startsWith('https://dfasp73o8frrg.cloudfront.net/chat-files/')) return true
+  const prefix = `${storageOrigin.replace(/\/+$/, '')}/storage/v1/object/`
+  return /^https:\/\//i.test(prefix) && url.startsWith(prefix)
+}
+
 /**
- * Broadcast payloads are untrusted: only files in this project's storage may
- * be put on everyone's stage, so a participant cannot load an arbitrary page.
+ * Broadcast payloads are untrusted: only files in this project's storage / CDN
+ * may be put on everyone's stage, so a participant cannot load an arbitrary page.
  */
 export function isMeetingContentShare(value: unknown, storageOrigin: string): value is MeetingContentShare {
   if (!value || typeof value !== 'object') return false
   const share = value as Partial<MeetingContentShare>
-  const prefix = `${storageOrigin.replace(/\/+$/, '')}/storage/v1/object/`
   return (
     typeof share.id === 'string' &&
     typeof share.from === 'string' &&
@@ -246,8 +253,7 @@ export function isMeetingContentShare(value: unknown, storageOrigin: string): va
       (item) =>
         !!item &&
         typeof item.url === 'string' &&
-        /^https:\/\//i.test(prefix) &&
-        item.url.startsWith(prefix) &&
+        isTrustedMeetingContentUrl(item.url, storageOrigin) &&
         typeof item.fileName === 'string' &&
         CONTENT_KINDS.has(item.kind as MeetingContentKind),
     ) &&

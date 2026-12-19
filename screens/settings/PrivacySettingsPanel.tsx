@@ -79,13 +79,20 @@ export function PrivacySettingsPanel() {
   useEffect(() => {
     let cancelled = false
     void (async () => {
-      const cap = await getBiometricCapability()
-      const on = await isBiometricUnlockEnabled()
-      if (cancelled) return
-      setSupported(cap.supported && cap.enrolled)
-      setLabel(`${cap.label} unlock`)
-      setEnabled(on)
-      setLoading(false)
+      try {
+        const cap = await getBiometricCapability()
+        const on = await isBiometricUnlockEnabled()
+        if (cancelled) return
+        setSupported(cap.supported && cap.enrolled)
+        setLabel(`${cap.label} unlock`)
+        setEnabled(on)
+      } catch {
+        if (cancelled) return
+        setSupported(false)
+        setEnabled(false)
+      } finally {
+        if (!cancelled) setLoading(false)
+      }
     })()
     return () => {
       cancelled = true

@@ -16,6 +16,7 @@ import {
 import { getShadowStyle, radius } from '~/config/tokens'
 import { useAppLayout } from '~/hooks/useAppLayout'
 import { formatOrderDate } from '~/lib/orders/order.utils'
+import { toUserFacingError } from '~/lib/errors/user-facing'
 import {
   MIN_REDEEM_POINTS,
   POINTS_PER_INR,
@@ -77,7 +78,7 @@ export function RewardsHubScreen() {
     } catch (error) {
       toast.show('Could not load Rewards', {
         tone: 'danger',
-        message: error instanceof Error ? error.message : 'Try again shortly.',
+        message: toUserFacingError(error, 'Try again shortly.'),
       })
     } finally {
       setLoading(false)

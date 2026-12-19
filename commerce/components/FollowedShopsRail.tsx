@@ -79,9 +79,14 @@ export function useFollowedShopsList() {
       return
     }
     setIsLoading(true)
-    const result = await getFollowedShops(user.id)
-    setShops(result.data ?? [])
-    setIsLoading(false)
+    try {
+      const result = await getFollowedShops(user.id)
+      setShops(result.data ?? [])
+    } catch {
+      setShops([])
+    } finally {
+      setIsLoading(false)
+    }
   }, [user?.id])
 
   useEffect(() => {

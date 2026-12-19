@@ -4,6 +4,7 @@ import { categoryLoader } from '~/commerce/lib/category-loader'
 import { listingBrowseFiltersFromRouteParams } from '~/commerce/lib/filters'
 import { CategoryScreen } from '~/commerce/screens/CategoryScreen'
 import { useNativeLoader } from '~/hooks/useNativeLoader'
+import { AppErrorBoundary } from '~/components/AppErrorBoundary'
 
 export default function CategoryNativePage() {
   const { slug } = useParams<{ slug: string }>()
@@ -25,5 +26,9 @@ export default function CategoryNativePage() {
     { cacheKey: slug ? `route:category:${slug}` : undefined },
   )
 
-  return <CategoryScreen filters={filters} initial={data} />
+  return (
+    <AppErrorBoundary scope="Category">
+      <CategoryScreen filters={filters} initial={data} />
+    </AppErrorBoundary>
+  )
 }

@@ -39,31 +39,43 @@ export function useUserList(kind: UserListKind, userId?: string, enabled = true)
       if (append) setIsLoadingMore(true)
       else setIsLoading(true)
 
-      const result = await fetchUserListByKind(kind, userId, pageToLoad)
-      if (requestId !== requestIdRef.current) return
+      try {
+        const result = await fetchUserListByKind(kind, userId, pageToLoad)
+        if (requestId !== requestIdRef.current) return
 
-      if (result.error) {
-        setError(result.error)
+        if (result.error) {
+          setError(result.error)
+          if (!append) {
+            setItems([])
+            setTotalCount(0)
+          }
+          setHasMore(false)
+        } else {
+          setError(null)
+          setItems((current) => {
+            const next = append ? [...current, ...result.items] : result.items
+            // Always unique by user id so list length never exceeds real people.
+            const byId = new Map(next.map((item) => [item.user_id, item]))
+            return Array.from(byId.values())
+          })
+          setTotalCount(result.totalCount)
+          setPage(pageToLoad)
+          setHasMore(paginated ? result.hasMore : false)
+        }
+      } catch {
+        if (requestId !== requestIdRef.current) return
+        setError('Could not load people')
         if (!append) {
           setItems([])
           setTotalCount(0)
         }
         setHasMore(false)
-      } else {
-        setError(null)
-        setItems((current) => {
-          const next = append ? [...current, ...result.items] : result.items
-          // Always unique by user id so list length never exceeds real people.
-          const byId = new Map(next.map((item) => [item.user_id, item]))
-          return Array.from(byId.values())
-        })
-        setTotalCount(result.totalCount)
-        setPage(pageToLoad)
-        setHasMore(paginated ? result.hasMore : false)
+      } finally {
+        if (requestId === requestIdRef.current) {
+          setIsLoading(false)
+          setIsLoadingMore(false)
+        }
       }
-
-      setIsLoading(false)
-      setIsLoadingMore(false)
     },
     [enabled, kind, paginated, userId],
   )

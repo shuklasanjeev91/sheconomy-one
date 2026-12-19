@@ -66,6 +66,7 @@ import {
   canAffordEasyshipShip,
   fetchOrderEasyshipFreight,
 } from '~/lib/vendor-shipping/easyship-shipping-credit'
+import { toUserFacingError } from '~/lib/errors/user-facing'
 
 const PANEL_WIDTH = 460
 
@@ -414,7 +415,7 @@ function DrawerBody({
     } catch (err) {
       toast.show('Could not update request', {
         tone: 'danger',
-        message: err instanceof Error ? err.message : 'Please try again.',
+        message: toUserFacingError(err, 'Please try again.'),
       })
     } finally {
       setActingIssueId(null)

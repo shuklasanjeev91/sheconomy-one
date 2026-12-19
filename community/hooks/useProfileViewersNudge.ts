@@ -16,10 +16,15 @@ export function useProfileViewersNudge(limit = 4) {
       setLoading(false)
       return
     }
-    setLoading(true)
-    const result = await fetchRecentProfileViewers(user.id, limit)
-    setViewers(result.items)
-    setLoading(false)
+    try {
+      setLoading(true)
+      const result = await fetchRecentProfileViewers(user.id, limit)
+      setViewers(result.items)
+    } catch {
+      // Keep the rail usable if the fetch throws.
+    } finally {
+      setLoading(false)
+    }
   }, [limit, user?.id])
 
   useEffect(() => {

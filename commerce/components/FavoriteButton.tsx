@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { Platform } from 'react-native'
 import { useRouter } from 'one'
 
 import { WishlistMoveSheet } from '~/commerce/components/WishlistMoveSheet'
@@ -33,8 +34,15 @@ export function FavoriteButton({ listingId, size = 18, restockEligible = false }
     <>
       <XStack
         testID={QA.listingFavorite}
-        accessibilityLabel={saved ? 'Remove from favorites' : 'Add to favorites'}
-        accessibilityRole="button"
+        {...(Platform.OS === 'web'
+          ? {
+              role: 'button',
+              'aria-label': saved ? 'Remove from favorites' : 'Add to favorites',
+            }
+          : {
+              accessibilityLabel: saved ? 'Remove from favorites' : 'Add to favorites',
+              accessibilityRole: 'button' as const,
+            })}
         position="absolute"
         top="$2"
         right="$2"

@@ -24,14 +24,19 @@ export function useSavedPostRevisit(limit = 8) {
       }
       const key = `revisit:saved-posts:${user.id}`
       if (force) invalidateRevisit(key)
-      if (!silent) setLoading(true)
-      const result = await getOrFetchRevisit(
-        key,
-        () => fetchSavedCommunityPosts(user.id),
-        force ? 0 : undefined,
-      )
-      setCards(buildPickUpAgainCards(result.items, limit))
-      setLoading(false)
+      try {
+        if (!silent) setLoading(true)
+        const result = await getOrFetchRevisit(
+          key,
+          () => fetchSavedCommunityPosts(user.id),
+          force ? 0 : undefined,
+        )
+        setCards(buildPickUpAgainCards(result.items, limit))
+      } catch {
+        // Keep the rail usable if the fetch throws.
+      } finally {
+        setLoading(false)
+      }
     },
     [limit, user?.id],
   )

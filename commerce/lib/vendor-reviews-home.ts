@@ -1,5 +1,6 @@
 import { fetchVendorReviews, type VendorReview } from '~/commerce/lib/vendor-operations'
 import { vendorRoutes } from '~/lib/routes'
+import { toUserFacingError } from '~/lib/errors/user-facing'
 
 export type VendorReviewsHomeCard = {
   id: string
@@ -37,7 +38,7 @@ export async function fetchVendorReviewsHomeCards(
   } catch (error) {
     return {
       cards: [],
-      error: error instanceof Error ? error.message : 'Failed to load reviews',
+      error: toUserFacingError(error, 'Failed to load reviews'),
     }
   }
 }

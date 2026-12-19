@@ -19,10 +19,15 @@ export function useRecommendationInbox(limit = 4) {
       setLoading(false)
       return
     }
-    setLoading(true)
-    const result = await fetchIncomingRecommendationRequests(user.id)
-    setItems(result.items.slice(0, limit))
-    setLoading(false)
+    try {
+      setLoading(true)
+      const result = await fetchIncomingRecommendationRequests(user.id)
+      setItems(result.items.slice(0, limit))
+    } catch {
+      // Keep the rail usable if the fetch throws.
+    } finally {
+      setLoading(false)
+    }
   }, [limit, user?.id])
 
   useEffect(() => {

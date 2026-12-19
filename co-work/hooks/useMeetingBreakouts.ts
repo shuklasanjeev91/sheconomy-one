@@ -9,6 +9,7 @@ import {
   type MeetingBreakoutRoom,
   type MeetingBreakoutStatus,
 } from '~/co-work/lib/meeting-breakouts'
+import { toUserFacingError } from '~/lib/errors/user-facing'
 
 type UseMeetingBreakoutsOptions = {
   meetingId: string
@@ -28,7 +29,7 @@ export function useMeetingBreakouts({ meetingId, enabled = true }: UseMeetingBre
       const rows = await fetchMeetingBreakouts(meetingId)
       setRooms(rows)
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Could not load breakouts')
+      setError(toUserFacingError(err, 'Could not load breakouts'))
     } finally {
       setLoading(false)
     }

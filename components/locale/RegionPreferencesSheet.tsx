@@ -19,6 +19,7 @@ import {
 } from '~/lib/locale/region-data'
 import { useRegionPreferences } from '~/lib/locale/RegionPreferencesContext'
 import { useAppUi } from '~/lib/theme/useAppUi'
+import { toUserFacingError } from '~/lib/errors/user-facing'
 
 type RegionPreferencesSheetProps = {
   open: boolean
@@ -125,7 +126,7 @@ export function RegionPreferencesSheet({ open, onOpenChange }: RegionPreferences
     } catch (error) {
       toast.show('Could not save', {
         tone: 'danger',
-        message: error instanceof Error ? error.message : 'Try again.',
+        message: toUserFacingError(error, 'Try again.'),
       })
     } finally {
       setSaving(false)

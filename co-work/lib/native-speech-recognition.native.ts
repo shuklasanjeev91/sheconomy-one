@@ -18,6 +18,7 @@ import type {
   NativeSpeechSession,
   NativeSpeechSessionOptions,
 } from '~/co-work/lib/native-speech-recognition'
+import { toUserFacingError } from '~/lib/errors/user-facing'
 
 export function isNativeSpeechRecognitionAvailable() {
   return isNativeRuntime()
@@ -145,7 +146,7 @@ function createAndroidCaptionSession(
     } catch (error) {
       running = false
       failures += 1
-      const message = error instanceof Error ? error.message : String(error)
+      const message = toUserFacingError(error, 'Please try again.')
       if (/unavailable/i.test(message)) {
         shouldRun = false
         handlers.onError?.(

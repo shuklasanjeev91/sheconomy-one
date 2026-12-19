@@ -9,6 +9,7 @@ import { MediaDropZone } from '~/components/media/MediaDropZone'
 import { UploadProgressBar } from '~/components/media/UploadProgressBar'
 import { useUploadProgress } from '~/hooks/useUploadProgress'
 import { useAppUi } from '~/lib/theme/useAppUi'
+import { toUserFacingError } from '~/lib/errors/user-facing'
 
 type AvatarCaptureFieldProps = {
   userId: string
@@ -59,7 +60,7 @@ export function AvatarCaptureField({
     } catch (error) {
       toast.show('Could not update photo', {
         tone: 'danger',
-        message: error instanceof Error ? error.message : 'Try again.',
+        message: toUserFacingError(error, 'Try again.'),
       })
     } finally {
       setBusy(null)
@@ -84,7 +85,7 @@ export function AvatarCaptureField({
     } catch (error) {
       toast.show('Could not update photo', {
         tone: 'danger',
-        message: error instanceof Error ? error.message : 'Try again.',
+        message: toUserFacingError(error, 'Try again.'),
       })
     } finally {
       setBusy(null)
@@ -106,7 +107,7 @@ export function AvatarCaptureField({
     } catch (error) {
       toast.show('Could not take photo', {
         tone: 'danger',
-        message: error instanceof Error ? error.message : 'Try again.',
+        message: toUserFacingError(error, 'Try again.'),
       })
     } finally {
       setBusy(null)

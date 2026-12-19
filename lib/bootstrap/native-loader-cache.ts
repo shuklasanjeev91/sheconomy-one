@@ -1,3 +1,5 @@
+import { toUserFacingError } from '~/lib/errors/user-facing'
+
 type LoaderCacheEntry<T> = {
   data?: T
   error?: string | null
@@ -51,7 +53,7 @@ export function prefetchNativeLoader<T>(
     })
     .catch((err: unknown) => {
       // Keep any seed data so the screen does not blank out on a soft failure.
-      existing.error = err instanceof Error ? err.message : String(err)
+      existing.error = toUserFacingError(err, 'Please try again.')
       linkAliases(existing as LoaderCacheEntry<unknown>, aliases)
       throw err
     })

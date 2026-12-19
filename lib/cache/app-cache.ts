@@ -28,6 +28,37 @@ function nowMs() {
   return Date.now()
 }
 
+function isBrowserStorage() {
+  return Platform.OS === 'web' && typeof window !== 'undefined'
+}
+
+function isNativeStorage() {
+  return Platform.OS === 'ios' || Platform.OS === 'android'
+}
+
+async function readStoredRaw(key: string): Promise<string | null> {
+  if (isBrowserStorage()) return window.localStorage.getItem(storageKey(key))
+  if (isNativeStorage()) return AsyncStorage.getItem(storageKey(key))
+  // SSR / Node: memory cache only. AsyncStorage is a no-op or stall on the server.
+  return null
+}
+
+async function writeStoredRaw(key: string, payload: string): Promise<void> {
+  if (isBrowserStorage()) {
+    window.localStorage.setItem(storageKey(key), payload)
+    return
+  }
+  if (isNativeStorage()) await AsyncStorage.setItem(storageKey(key), payload)
+}
+
+async function removeStoredRaw(key: string): Promise<void> {
+  if (isBrowserStorage()) {
+    window.localStorage.removeItem(storageKey(key))
+    return
+  }
+  if (isNativeStorage()) await AsyncStorage.removeItem(storageKey(key))
+}
+
 export function peekAppCache<T>(key: string): T | null {
   const hit = memory.get(key)
   return hit === undefined ? null : (hit as T)
@@ -52,10 +83,7 @@ export async function readAppCacheEntry<T>(key: string): Promise<AppCacheEntry<T
   }
 
   try {
-    const raw =
-      Platform.OS === 'web' && typeof window !== 'undefined'
-        ? window.localStorage.getItem(storageKey(key))
-        : await AsyncStorage.getItem(storageKey(key))
+    const raw = await readStoredRaw(key)
     if (!raw) return null
     const parsed = JSON.parse(raw) as CacheEnvelope<T>
     if (parsed?.value === undefined) return null
@@ -126,11 +154,7 @@ export async function writeAppCache<T>(key: string, value: T): Promise<void> {
       value,
       cachedAt: new Date(cachedAtMs).toISOString(),
     } satisfies CacheEnvelope<T>)
-    if (Platform.OS === 'web' && typeof window !== 'undefined') {
-      window.localStorage.setItem(storageKey(key), payload)
-      return
-    }
-    await AsyncStorage.setItem(storageKey(key), payload)
+    await writeStoredRaw(key, payload)
   } catch {
     // ignore quota / private mode
   }
@@ -142,11 +166,8 @@ export async function clearAppCache(key?: string): Promise<void> {
     memoryMeta.delete(key)
     pending.delete(key)
     try {
-      if (Platform.OS === 'web' && typeof window !== 'undefined') {
-        window.localStorage.removeItem(storageKey(key))
-        return
-      }
-      await AsyncStorage.removeItem(storageKey(key))
+      await removeStoredRaw(key)
+      return
     } catch {
       // ignore
     }
@@ -159,7 +180,7 @@ export async function clearAppCache(key?: string): Promise<void> {
 
   // Full wipe — also drop disk so account switches can't resurrect another user's feeds.
   try {
-    if (Platform.OS === 'web' && typeof window !== 'undefined') {
+    if (isBrowserStorage()) {
       const doomed: string[] = []
       for (let i = 0; i < window.localStorage.length; i += 1) {
         const k = window.localStorage.key(i)
@@ -168,6 +189,7 @@ export async function clearAppCache(key?: string): Promise<void> {
       for (const k of doomed) window.localStorage.removeItem(k)
       return
     }
+    if (!isNativeStorage()) return
     const keys = await AsyncStorage.getAllKeys()
     const doomed = keys.filter((k) => k.startsWith(STORAGE_PREFIX))
     if (doomed.length) await AsyncStorage.multiRemove(doomed)

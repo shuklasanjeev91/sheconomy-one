@@ -13,6 +13,7 @@
  * `sale.errors` so messages are always user-friendly.
  */
 
+import { safeDecodeURIComponent } from '~/lib/url/safe-decode'
 import { supabase } from '~/lib/supabase'
 import type { Database } from '~/lib/supabase'
 import { getStoragePublicUrl, uploadStorageObject } from '~/lib/supabase/storage-upload'
@@ -741,7 +742,7 @@ export async function deleteBannerImage(
     const idx = publicUrl.indexOf(marker)
     if (idx === -1) return ok({ removed: false })
 
-    const storagePath = decodeURIComponent(publicUrl.slice(idx + marker.length))
+    const storagePath = safeDecodeURIComponent(publicUrl.slice(idx + marker.length), publicUrl.slice(idx + marker.length))
     const { error } = await supabase.storage.from(SALE_BANNER_BUCKET).remove([storagePath])
     if (error) return fail(error)
     return ok({ removed: true })

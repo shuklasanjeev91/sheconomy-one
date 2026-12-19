@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState, type ReactNode } from 'react'
 import { useRouter } from 'one'
+import { toUserFacingError } from '~/lib/errors/user-facing'
 
 import {
   Badge,
@@ -269,7 +270,7 @@ function AdminOrdersManager() {
 
     const { data, count, error: loadError } = await query
     if (loadError) {
-      setError(loadError.message)
+      setError(toUserFacingError(loadError, 'Could not complete that admin action.'))
       setLoading(false)
       return
     }
@@ -300,7 +301,7 @@ function AdminOrdersManager() {
 
     const firstError = ordersRes.error ?? shopsRes.error ?? listingsRes.error ?? paymentsRes.error ?? fulfillmentsRes.error ?? issuesRes.error
     if (firstError) {
-      setError(firstError.message)
+      setError(toUserFacingError(firstError, 'Could not complete that admin action.'))
       return
     }
 
@@ -334,7 +335,7 @@ function AdminOrdersManager() {
 
     const secondError = customersRes.error ?? ownersRes.error ?? addressesRes.error ?? imagesRes.error ?? eventsRes.error ?? logsRes.error
     if (secondError) {
-      setError(secondError.message)
+      setError(toUserFacingError(secondError, 'Could not complete that admin action.'))
       return
     }
 
@@ -417,8 +418,8 @@ function AdminOrdersManager() {
     }
 
     if (result.error) {
-      setError(result.error.message)
-      toast.show('Unable to save order item', { tone: 'danger', message: result.error.message })
+      setError(toUserFacingError(result.error, 'Could not complete that admin action.'))
+      toast.show('Unable to save order item', { tone: 'danger', message: toUserFacingError(result.error, 'Please try again.') })
       setSaving(false)
       return
     }
@@ -450,8 +451,8 @@ function AdminOrdersManager() {
     setSaving(true)
     const { data, error: patchError } = await supabase.from('order_items').update(patch).eq('id', itemId).select('*').single()
     if (patchError) {
-      setError(patchError.message)
-      toast.show('Unable to update order item', { tone: 'danger', message: patchError.message })
+      setError(toUserFacingError(patchError, 'Could not complete that admin action.'))
+      toast.show('Unable to update order item', { tone: 'danger', message: toUserFacingError(patchError, 'Please try again.') })
       setSaving(false)
       return
     }
@@ -470,8 +471,8 @@ function AdminOrdersManager() {
 
     const { error: patchError } = await supabase.from('orders').update(patch).eq('id', order.id)
     if (patchError) {
-      setError(patchError.message)
-      toast.show('Unable to update order', { tone: 'danger', message: patchError.message })
+      setError(toUserFacingError(patchError, 'Could not complete that admin action.'))
+      toast.show('Unable to update order', { tone: 'danger', message: toUserFacingError(patchError, 'Please try again.') })
     } else {
       await supabase.from('order_status_logs').insert({
         order_id: order.id,
@@ -491,8 +492,8 @@ function AdminOrdersManager() {
     setSaving(true)
     const { error: deleteError } = await supabase.from('order_items').delete().eq('id', item.id)
     if (deleteError) {
-      setError(deleteError.message)
-      toast.show('Unable to delete order item', { tone: 'danger', message: deleteError.message })
+      setError(toUserFacingError(deleteError, 'Could not complete that admin action.'))
+      toast.show('Unable to delete order item', { tone: 'danger', message: toUserFacingError(deleteError, 'Please try again.') })
     } else {
       setItems((current) => current.filter((row) => row.id !== item.id))
       setDetailsOpen(false)
@@ -518,8 +519,8 @@ function AdminOrdersManager() {
     }
     const { error: insertError } = await supabase.from('order_payments').insert(payload)
     if (insertError) {
-      setError(insertError.message)
-      toast.show('Unable to create payment', { tone: 'danger', message: insertError.message })
+      setError(toUserFacingError(insertError, 'Could not complete that admin action.'))
+      toast.show('Unable to create payment', { tone: 'danger', message: toUserFacingError(insertError, 'Please try again.') })
     } else {
       setPaymentFormOpen(false)
       setPaymentForm(EMPTY_PAYMENT_FORM)
@@ -561,8 +562,8 @@ function AdminOrdersManager() {
     }
     const { data, error: insertError } = await supabase.from('order_fulfillments').insert(payload).select('*').single()
     if (insertError) {
-      setError(insertError.message)
-      toast.show('Unable to create fulfillment', { tone: 'danger', message: insertError.message })
+      setError(toUserFacingError(insertError, 'Could not complete that admin action.'))
+      toast.show('Unable to create fulfillment', { tone: 'danger', message: toUserFacingError(insertError, 'Please try again.') })
     } else {
       await supabase.from('fulfillment_events').insert({
         fulfillment_id: (data as FulfillmentRow).id,
@@ -621,8 +622,8 @@ function AdminOrdersManager() {
     }
     const { error: insertError } = await supabase.from('order_issues').insert(payload)
     if (insertError) {
-      setError(insertError.message)
-      toast.show('Unable to create issue', { tone: 'danger', message: insertError.message })
+      setError(toUserFacingError(insertError, 'Could not complete that admin action.'))
+      toast.show('Unable to create issue', { tone: 'danger', message: toUserFacingError(insertError, 'Please try again.') })
     } else {
       setIssueFormOpen(false)
       setIssueForm(EMPTY_ISSUE_FORM)
@@ -648,8 +649,8 @@ function AdminOrdersManager() {
     setSaving(true)
     const { error: updateError } = await supabase.from(table).update(patch).eq('id', id)
     if (updateError) {
-      setError(updateError.message)
-      toast.show(`Unable to update ${label}`, { tone: 'danger', message: updateError.message })
+      setError(toUserFacingError(updateError, 'Could not complete that admin action.'))
+      toast.show(`Unable to update ${label}`, { tone: 'danger', message: toUserFacingError(updateError, 'Please try again.') })
     }
     setSaving(false)
   }
@@ -658,8 +659,8 @@ function AdminOrdersManager() {
     setSaving(true)
     const { error: deleteError } = await supabase.from(table).delete().eq('id', id)
     if (deleteError) {
-      setError(deleteError.message)
-      toast.show(`Unable to delete ${label}`, { tone: 'danger', message: deleteError.message })
+      setError(toUserFacingError(deleteError, 'Could not complete that admin action.'))
+      toast.show(`Unable to delete ${label}`, { tone: 'danger', message: toUserFacingError(deleteError, 'Please try again.') })
     }
     setSaving(false)
   }

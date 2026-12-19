@@ -69,14 +69,20 @@ export function BoostPostScreen({
 
   useEffect(() => {
     let active = true
-    void fetchPostById(postId).then((result) => {
-      if (!active) return
-      setPost(result.data)
-      if (result.data?.content) {
-        setName(result.data.content.replace(/\s+/g, ' ').trim().slice(0, 60) || 'Boosted post')
-      }
-      setLoadingPost(false)
-    })
+    void fetchPostById(postId)
+      .then((result) => {
+        if (!active) return
+        setPost(result.data)
+        if (result.data?.content) {
+          setName(result.data.content.replace(/\s+/g, ' ').trim().slice(0, 60) || 'Boosted post')
+        }
+        setLoadingPost(false)
+      })
+      .catch(() => {
+        if (!active) return
+        setPost(null)
+        setLoadingPost(false)
+      })
     return () => {
       active = false
     }

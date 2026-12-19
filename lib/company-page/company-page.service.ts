@@ -6,6 +6,7 @@
  */
 
 import { isUuid } from '~/commerce/lib/seo-urls'
+import { safeDecodeURIComponent } from '~/lib/url/safe-decode'
 import { supabase, type Json } from '~/lib/supabase'
 import { getStoragePublicUrl, uploadStorageObject } from '~/lib/supabase/storage-upload'
 
@@ -204,7 +205,7 @@ export async function getCompanyPageBySlugOrId(
   slugOrId: string,
 ): Promise<CompanyPageServiceResponse<CompanyPageWithCounts>> {
   try {
-    const normalized = decodeURIComponent(slugOrId).trim()
+    const normalized = safeDecodeURIComponent(slugOrId, slugOrId).trim()
     let query = supabase.from('companypages').select('*')
     query = isUuid(normalized) ? query.eq('id', normalized) : query.eq('page_slug', normalized)
 
@@ -741,7 +742,7 @@ async function removeStorageByPublicUrl(
     const idx = publicUrl.indexOf(marker)
     if (idx === -1) return ok({ removed: false })
 
-    const storagePath = decodeURIComponent(publicUrl.slice(idx + marker.length))
+    const storagePath = safeDecodeURIComponent(publicUrl.slice(idx + marker.length), publicUrl.slice(idx + marker.length))
     const { error } = await supabase.storage.from(bucket).remove([storagePath])
     if (error) return fail(error)
     return ok({ removed: true })

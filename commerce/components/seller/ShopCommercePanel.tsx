@@ -33,12 +33,18 @@ export function ShopCommercePanel({ shop }: ShopCommercePanelProps) {
   useEffect(() => {
     let active = true
     setIsLoading(true)
-    void fetchShopCommerceForm(shop.id).then(({ form: loaded, error }) => {
-      if (!active) return
-      setForm(loaded)
-      if (error) toast.show('Could not load payment settings', { tone: 'danger', message: error })
-      setIsLoading(false)
-    })
+    void fetchShopCommerceForm(shop.id)
+      .then(({ form: loaded, error }) => {
+        if (!active) return
+        setForm(loaded)
+        if (error) toast.show('Could not load payment settings', { tone: 'danger', message: error })
+        setIsLoading(false)
+      })
+      .catch(() => {
+        if (!active) return
+        setIsLoading(false)
+        toast.show('Could not load payment settings', { tone: 'danger', message: 'Please try again.' })
+      })
     return () => {
       active = false
     }

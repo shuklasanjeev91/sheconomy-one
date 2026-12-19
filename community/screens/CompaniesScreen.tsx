@@ -43,6 +43,8 @@ export function CompaniesScreen() {
   const [hasMore, setHasMore] = useState(false)
   const [isLoading, setIsLoading] = useState(true)
   const [isLoadingMore, setIsLoadingMore] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+  const [reloadKey, setReloadKey] = useState(0)
 
   const [industry, setIndustry] = useState('')
   const [location, setLocation] = useState('')
@@ -55,53 +57,83 @@ export function CompaniesScreen() {
   const [activeSheet, setActiveSheet] = useState<ActiveSheet>(null)
 
   useEffect(() => {
-    fetchCompanyFacets().then(setFacets)
+    fetchCompanyFacets()
+      .then(setFacets)
+      .catch(() => {
+        setFacets({ industries: [], locations: [], sizes: [] })
+      })
   }, [])
 
   useEffect(() => {
     let cancelled = false
     async function load() {
       setIsLoading(true)
-      const [myPages, pages] = await Promise.all([
-        user ? fetchMyCompanies(user.id) : Promise.resolve([]),
-        fetchCompanies(0, searchQuery, { industry, location, size }),
-      ])
-      if (cancelled) return
-      setMine(myPages)
-      setDiscover(pages.items)
-      setPage(0)
-      setHasMore(pages.hasMore)
-      setIsLoading(false)
+      try {
+        const [myPages, pages] = await Promise.all([
+          user ? fetchMyCompanies(user.id) : Promise.resolve([]),
+          fetchCompanies(0, searchQuery, { industry, location, size }),
+        ])
+        if (cancelled) return
+        if (pages.error) {
+          setMine(myPages)
+          setDiscover([])
+          setHasMore(false)
+          setError('Could not load pages')
+          return
+        }
+        setError(null)
+        setMine(myPages)
+        setDiscover(pages.items)
+        setPage(0)
+        setHasMore(pages.hasMore)
+      } catch {
+        if (cancelled) return
+        setMine([])
+        setDiscover([])
+        setHasMore(false)
+        setError('Could not load pages')
+      } finally {
+        if (!cancelled) setIsLoading(false)
+      }
     }
     void load()
     return () => {
       cancelled = true
     }
-  }, [industry, location, searchQuery, size, user])
+  }, [industry, location, reloadKey, searchQuery, size, user])
 
   // Newly created company pages appear without a manual route reload.
   useAutoRefresh(INVALIDATION_TOPICS.communityCompanies, () => {
     void (async () => {
-      const [myPages, pages] = await Promise.all([
-        user ? fetchMyCompanies(user.id) : Promise.resolve([]),
-        fetchCompanies(0, searchQuery, { industry, location, size }),
-      ])
-      setMine(myPages)
-      setDiscover(pages.items)
-      setPage(0)
-      setHasMore(pages.hasMore)
+      try {
+        const [myPages, pages] = await Promise.all([
+          user ? fetchMyCompanies(user.id) : Promise.resolve([]),
+          fetchCompanies(0, searchQuery, { industry, location, size }),
+        ])
+        setMine(myPages)
+        setDiscover(pages.items)
+        setPage(0)
+        setHasMore(pages.hasMore)
+      } catch {
+        // Keep the last successful list on refresh failure.
+      }
     })()
   })
 
   const loadMore = useCallback(async () => {
     if (isLoadingMore || !hasMore) return
     setIsLoadingMore(true)
-    const next = page + 1
-    const result = await fetchCompanies(next, searchQuery, { industry, location, size })
-    setDiscover((current) => [...current, ...result.items])
-    setPage(next)
-    setHasMore(result.hasMore)
-    setIsLoadingMore(false)
+    try {
+      const next = page + 1
+      const result = await fetchCompanies(next, searchQuery, { industry, location, size })
+      setDiscover((current) => [...current, ...result.items])
+      setPage(next)
+      setHasMore(result.hasMore)
+    } catch {
+      setHasMore(false)
+    } finally {
+      setIsLoadingMore(false)
+    }
   }, [hasMore, industry, isLoadingMore, location, page, searchQuery, size])
 
   const industryOptions = useMemo(() => toOptions(facets.industries), [facets.industries])
@@ -184,6 +216,15 @@ export function CompaniesScreen() {
       {isLoading ? (
         <YStack alignItems="center" paddingVertical="$8">
           <Spinner size="large" color={communityUi.brand} />
+        </YStack>
+      ) : error ? (
+        <YStack alignItems="center" paddingVertical="$8" gap={12}>
+          <Text color={communityUi.textMuted} textAlign="center">
+            {error}
+          </Text>
+          <Button tone="outline" onPress={() => setReloadKey((n) => n + 1)}>
+            Try again
+          </Button>
         </YStack>
       ) : (
         <>

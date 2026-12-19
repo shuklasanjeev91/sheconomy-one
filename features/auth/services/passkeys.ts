@@ -1,4 +1,5 @@
 import { supabase } from '~/lib/supabase/client'
+import { toUserFacingError } from '~/lib/errors/user-facing'
 
 export type PasskeyInfo = {
   id: string
@@ -101,7 +102,7 @@ export async function listPasskeys(): Promise<{ passkeys: PasskeyInfo[]; error: 
   } catch (error) {
     return {
       passkeys: [],
-      error: error instanceof Error ? error.message : 'Could not load passkeys',
+      error: toUserFacingError(error, 'Could not load passkeys'),
     }
   }
 }
@@ -112,7 +113,7 @@ export async function deletePasskey(passkeyId: string): Promise<{ error: string 
     return { error: error?.message ?? null }
   } catch (error) {
     return {
-      error: error instanceof Error ? error.message : 'Could not delete passkey',
+      error: toUserFacingError(error, 'Could not delete passkey'),
     }
   }
 }
@@ -129,7 +130,7 @@ export async function renamePasskey(
     return { error: error?.message ?? null }
   } catch (error) {
     return {
-      error: error instanceof Error ? error.message : 'Could not rename passkey',
+      error: toUserFacingError(error, 'Could not rename passkey'),
     }
   }
 }

@@ -6,6 +6,7 @@
  */
 
 import { isUuid } from '~/commerce/lib/seo-urls'
+import { safeDecodeURIComponent } from '~/lib/url/safe-decode'
 import { supabase, type Json } from '~/lib/supabase'
 import { getStoragePublicUrl, uploadStorageObject } from '~/lib/supabase/storage-upload'
 import { blockedImageMessage } from '~/lib/safety/content-screen'
@@ -224,7 +225,7 @@ export async function getGroupByRawIdOrUuid(
   rawIdOrUuid: string,
 ): Promise<GroupServiceResponse<GroupWithCounts>> {
   try {
-    const normalized = decodeURIComponent(rawIdOrUuid).trim()
+    const normalized = safeDecodeURIComponent(rawIdOrUuid, rawIdOrUuid).trim()
     if (!normalized) return fail({ code: 'PGRST116', message: 'Group not found' })
 
     if (isUuid(normalized)) {
@@ -959,7 +960,7 @@ async function removeStorageByPublicUrl(
     const idx = publicUrl.indexOf(marker)
     if (idx === -1) return ok({ removed: false })
 
-    const storagePath = decodeURIComponent(publicUrl.slice(idx + marker.length))
+    const storagePath = safeDecodeURIComponent(publicUrl.slice(idx + marker.length), publicUrl.slice(idx + marker.length))
     const { error } = await supabase.storage.from(GROUP_MEDIA_BUCKET).remove([storagePath])
     if (error) return fail(error)
     return ok({ removed: true })

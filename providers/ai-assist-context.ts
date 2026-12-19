@@ -1,6 +1,7 @@
-import { createContext, useContext } from 'react'
+import { useContext } from 'react'
 
 import type { AiContext, AiProduct, AiRouteContext } from '~/lib/ai'
+import { createSharedContext } from '~/lib/react/shared-context'
 
 export type OpenAssistOptions = {
   product?: AiProduct
@@ -22,7 +23,10 @@ export type AiAssistContextValue = {
   clearDraft: () => void
 }
 
-export const AiAssistContext = createContext<AiAssistContextValue | null>(null)
+export const AiAssistContext = createSharedContext<AiAssistContextValue | null>(
+  '__sheconomyAiAssistContext',
+  null,
+)
 
 export function useAiAssist() {
   const ctx = useContext(AiAssistContext)

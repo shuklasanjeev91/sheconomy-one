@@ -52,9 +52,14 @@ export function SaveToPlaylistSheet({ open, onOpenChange, program }: SaveToPlayl
       return
     }
     setLoading(true)
-    const result = await fetchMyPlaylists(mediaType)
-    setPlaylists(result.playlists)
-    setLoading(false)
+    try {
+      const result = await fetchMyPlaylists(mediaType)
+      setPlaylists(result.playlists)
+    } catch {
+      setPlaylists([])
+    } finally {
+      setLoading(false)
+    }
   }, [isAuthenticated, mediaType])
 
   useEffect(() => {

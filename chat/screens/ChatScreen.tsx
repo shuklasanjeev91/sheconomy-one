@@ -33,7 +33,7 @@ export function ChatScreen({ chatId = null, filter = 'all' }: ChatScreenProps) {
 
   usePresence(currentUserId)
 
-  const { chats, isLoading, reload } = useUserChats(currentUserId)
+  const { chats, isLoading, error: chatsError, reload } = useUserChats(currentUserId)
   const reloadedFor = useRef<string | null>(null)
 
   const visibleChats = useMemo<ChatSummary[]>(
@@ -131,6 +131,7 @@ export function ChatScreen({ chatId = null, filter = 'all' }: ChatScreenProps) {
           <ChatListPane
             chats={visibleChats}
             isLoading={isLoading}
+            error={chatsError}
             activeChatId={chatId}
             currentUserId={currentUserId}
             onSelect={(chat) => router.push(chatRoutes.conversation(chat.id))}
@@ -169,11 +170,24 @@ export function ChatScreen({ chatId = null, filter = 'all' }: ChatScreenProps) {
         <YStack flex={1} minHeight={0}>
           <ListSkeleton rows={8} />
         </YStack>
+      ) : chatId && !activeChat && !isLoading ? (
+        <YStack flex={1} alignItems="center" justifyContent="center" paddingHorizontal={32} gap={12}>
+          <Text fontSize={16} fontWeight="700" color={theme.text} textAlign="center">
+            Conversation not found
+          </Text>
+          <Text fontSize={13} color={theme.textMuted} textAlign="center">
+            This chat may have been removed, or you may not have access.
+          </Text>
+          <Button tone="primary" onPress={() => router.push(chatRoutes.home)}>
+            Back to chats
+          </Button>
+        </YStack>
       ) : (
         <YStack flex={1} minHeight={0}>
           <ChatListPane
             chats={visibleChats}
             isLoading={isLoading}
+            error={chatsError}
             activeChatId={null}
             currentUserId={currentUserId}
             onSelect={(chat) => router.push(chatRoutes.conversation(chat.id))}

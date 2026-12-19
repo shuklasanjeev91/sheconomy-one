@@ -36,11 +36,16 @@ export function CommunitySettingsPanel() {
     }
     let active = true
     setLoading(true)
-    void fetchCommunityNotificationPrefs(user.id).then((next) => {
-      if (!active) return
-      setPrefs(next)
-      setLoading(false)
-    })
+    void fetchCommunityNotificationPrefs(user.id)
+      .then((next) => {
+        if (!active) return
+        setPrefs(next)
+        setLoading(false)
+      })
+      .catch(() => {
+        if (!active) return
+        setLoading(false)
+      })
     return () => {
       active = false
     }

@@ -8,7 +8,7 @@ import { resolveToastText } from '~/lib/ux/toast-text'
  * When that happened the card still mounted and painted as an empty white box
  * over the app header, so an unreadable toast must resolve to nothing.
  *
- * Production customers never see failure-looking toasts; success stays.
+ * Production customers see friendly failure copy; technical detail is rewritten.
  */
 const ORIGINAL_DEV = (globalThis as { __DEV__?: boolean }).__DEV__
 
@@ -52,12 +52,21 @@ describe('toast text resolution', () => {
     expect(resolveToastText('   ')).toBeNull()
   })
 
-  it('drops failure-looking toasts in production', () => {
+  it('keeps friendly failure copy in production and rewrites technical detail', () => {
     setDev(false)
-    expect(resolveToastText('Could not reach the server')).toBeNull()
-    expect(resolveToastText('Unable to resolve data for blob: abc')).toBeNull()
-    expect(resolveToastText('Checkout failed', 'PGRST116')).toBeNull()
-    expect(resolveToastText(undefined, 'Something went wrong')).toBeNull()
+    expect(resolveToastText('Could not reach the server')).toEqual({
+      title: 'Could not reach the server',
+    })
+    expect(resolveToastText('Unable to resolve data for blob: abc')?.title).toMatch(
+      /something went wrong/i,
+    )
+    expect(resolveToastText('Checkout failed', 'PGRST116')).toEqual({
+      title: 'Checkout failed',
+      message: 'Please try again shortly.',
+    })
+    expect(resolveToastText(undefined, 'Something went wrong')).toEqual({
+      title: 'Something went wrong',
+    })
   })
 
   it('keeps failure-looking toasts in __DEV__', () => {

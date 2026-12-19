@@ -21,11 +21,17 @@ export function useGeoCities(countryCode: string, stateName: string) {
     let active = true
     setIsLoading(true)
 
-    void loadCityOptions(code, state.isoCode).then((cities) => {
-      if (!active) return
-      setOptions(cities)
-      setIsLoading(false)
-    })
+    void loadCityOptions(code, state.isoCode)
+      .then((cities) => {
+        if (!active) return
+        setOptions(cities)
+        setIsLoading(false)
+      })
+      .catch(() => {
+        if (!active) return
+        setOptions([])
+        setIsLoading(false)
+      })
 
     return () => {
       active = false

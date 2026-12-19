@@ -9,6 +9,7 @@ import { closeInstantMeetingSession } from '~/co-work/lib/instant-meeting-sessio
 import { clearGlobalSession } from '~/lib/session/global-session'
 import { coWorkRoutes } from '~/lib/routes'
 import { navigateApp } from '~/lib/platform/navigate'
+import { safeDecodeURIComponent } from '~/lib/url/safe-decode'
 
 function readRouteParam(value: string | string[] | undefined): string {
   if (Array.isArray(value)) return value[0] ?? ''
@@ -23,7 +24,7 @@ function useMeetingCode(): string {
     readRouteParam(routeParams.code) || readRouteParam(localParams.code)
   if (fromParams) return fromParams
   const match = pathname.match(/\/co-?work\/meeting\/([^/?#]+)/i)
-  return match?.[1] ? decodeURIComponent(match[1]) : ''
+  return match?.[1] ? safeDecodeURIComponent(match[1], match[1]) : ''
 }
 
 /** Dedicated meeting-ended landing after host ends (or host-leave ends) the room. */

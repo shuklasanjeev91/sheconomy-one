@@ -8,7 +8,9 @@ import { lazy, Suspense, type ReactNode } from 'react'
 
 import { AppErrorBoundary } from '~/components/AppErrorBoundary'
 import { BiometricUnlockGate } from '~/components/auth/BiometricUnlockGate'
+import { IdleMount } from '~/components/IdleMount'
 import { AppGlobalHosts } from '~/components/navigation/app/AppGlobalHosts'
+import { AiAssistFab } from '~/components/ai/AiAssistFab'
 import { AppShell } from '~/components/navigation/app/AppShell'
 import { AppReduxProvider as ReduxProvider } from '~/components/providers/AppReduxProvider'
 import { APP_FONT_FAMILY_WEB } from '~/config/fonts'
@@ -31,6 +33,10 @@ import { DictationProvider } from '~/providers/DictationProvider'
 import { PushNotificationsProvider } from '~/providers/PushNotificationsProvider'
 import { SupabaseProvider } from '~/providers/SupabaseProvider'
 import { RouteSeoProvider } from '~/components/seo/RouteSeo'
+import {
+  peekSsrExchangeRates,
+  serializeSsrExchangeRates,
+} from '~/lib/currency/ssr-exchange-rates'
 
 /** Toasts stay lazy — non-blocking; never gate the shell on a spinner. */
 const AppToasts = lazy(() =>
@@ -64,6 +70,15 @@ export default function Layout() {
             name="viewport"
             content="width=device-width, initial-scale=1, maximum-scale=5"
           />
+          <link rel="dns-prefetch" href="https://dfasp73o8frrg.cloudfront.net" />
+          <link rel="preconnect" href="https://dfasp73o8frrg.cloudfront.net" crossOrigin="anonymous" />
+          {/* Discover home LCP image during HTML parse — downloads in parallel with JS. */}
+          <link
+            rel="preload"
+            as="image"
+            href="/home-lcp.jpg"
+            {...({ fetchPriority: 'high' } as Record<string, string>)}
+          />
           <link rel="icon" href="/favicon.png" type="image/png" sizes="48x48" />
           <link rel="apple-touch-icon" href="/apple-touch-icon.png" sizes="180x180" />
           <link rel="manifest" href="/manifest.webmanifest" />
@@ -77,6 +92,17 @@ export default function Layout() {
           <MetaTheme lightColor="#fef5f9" darkColor="#1c0f14" />
           {/* Cached design-system CSS (vite outputCSS → public/tamagui.css). Avoid JS import so Vite does not fold it into the layout chunk. */}
           <link rel="stylesheet" href="/tamagui.css" />
+          {(() => {
+            const payload = serializeSsrExchangeRates(peekSsrExchangeRates())
+            if (!payload) return null
+            return (
+              <script
+                dangerouslySetInnerHTML={{
+                  __html: `globalThis.__sheconomyExchangeRates=${payload}`,
+                }}
+              />
+            )
+          })()}
           <meta
             name="google-site-verification"
             content="-NBqtpzczzj-BY1yV4J8jtUZZAjChrU5HUFYuYIcMtI"
@@ -330,8 +356,9 @@ function AppProviders({ children }: { children: React.ReactNode }) {
     pathname === '/log-out' ||
     pathname.startsWith('/auth/')
   const isSearchRoute = pathname === '/search' || pathname.startsWith('/search/')
-  const deferGlobalHosts =
-    isAuthRoute || isSearchRoute
+  const isHomeRoute =
+    pathname === '/' || pathname === '' || pathname === '/index' || pathname === '/(store)'
+  const deferGlobalHosts = isAuthRoute || isSearchRoute || isHomeRoute
 
   // Eager shell providers — no Suspense gate / no full-page loader on boot.
   if (Platform.OS === 'web' && (isAuthRoute || isSearchRoute)) {
@@ -345,18 +372,89 @@ function AppProviders({ children }: { children: React.ReactNode }) {
                   <RouteSeoProvider>{children}</RouteSeoProvider>
                 </AppErrorBoundary>
               ) : (
-                <CartProvider>
-                  <FavoritesProvider>
-                    <MarketplacePersonalizationProvider>
-                      <AppErrorBoundary scope="SearchRoute">
-                        <RouteSeoProvider>{children}</RouteSeoProvider>
-                      </AppErrorBoundary>
-                    </MarketplacePersonalizationProvider>
-                  </FavoritesProvider>
-                </CartProvider>
+                <RegionPreferencesProvider>
+                  <CurrencyRatesProvider>
+                    <CartProvider>
+                      <FavoritesProvider>
+                        <MarketplacePersonalizationProvider>
+                          <DictationProvider>
+                            <AiAssistProvider>
+                              <AppErrorBoundary scope="SearchRoute">
+                                <RouteSeoProvider>
+                                  {children}
+                                  <AiAssistFab />
+                                </RouteSeoProvider>
+                              </AppErrorBoundary>
+                            </AiAssistProvider>
+                          </DictationProvider>
+                        </MarketplacePersonalizationProvider>
+                      </FavoritesProvider>
+                    </CartProvider>
+                  </CurrencyRatesProvider>
+                </RegionPreferencesProvider>
               )}
             </ThemedApp>
           </SchemeProvider>
+        </SupabaseProvider>
+      </ReduxProvider>
+    )
+  }
+
+  // Web home: keep SHErpa available immediately. Defer push/analytics hosts until after LCP.
+  if (Platform.OS === 'web' && isHomeRoute) {
+    return (
+      <ReduxProvider>
+        <SupabaseProvider>
+          <RegionPreferencesProvider>
+            <UserLocationProvider>
+              <CurrencyRatesProvider>
+                <SchemeProvider>
+                  <ThemedApp>
+                    <CartProvider>
+                      <FavoritesProvider>
+                        <MarketplacePersonalizationProvider>
+                          <ConnectivityProvider>
+                            <DictationProvider>
+                              <AiAssistProvider>
+                                <AppErrorBoundary scope="HomeRoute">
+                                  <RouteSeoProvider>
+                                    <AppShell>{children}</AppShell>
+                                    <IdleMount timeoutMs={2000}>
+                                      <YStack
+                                        position="fixed"
+                                        top={0}
+                                        left={0}
+                                        right={0}
+                                        bottom={0}
+                                        zIndex={80}
+                                        pointerEvents="box-none"
+                                        width="100%"
+                                        height="100%"
+                                      >
+                                        <ScreenZoomProvider>
+                                          <ScreenZoomRoot>
+                                            <BiometricUnlockGate>
+                                              <PushNotificationsProvider>
+                                                <AppGlobalHosts />
+                                              </PushNotificationsProvider>
+                                            </BiometricUnlockGate>
+                                          </ScreenZoomRoot>
+                                        </ScreenZoomProvider>
+                                      </YStack>
+                                    </IdleMount>
+                                  </RouteSeoProvider>
+                                </AppErrorBoundary>
+                              </AiAssistProvider>
+                            </DictationProvider>
+                          </ConnectivityProvider>
+                        </MarketplacePersonalizationProvider>
+                      </FavoritesProvider>
+                    </CartProvider>
+                  </ThemedApp>
+                </SchemeProvider>
+              </CurrencyRatesProvider>
+            </UserLocationProvider>
+          </RegionPreferencesProvider>
         </SupabaseProvider>
       </ReduxProvider>
     )

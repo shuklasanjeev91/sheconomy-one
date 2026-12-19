@@ -63,6 +63,7 @@ import {
   type TrackingFormValues,
 } from '~/commerce/screens/vendor/VendorAddTrackingDrawer'
 import { VendorOrderIssueDetailDrawer } from '~/commerce/screens/vendor/VendorOrderIssueDetailDrawer'
+import { toUserFacingError } from '~/lib/errors/user-facing'
 
 const PAGE_SIZE = 10
 
@@ -352,7 +353,7 @@ export function VendorOrderIssuesPanel({
     } catch (err) {
       toast.show('Could not update request', {
         tone: 'danger',
-        message: err instanceof Error ? err.message : 'Please try again.',
+        message: toUserFacingError(err, 'Please try again.'),
       })
     } finally {
       setSubmitting(false)

@@ -8,6 +8,7 @@ import Animated, {
   withTiming,
 } from 'react-native-reanimated'
 
+import { normalizePublicMediaUrl } from '~/lib/media/cdn-url'
 import {
   IMAGE_ZOOM_MAX,
   IMAGE_ZOOM_MIN,
@@ -37,9 +38,10 @@ export type ZoomableImageProps = {
 /** LinkedIn-style zoom for iOS/Android: multi-step +/−, pinch, double-tap, pan. */
 export const ZoomableImage = forwardRef<ZoomableImageHandle, ZoomableImageProps>(
   function ZoomableImage(
-    { uri, alt = '', onZoomChange, onScaleChange, onTap, onSwipeLeft, onSwipeRight },
+    { uri: rawUri, alt = '', onZoomChange, onScaleChange, onTap, onSwipeLeft, onSwipeRight },
     ref,
   ) {
+    const uri = normalizePublicMediaUrl(rawUri) || rawUri
     const scale = useSharedValue(1)
     const savedScale = useSharedValue(1)
     const tx = useSharedValue(0)

@@ -1,7 +1,7 @@
 import { Platform } from 'react-native'
 
 import { Button, Text, YStack } from '~/components/ui'
-import { isDeveloperErrorVisible } from '~/lib/errors/user-facing'
+import { isDeveloperErrorVisible, toUserFacingError } from '~/lib/errors/user-facing'
 
 type Props = {
   title?: string
@@ -12,16 +12,22 @@ type Props = {
 
 /**
  * Recovery chrome for error boundaries.
- * Production: silent "Try again" only.
- * __DEV__: title + message for debugging.
+ * Always shows a friendly title, recovery copy, and Try again.
+ * __DEV__ may include the mapped diagnostic message.
  */
 export function DevOnlyErrorFallback({
-  title = 'Something went wrong (dev)',
+  title = 'Something went wrong',
   message,
   onRetry,
   minHeightWeb = '60vh',
 }: Props) {
   const showDev = isDeveloperErrorVisible()
+  const friendly =
+    message && message.trim()
+      ? showDev
+        ? message
+        : toUserFacingError(message, 'Please try again.')
+      : 'Please try again, or head home to keep browsing.'
 
   return (
     <YStack
@@ -33,18 +39,12 @@ export function DevOnlyErrorFallback({
       backgroundColor="$background"
       minHeight={Platform.OS === 'web' ? minHeightWeb : undefined}
     >
-      {showDev ? (
-        <>
-          <Text fontSize={20} fontWeight="700" textAlign="center">
-            {title}
-          </Text>
-          {message ? (
-            <Text fontSize={14} color="$color10" textAlign="center" maxWidth={420} lineHeight={22}>
-              {message}
-            </Text>
-          ) : null}
-        </>
-      ) : null}
+      <Text fontSize={20} fontWeight="700" textAlign="center">
+        {showDev ? title : title.replace(/\s*\(dev\)\s*$/i, '') || 'Something went wrong'}
+      </Text>
+      <Text fontSize={14} color="$color10" textAlign="center" maxWidth={420} lineHeight={22}>
+        {friendly}
+      </Text>
       <Button size="$4" theme="active" borderRadius={999} onPress={onRetry}>
         Try again
       </Button>

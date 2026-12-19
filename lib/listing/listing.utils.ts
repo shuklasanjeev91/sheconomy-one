@@ -1,4 +1,5 @@
 import { formatCurrency } from '~/lib/format'
+import { listingShopperPrice } from '~/lib/listing/product-catalog'
 import { slugifyTitle } from '~/commerce/lib/seo-urls'
 import { USER_ROLES, type UserRole } from '~/lib/profile/profile.type'
 
@@ -163,6 +164,7 @@ type FilterableListing = {
   is_active?: boolean | null
   is_featured?: boolean | null
   price?: number | null
+  listing_metadata?: unknown
   title?: string | null
   description?: string | null
   tags?: string[] | null
@@ -187,8 +189,9 @@ export function filterListings<T extends FilterableListing>(
     if (filters.listing_status && listing.listing_status !== filters.listing_status) return false
     if (filters.is_active !== undefined && listing.is_active !== filters.is_active) return false
     if (filters.is_featured !== undefined && listing.is_featured !== filters.is_featured) return false
-    if (filters.min_price !== undefined && (listing.price ?? 0) < filters.min_price) return false
-    if (filters.max_price !== undefined && (listing.price ?? 0) > filters.max_price) return false
+    const shopperPrice = listingShopperPrice(listing)
+    if (filters.min_price !== undefined && shopperPrice < filters.min_price) return false
+    if (filters.max_price !== undefined && shopperPrice > filters.max_price) return false
     if (filters.available_only && !checkListingAvailability(listing).available) return false
     if (filters.search) {
       const term = filters.search.toLowerCase()

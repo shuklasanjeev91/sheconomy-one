@@ -1,6 +1,7 @@
 import type { PushClient, PushClickPayload } from '~/lib/notifications/push-client.types'
 import { fetchOneSignalConfig, resolveOneSignalAppId } from '~/lib/notifications/push-config'
 import { registerPwaServiceWorker } from '~/lib/pwa/register'
+import { toUserFacingError } from '~/lib/errors/user-facing'
 
 let initialized = false
 let initPromise: Promise<void> | null = null
@@ -102,7 +103,7 @@ const webPushClient: PushClient = {
         try {
           await ensureServiceWorker()
         } catch (error) {
-          setLastError(error instanceof Error ? error.message : 'Service worker registration failed')
+          setLastError(toUserFacingError(error, 'Service worker registration failed'))
           // Still try init — OneSignal may register its own worker.
         }
 
@@ -124,7 +125,7 @@ const webPushClient: PushClient = {
         initialized = true
         setLastError(null)
       } catch (error) {
-        const message = error instanceof Error ? error.message : String(error)
+        const message = toUserFacingError(error, 'Please try again.')
         // HMR / remount can re-enter init after the SDK already booted.
         if (/already (been )?initialized/i.test(message)) {
           initialized = true
@@ -203,7 +204,7 @@ const webPushClient: PushClient = {
       setLastError(null)
       return true
     } catch (error) {
-      setLastError(error instanceof Error ? error.message : 'Failed to enable web push')
+      setLastError(toUserFacingError(error, 'Failed to enable web push'))
       return false
     }
   },

@@ -27,13 +27,21 @@ export function useShopReviews(
     setIsLoading(true)
     setError(null)
 
-    fetchShopReviews(shopId).then((result) => {
-      if (!active) return
-      setReviews(result.reviews)
-      setComputed(result.summary)
-      setError(result.error)
-      setIsLoading(false)
-    })
+    fetchShopReviews(shopId)
+      .then((result) => {
+        if (!active) return
+        setReviews(result.reviews)
+        setComputed(result.summary)
+        setError(result.error)
+        setIsLoading(false)
+      })
+      .catch(() => {
+        if (!active) return
+        setReviews([])
+        setComputed(null)
+        setError('Could not load reviews')
+        setIsLoading(false)
+      })
 
     return () => {
       active = false

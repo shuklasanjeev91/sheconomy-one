@@ -21,10 +21,16 @@ export function useSponsoredCampaigns() {
       return
     }
     setIsLoading(true)
-    const result = await fetchSponsoredCampaigns()
-    setCampaigns(result.data ?? [])
-    setError(result.error)
-    setIsLoading(false)
+    try {
+      const result = await fetchSponsoredCampaigns()
+      setCampaigns(result.data ?? [])
+      setError(result.error)
+    } catch {
+      setCampaigns([])
+      setError('Could not load campaigns')
+    } finally {
+      setIsLoading(false)
+    }
   }, [user])
 
   useEffect(() => {

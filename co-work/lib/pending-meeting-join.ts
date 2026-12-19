@@ -1,6 +1,7 @@
 import AsyncStorage from '@react-native-async-storage/async-storage'
 
 import { pathFromIncomingUrl } from '~/lib/platform/path-from-incoming-url'
+import { safeDecodeURIComponent } from '~/lib/url/safe-decode'
 
 const STORAGE_KEY = '@sheconomy/co-work/pending-meeting-join/v1'
 export const PENDING_MEETING_JOIN_MAX_AGE_MS = 24 * 60 * 60 * 1000
@@ -28,7 +29,7 @@ export function meetingAutoJoinFromPath(path: string | null): PendingMeetingJoin
   if (!match) return null
   if (match[2]?.toLowerCase() === 'ended') return null
 
-  const code = decodeURIComponent(match[1] ?? '').trim()
+  const code = safeDecodeURIComponent(match[1] ?? '', match[1] ?? '').trim()
   if (!code) return null
 
   return {

@@ -1,3 +1,4 @@
+import { listingSellingPrice } from '~/lib/listing/product-catalog'
 import { supabase } from '~/lib/supabase/client'
 
 export type StockAlertState = 'watching' | 'back_in_stock' | 'inactive'
@@ -30,6 +31,7 @@ const LISTING_ALERT_SELECT = `
   slug,
   title,
   price,
+  listing_metadata,
   stock,
   is_active,
   listing_status,
@@ -139,7 +141,11 @@ export async function fetchStockAlertListings(
           title: String(listing.title ?? 'Listing'),
           imageUrl: (images[0]?.image_url as string | null) ?? null,
           shopName: (listing.shops?.shop_name as string | null) ?? null,
-          price: typeof listing.price === 'number' ? listing.price : Number(listing.price ?? 0),
+          price:
+            listingSellingPrice({
+              price: typeof listing.price === 'number' ? listing.price : Number(listing.price ?? 0),
+              listing_metadata: listing.listing_metadata,
+            }) ?? (typeof listing.price === 'number' ? listing.price : Number(listing.price ?? 0)),
           currency: (listing.shops?.shop_currency as string | null) ?? null,
           stock: typeof listing.stock === 'number' ? listing.stock : Number(listing.stock ?? 0),
           isActive: Boolean(listing.is_active),

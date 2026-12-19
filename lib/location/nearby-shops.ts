@@ -1,6 +1,7 @@
 import { supabase } from '~/lib/supabase/client'
 
 import type { LatLng, NearbyShop } from '~/lib/location/types'
+import { toUserFacingError } from '~/lib/errors/user-facing'
 
 export async function fetchNearbyShops(
   coords: LatLng,
@@ -36,7 +37,7 @@ export async function fetchNearbyShops(
   } catch (error) {
     return {
       shops: [],
-      error: error instanceof Error ? error.message : 'Could not load nearby shops.',
+      error: toUserFacingError(error, 'Could not load nearby shops.'),
     }
   }
 }

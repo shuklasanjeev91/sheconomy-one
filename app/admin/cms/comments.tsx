@@ -1,4 +1,4 @@
-import { AdminCmsCommentsPage } from '~/app/admin/components/cms/AdminCmsCommentsPage'
+import { AdminCmsCommentsPage } from '~/features/admin/components/cms/AdminCmsCommentsPage'
 
 export default function AdminCmsCommentsRoute() {
   return <AdminCmsCommentsPage />

@@ -5,7 +5,8 @@
  * toasts, banners, and error boundaries always show actionable copy.
  */
 
-import { isDeveloperErrorVisible } from '~/lib/errors/user-facing'
+import { toUserFacingError } from '~/lib/errors/user-facing'
+
 export const LISTING_REVIEW_ERROR_CODES = {
   NOT_AUTHENTICATED: 'listing-reviews/not-authenticated',
   ACCESS_DENIED: 'listing-reviews/access-denied',
@@ -113,16 +114,12 @@ export function classifyListingReviewError(error: unknown): ListingReviewErrorCo
 }
 
 export function toFriendlyListingReviewError(error: unknown, fallback?: string): string {
-  if (!isDeveloperErrorVisible()) return ''
-
   if (error instanceof ListingReviewError) return error.message
 
   const code = classifyListingReviewError(error)
 
   if (code === LISTING_REVIEW_ERROR_CODES.UNKNOWN) {
-    if (isSupabaseLikeError(error) && error.message) return error.message
-    if (typeof error === 'string' && error.trim()) return error
-    return fallback ?? LISTING_REVIEW_ERROR_MESSAGES[LISTING_REVIEW_ERROR_CODES.UNKNOWN]
+    return toUserFacingError(error, fallback ?? LISTING_REVIEW_ERROR_MESSAGES[LISTING_REVIEW_ERROR_CODES.UNKNOWN])
   }
 
   return LISTING_REVIEW_ERROR_MESSAGES[code]

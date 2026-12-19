@@ -18,6 +18,7 @@ import { radius } from '~/config/tokens'
 import { useAppLayout } from '~/hooks/useAppLayout'
 import { useAppSelector } from '~/lib/store/hooks'
 import { useAppUi } from '~/lib/theme/useAppUi'
+import { toUserFacingError } from '~/lib/errors/user-facing'
 import {
   fetchVendorInquiries,
   fetchVendorReviews,
@@ -57,7 +58,7 @@ export function VendorOperationsScreen({ kind }: { kind: VendorOperationsKind })
     } catch (error) {
       toast.show('Could not load seller data', {
         tone: 'danger',
-        message: error instanceof Error ? error.message : String(error),
+        message: toUserFacingError(error, 'Please try again.'),
       })
     } finally {
       setLoading(false)

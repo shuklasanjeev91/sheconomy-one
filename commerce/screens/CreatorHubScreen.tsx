@@ -8,6 +8,7 @@ import { VerifiedTick } from '~/components/verification/VerifiedTick'
 import { BRAND_NAME } from '~/config/brand'
 import { fetchPublishedProgramsPage } from '~/class/lib/programs'
 import { fetchUserPosts } from '~/community/lib/user-activity'
+import { fetchPublicProfile } from '~/community/lib/network'
 import { fetchHostedMeetings } from '~/co-work/lib/meetings'
 import { copyToClipboard } from '~/lib/platform/clipboard'
 import {
@@ -65,42 +66,54 @@ export function CreatorHubScreen({ username }: CreatorHubScreenProps) {
         return
       }
 
-      const { data: row, error: profileError } = await supabase
-        .from('profiles')
-        .select('id, full_name, username, avatar_url, headline, bio, is_verified, blue_verified')
-        .ilike('username', handle)
-        .maybeSingle()
+      try {
+        const { data: row, error: profileError } = await fetchPublicProfile(handle)
 
-      if (cancelled) return
-      if (profileError || !row) {
-        setError('Creator not found')
+        if (cancelled) return
+        if (profileError || !row?.username) {
+          setError('Creator not found')
+          setProfile(null)
+          return
+        }
+
+        setProfile({
+          id: row.id,
+          full_name: row.full_name,
+          username: row.username,
+          avatar_url: row.avatar_url,
+          headline: row.headline,
+          bio: row.bio,
+          is_verified: row.is_verified,
+          blue_verified: row.blue_verified,
+        })
+
+        const [{ data: shopRow }, posts, programs, meetings] = await Promise.all([
+          supabase
+            .from('shops')
+            .select('id, shop_name, slug, logo_url')
+            .eq('user_id', row.id)
+            .eq('is_active', true)
+            .eq('verified', true)
+            .order('created_at', { ascending: true })
+            .limit(1)
+            .maybeSingle(),
+          fetchUserPosts(row.id, 0, 1),
+          fetchPublishedProgramsPage(0, 1, { authorId: row.id }),
+          fetchHostedMeetings(row.id).catch(() => []),
+        ])
+
+        if (cancelled) return
+        setShop((shopRow as HubShop | null) ?? null)
+        setPostCount(posts.items.length > 0 || posts.hasMore ? Math.max(posts.items.length, 1) : 0)
+        setProgramCount(programs.programs?.length ? Math.max(programs.programs.length, 1) : 0)
+        setMeetingCount(Array.isArray(meetings) ? meetings.length : 0)
+      } catch {
+        if (cancelled) return
+        setError('Could not load this creator hub')
         setProfile(null)
-        setLoading(false)
-        return
+      } finally {
+        if (!cancelled) setLoading(false)
       }
-
-      setProfile(row as HubProfile)
-
-      const [{ data: shopRow }, posts, programs, meetings] = await Promise.all([
-        supabase
-          .from('shops')
-          .select('id, shop_name, slug, logo_url')
-          .eq('user_id', row.id)
-          .eq('is_active', true)
-          .order('created_at', { ascending: true })
-          .limit(1)
-          .maybeSingle(),
-        fetchUserPosts(row.id, 0, 1),
-        fetchPublishedProgramsPage(0, 1, { authorId: row.id }),
-        fetchHostedMeetings(row.id).catch(() => []),
-      ])
-
-      if (cancelled) return
-      setShop((shopRow as HubShop | null) ?? null)
-      setPostCount(posts.items.length > 0 || posts.hasMore ? Math.max(posts.items.length, 1) : 0)
-      setProgramCount(programs.programs?.length ? Math.max(programs.programs.length, 1) : 0)
-      setMeetingCount(Array.isArray(meetings) ? meetings.length : 0)
-      setLoading(false)
     }
 
     void load()

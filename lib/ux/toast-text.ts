@@ -5,18 +5,18 @@
  * sites regularly forward a server string (`toast.show(result.error)`), so a
  * toast can be asked to render an undefined or blank title.
  *
- * Production customers never see error/failure toasts. Developers still do in
- * `__DEV__`.
+ * Production customers always see friendly recovery copy. Technical transport /
+ * SQL detail stays __DEV__-only.
  */
-import { isDeveloperErrorVisible } from '~/lib/errors/user-facing'
+import { isDeveloperErrorVisible, toUserFacingError } from '~/lib/errors/user-facing'
 
 export type ToastText = { title: string; message?: string }
 
-const ERROR_TOAST_HINT =
-  /\b(error|failed|failure|unable|could not|couldn['’]t|invalid|denied|unauthorized|forbidden|exception|crash|blob|went wrong|try again)\b/i
+const TECHNICAL_TOAST =
+  /unable to resolve data for blob|specified blob is invalid|PGRST|postgres|SQLSTATE|invalid input syntax|violates|constraint|relation |JWT|failed to fetch|fetch failed|network request failed|duplicate key|schema cache|new row for/i
 
-function looksLikeErrorToast(text: string): boolean {
-  return !text || ERROR_TOAST_HINT.test(text)
+function looksTechnicalToast(text: string): boolean {
+  return TECHNICAL_TOAST.test(text)
 }
 
 /**
@@ -32,8 +32,19 @@ export function resolveToastText(
   if (!heading && !body) return null
 
   if (!isDeveloperErrorVisible()) {
-    const combined = `${heading} ${body}`.trim()
-    if (looksLikeErrorToast(combined)) return null
+    const safeHeading = heading
+      ? looksTechnicalToast(heading)
+        ? toUserFacingError(heading, 'Something went wrong')
+        : heading
+      : ''
+    const safeBody = body
+      ? looksTechnicalToast(body)
+        ? toUserFacingError(body, 'Please try again shortly.')
+        : body
+      : ''
+    if (safeHeading) return safeBody ? { title: safeHeading, message: safeBody } : { title: safeHeading }
+    if (safeBody) return { title: safeBody }
+    return null
   }
 
   if (heading) return body ? { title: heading, message: body } : { title: heading }

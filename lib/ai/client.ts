@@ -1,11 +1,28 @@
 import { AI_NAME } from '~/config/brand'
 import { parseAiAssistActions } from '~/lib/ai/assist-actions'
 import { getAiLanguagePrefs, withAiLanguage } from '~/lib/ai/language'
+import { routeSherpaAgent } from '~/lib/ai/orchestrator'
 import { isGenericFallbackDraft } from '~/lib/ai/post-draft-guards'
 import { invokeOwnedAssist } from '~/lib/ai/owned-service'
+import { helpHref } from '~/lib/help/types'
+import { safeDecodeURIComponent } from '~/lib/url/safe-decode'
 import { supabase } from '~/lib/supabase'
 
 /** Until the owned SHERPA host is redeployed, nudge the model via the user turn. */
+function withListingPriceHint(message: string, context?: SendAiMessageParams['context']): string {
+  const labeled =
+    typeof context?.listing_price_label === 'string' ? context.listing_price_label.trim() : ''
+  const price = context?.listing_price
+  if (!labeled && (price == null || price === '')) return message
+  const currency =
+    typeof context?.listing_currency === 'string' && context.listing_currency.trim()
+      ? context.listing_currency.trim()
+      : 'INR'
+  if (/\bcurrent listing price shown\b/i.test(message)) return message
+  const shown = labeled || `${String(price)} ${currency}`
+  return `${message}\n\n(Current listing price shown in the app: ${shown}.)`
+}
+
 function withLanguageReplyHint(message: string): string {
   const text = message.trim()
   if (!text) return message
@@ -114,11 +131,41 @@ export type {
 } from '~/lib/ai/types'
 
 async function invokeAiAssist<T>(body: Record<string, unknown>): Promise<T> {
-  const owned = await invokeOwnedAssist<T>(body)
-  if (!owned) {
-    throw new Error(`${AI_NAME} is unavailable right now.`)
+  try {
+    const owned = await invokeOwnedAssist<T>(body)
+    if (owned) return owned
+  } catch (ownedError) {
+    const action = String(body.action ?? '')
+    if (action !== 'chat' && action !== 'ai_search') throw ownedError
+    try {
+      return await invokeEdgeAssist<T>(body)
+    } catch {
+      throw ownedError
+    }
   }
-  return owned
+  if (String(body.action ?? '') === 'chat' || String(body.action ?? '') === 'ai_search') {
+    return invokeEdgeAssist<T>(body)
+  }
+  throw new Error(`${AI_NAME} is unavailable right now.`)
+}
+
+function listingSlugsFromDeepLinks(links: Array<{ href?: string | null }>): string[] {
+  const slugs: string[] = []
+  for (const link of links) {
+    const match = String(link.href ?? '').match(/\/listing\/([^/?#]+)/)
+    const slug = match?.[1] ? safeDecodeURIComponent(match[1], match[1]).trim() : ''
+    if (slug && !slugs.includes(slug)) slugs.push(slug)
+  }
+  return slugs.slice(0, 4)
+}
+
+async function listingIdsFromDeepLinks(links: Array<{ href?: string | null }>): Promise<string[]> {
+  const slugs = listingSlugsFromDeepLinks(links)
+  if (!slugs.length) return []
+  const { data } = await supabase.from('listings').select('id, slug').in('slug', slugs).eq('is_active', true)
+  if (!data?.length) return []
+  const bySlug = new Map(data.map((row) => [String(row.slug), String(row.id)]))
+  return slugs.map((slug) => bySlug.get(slug)).filter((id): id is string => Boolean(id)).slice(0, 4)
 }
 
 /** Reject server-side template replies — the product always uses live SHERPA. */
@@ -141,14 +188,18 @@ export async function fetchAiSuggestions(
 }
 
 export async function sendAiMessage(params: SendAiMessageParams): Promise<SendAiMessageResult> {
+  const route = routeSherpaAgent(params.message, params.product, params.contextPage)
   const result = await invokeAiAssist<SendAiMessageResult>({
     action: 'chat',
     product: params.product,
-    message: withLanguageReplyHint(params.message),
+    message: withLanguageReplyHint(withListingPriceHint(params.message, params.context)),
     sessionId: params.sessionId ?? null,
     contextPage: params.contextPage,
     context: {
       ...(params.context ?? {}),
+      sherpa_agent: route.family,
+      sherpa_specialist: route.agent,
+      human_handoff: route.humanHandoff,
       time_zone:
         (typeof params.context?.time_zone === 'string' && params.context.time_zone) ||
         (typeof Intl !== 'undefined'
@@ -161,14 +212,29 @@ export async function sendAiMessage(params: SendAiMessageParams): Promise<SendAi
     throw new Error('Empty response from SHERPA.')
   }
 
+  const deepLinks = Array.isArray(result.deepLinks) ? [...result.deepLinks] : []
+  const humanHandoff = Boolean(result.humanHandoff) || route.humanHandoff
+  if (humanHandoff && !deepLinks.some((link) => String(link.href ?? '').startsWith('/help'))) {
+    deepLinks.unshift({
+      label: 'Talk to support',
+      href: helpHref(params.product === 'shop' ? 'shop' : params.product === 'account' ? '' : params.product),
+    })
+  }
+
+  const listingIds = Array.isArray(result.listingIds)
+    ? result.listingIds.map((id) => String(id)).filter(Boolean).slice(0, 4)
+    : []
+  const resolvedListingIds = listingIds.length ? listingIds : await listingIdsFromDeepLinks(deepLinks)
+
   return {
     ...result,
-    deepLinks: Array.isArray(result.deepLinks) ? result.deepLinks : [],
-    listingIds: Array.isArray(result.listingIds)
-      ? result.listingIds.map((id) => String(id)).filter(Boolean).slice(0, 4)
-      : [],
+    deepLinks,
+    listingIds: resolvedListingIds,
     actions: parseAiAssistActions((result as { actions?: unknown }).actions),
     usedFallback: Boolean(result.usedFallback),
+    agent: typeof result.agent === 'string' && result.agent ? result.agent : route.agent,
+    intent: typeof result.intent === 'string' ? result.intent : route.family,
+    humanHandoff,
   }
 }
 
@@ -541,10 +607,17 @@ export async function draftListingFromImage(
       message: params.dataUrl,
     })
   } catch (error) {
-    const message = error instanceof Error ? error.message : ''
-    if (/sign in/i.test(message)) throw error instanceof Error ? error : new Error(message)
-    if (/too large/i.test(message)) throw new Error('That photo is too large. Use a smaller image.')
-    if (/add a product photo/i.test(message)) throw new Error('Add a product photo first.')
+    const raw =
+      error instanceof Error
+        ? error.message
+        : typeof error === 'string'
+          ? error
+          : error && typeof error === 'object' && 'message' in error
+            ? String((error as { message?: unknown }).message ?? '')
+            : ''
+    if (/sign in/i.test(raw)) throw error instanceof Error ? error : new Error(raw)
+    if (/too large/i.test(raw)) throw new Error('That photo is too large. Use a smaller image.')
+    if (/add a product photo/i.test(raw)) throw new Error('Add a product photo first.')
     throw new Error("Couldn't read this photo. Try a clearer product picture.")
   }
 
@@ -581,11 +654,16 @@ export async function draftListingFromImage(
 /** Natural-language product search with structured filters + listing hits. */
 export async function searchWithAi(params: AiSearchParams): Promise<AiSearchResult> {
   const location = params.location?.trim()
+  const route = routeSherpaAgent(params.message, params.product ?? 'commerce')
   const result = await invokeAiAssist<AiSearchResult>({
     action: 'ai_search',
-    product: 'commerce',
+    product: params.product ?? (route.family === 'chat_cowork' ? 'class' : route.family === 'community' ? 'community' : 'commerce'),
     message: params.message,
-    ...(location ? { context: { location } } : {}),
+    context: {
+      ...(location ? { location } : {}),
+      sherpa_agent: route.family,
+      sherpa_specialist: route.agent,
+    },
   })
 
   const searchTerm = String(result.searchTerm ?? '').trim() || params.message.trim()

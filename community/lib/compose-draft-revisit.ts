@@ -1,6 +1,7 @@
 import type { ComposeDraft } from '~/community/lib/compose-draft'
 import { loadComposeDraft } from '~/community/lib/compose-draft'
 import { communityRoutes } from '~/lib/routes'
+import { toUserFacingError } from '~/lib/errors/user-facing'
 
 export type ComposeDraftRevisitCard = {
   headline: string
@@ -48,7 +49,7 @@ export async function fetchComposeDraftRevisitCard(): Promise<{
     const draft = await loadComposeDraft()
     return { card: buildComposeDraftRevisitCard(draft), error: null }
   } catch (error) {
-    const message = error instanceof Error ? error.message : 'Could not load draft'
+    const message = toUserFacingError(error, 'Could not load draft')
     return { card: null, error: message }
   }
 }

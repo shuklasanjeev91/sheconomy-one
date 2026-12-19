@@ -195,7 +195,12 @@ Deno.serve(async (req) => {
 
     const listingMatch = path.match(/^\/v1\/listings\/([^/]+)$/)
     if (method === 'GET' && listingMatch) {
-      const slug = decodeURIComponent(listingMatch[1])
+      let slug = listingMatch[1]
+      try {
+        slug = decodeURIComponent(listingMatch[1])
+      } catch {
+        slug = listingMatch[1]
+      }
       const { data, error } = await supabase
         .from('listings')
         .select('*')
@@ -208,7 +213,12 @@ Deno.serve(async (req) => {
 
     const shopMatch = path.match(/^\/v1\/shops\/([^/]+)$/)
     if (method === 'GET' && shopMatch) {
-      const slug = decodeURIComponent(shopMatch[1])
+      let slug = shopMatch[1]
+      try {
+        slug = decodeURIComponent(shopMatch[1])
+      } catch {
+        slug = shopMatch[1]
+      }
       const { data, error } = await supabase
         .from('shops')
         .select(

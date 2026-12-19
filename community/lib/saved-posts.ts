@@ -4,6 +4,7 @@ import type { CommunityPost, PostProduct } from '~/community/lib/community'
 import { fetchPostById } from '~/community/lib/community'
 import { collectPostMedia } from '~/community/lib/post-media'
 import { communityRoutes } from '~/lib/routes'
+import { toUserFacingError } from '~/lib/errors/user-facing'
 
 export type SavedPostRow = {
   id: string
@@ -179,7 +180,9 @@ export async function fetchSavedCommunityPosts(
     .order('created_at', { ascending: false })
     .limit(50)
 
-  if (error) return { items: [], error: error.message }
+  if (error) {
+    return { items: [], error: toUserFacingError(error, 'Could not load saved posts. Try again.') }
+  }
 
   const posts: SavedCommunityPostEntry[] = []
   for (const row of data ?? []) {

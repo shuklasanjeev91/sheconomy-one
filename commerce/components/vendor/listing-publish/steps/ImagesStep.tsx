@@ -11,6 +11,7 @@ import {
   LISTING_PUBLISH_IMAGE_HINTS,
 } from '../listing-publish.constants'
 import { readVariationTempKey, variationOptionLabel } from '../listing-publish.utils'
+import { toUserFacingError } from '~/lib/errors/user-facing'
 
 type ImagesStepProps = {
   ui: AppUiTokens
@@ -46,7 +47,7 @@ export function ImagesStep({ ui, formData, errors, onChangeImages }: ImagesStepP
     } catch (error) {
       toast.show('Could not add images', {
         tone: 'danger',
-        message: error instanceof Error ? error.message : 'Try again with JPG, PNG, or WebP files.',
+        message: toUserFacingError(error, 'Try again with JPG, PNG, or WebP files.'),
       })
     } finally {
       setIsPicking(false)

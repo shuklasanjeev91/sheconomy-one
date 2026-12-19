@@ -131,17 +131,22 @@ export function ListingPickerSheet({
     setLoading(true)
 
     async function load() {
-      if (tab === 'recent') {
-        const rows = await fetchRecentlyViewedAttachProducts(recentIds)
-        if (!cancelled) setProducts(rows)
-      } else if (tab === 'saved') {
-        const rows = await fetchWishlistAttachProducts(currentUserId!)
-        if (!cancelled) setProducts(rows)
-      } else {
-        const rows = query.trim() ? await searchAttachProducts(query.trim()) : []
-        if (!cancelled) setProducts(rows)
+      try {
+        if (tab === 'recent') {
+          const rows = await fetchRecentlyViewedAttachProducts(recentIds)
+          if (!cancelled) setProducts(rows)
+        } else if (tab === 'saved') {
+          const rows = await fetchWishlistAttachProducts(currentUserId!)
+          if (!cancelled) setProducts(rows)
+        } else {
+          const rows = query.trim() ? await searchAttachProducts(query.trim()) : []
+          if (!cancelled) setProducts(rows)
+        }
+      } catch {
+        if (!cancelled) setProducts([])
+      } finally {
+        if (!cancelled) setLoading(false)
       }
-      if (!cancelled) setLoading(false)
     }
 
     if (tab === 'search' && !query.trim()) {

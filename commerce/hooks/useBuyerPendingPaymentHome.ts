@@ -19,10 +19,15 @@ export function useBuyerPendingPaymentHome(limit = 3) {
       setLoading(false)
       return
     }
-    setLoading(true)
-    const result = await fetchBuyerPendingPaymentHomeCards(user.id, limit)
-    setCards(result.cards)
-    setLoading(false)
+    try {
+      setLoading(true)
+      const result = await fetchBuyerPendingPaymentHomeCards(user.id, limit)
+      setCards(result.cards)
+    } catch {
+      // Keep the rail usable if the fetch throws.
+    } finally {
+      setLoading(false)
+    }
   }, [limit, user?.id])
 
   useEffect(() => {

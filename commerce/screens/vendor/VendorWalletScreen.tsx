@@ -79,6 +79,12 @@ export function VendorWalletScreen() {
         setInviteCode(codeResult.code)
         setRewards(await fetchReferralRewards(20))
       }
+    } catch {
+      setStatus(null)
+      toast.show('Could not load wallet', {
+        tone: 'danger',
+        message: 'Try refreshing in a moment.',
+      })
     } finally {
       setLoading(false)
     }

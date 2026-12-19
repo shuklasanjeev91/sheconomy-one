@@ -9,6 +9,7 @@ import { Avatar, Button, Icons, Image, Spinner, Text, XStack, YStack, useAppToas
 import { ProfileLink } from '~/community/components/ProfileLink'
 import { createDirectConversation } from '~/chat/lib/chats'
 import { appRoutes, chatRoutes, commerceRoutes } from '~/lib/routes'
+import { isGoogleDriveMediaUrl } from '~/lib/media/cdn-url'
 import { useAppUi } from '~/lib/theme/useAppUi'
 import { useSupabase } from '~/providers/SupabaseProvider'
 
@@ -21,7 +22,7 @@ type ShopSellerBuyBoxProps = {
   address: ShopAddress | null
   shopCreatedAt?: string | null
   shopCurrency?: string | null
-  listingsCount: number
+  listingsCount: number | null
   ownerUserId?: string | null
   /** Prefer scrolling to products over navigating to the same shop URL. */
   onBrowseProducts?: () => void
@@ -118,7 +119,7 @@ export function ShopSellerBuyBox({
           borderColor={ui.borderSubtle}
           backgroundColor={ui.surfaceMuted}
         >
-          {logoUrl ? (
+          {logoUrl && !isGoogleDriveMediaUrl(logoUrl) ? (
             <Image src={logoUrl} width="100%" height="100%" objectFit="cover" />
           ) : (
             <YStack flex={1} alignItems="center" justifyContent="center">
@@ -131,7 +132,9 @@ export function ShopSellerBuyBox({
             {shopName}
           </Text>
           <Text fontSize={12} color={ui.textMuted}>
-            {listingsCount} product{listingsCount === 1 ? '' : 's'} available
+            {listingsCount == null
+              ? 'Loading products'
+              : `${listingsCount} product${listingsCount === 1 ? '' : 's'} available`}
           </Text>
         </YStack>
       </XStack>

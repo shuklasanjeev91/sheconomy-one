@@ -18,6 +18,7 @@ import { useMeetingPolls } from '~/co-work/hooks/useMeetingPolls'
 import { formatPollExport } from '~/co-work/lib/meeting-studio'
 import type { MeetingPoll } from '~/co-work/lib/meeting-polls'
 import { useCoWorkTheme } from '~/co-work/lib/theme'
+import { toUserFacingError } from '~/lib/errors/user-facing'
 
 type MeetingPollsPanelProps = {
   meetingId: string
@@ -196,7 +197,7 @@ export function MeetingPollsPanel({
     } catch (err) {
       toast.show('Could not create poll', {
         tone: 'danger',
-        message: err instanceof Error ? err.message : undefined,
+        message: toUserFacingError(err),
       })
     } finally {
       setSaving(false)
@@ -210,7 +211,7 @@ export function MeetingPollsPanel({
     } catch (err) {
       toast.show('Could not submit vote', {
         tone: 'danger',
-        message: err instanceof Error ? err.message : undefined,
+        message: toUserFacingError(err),
       })
     } finally {
       setActionPollId(null)
@@ -225,7 +226,7 @@ export function MeetingPollsPanel({
     } catch (err) {
       toast.show('Could not update poll', {
         tone: 'danger',
-        message: err instanceof Error ? err.message : undefined,
+        message: toUserFacingError(err),
       })
     } finally {
       setActionPollId(null)

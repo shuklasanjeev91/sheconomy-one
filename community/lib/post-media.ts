@@ -1,6 +1,7 @@
 /** Normalized post media for feed / profile / detail UI (web + iOS + Android). */
 
 import { parseVideoProvider } from '~/lib/link-preview'
+import { normalizePublicMediaUrl } from '~/lib/media/cdn-url'
 
 export type PostMediaKind = 'image' | 'video'
 
@@ -23,7 +24,7 @@ export function normalizeUrlList(value: unknown): string[] {
   if (!Array.isArray(value)) return []
   return value
     .filter((url): url is string => typeof url === 'string' && url.trim().length > 0)
-    .map((url) => url.trim())
+    .map((url) => normalizePublicMediaUrl(url.trim()) || url.trim())
 }
 
 /** True for direct video files and known watch/embed hosts (YouTube, Vimeo). */
@@ -44,7 +45,8 @@ export function collectPostMedia(post: PostMediaFields): PostMediaItem[] {
   const items: PostMediaItem[] = []
 
   function add(url: string | null | undefined, forced?: PostMediaKind) {
-    const trimmed = typeof url === 'string' ? url.trim() : ''
+    const raw = typeof url === 'string' ? url.trim() : ''
+    const trimmed = raw ? normalizePublicMediaUrl(raw) || raw : ''
     if (!trimmed || seen.has(trimmed)) return
     seen.add(trimmed)
     items.push({

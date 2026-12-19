@@ -62,7 +62,23 @@ describe('meeting phase 3–4 helpers', () => {
 
   it('exposes interpretation channels and dual-monitor capability flag', () => {
     expect(defaultInterpretationChannelId()).toBe('floor')
-    expect(MEETING_INTERPRETATION_CHANNELS.map((channel) => channel.id)).toEqual(['floor', 'en', 'hi', 'es'])
+    expect(MEETING_INTERPRETATION_CHANNELS.map((channel) => channel.id)).toEqual([
+      'floor',
+      'en',
+      'hi',
+      'bn',
+      'ta',
+      'te',
+      'mr',
+      'gu',
+      'kn',
+      'ml',
+      'pa',
+      'ur',
+      'es',
+      'fr',
+      'ar',
+    ])
     expect(interpretationChannelFromSource('interpretation:hi')).toBe('hi')
     expect(
       interpretationConsumersToPause({

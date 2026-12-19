@@ -2,6 +2,7 @@ import { supabaseConfig } from '~/lib/supabase/env'
 import { supabase } from '~/lib/supabase/client'
 import type { Tables } from '~/lib/supabase'
 import { splitCartItems } from '~/commerce/lib/cart-shelf'
+import { toUserFacingError } from '~/lib/errors/user-facing'
 
 type CartRow = Tables<'carts'>
 type CartItemRow = Tables<'cart_items'>
@@ -150,7 +151,7 @@ async function postRpc<T>(
     }
     return {
       data: null,
-      error: error instanceof Error ? error.message : 'Network request failed.',
+      error: toUserFacingError(error, 'Network request failed.'),
     }
   } finally {
     clearTimeout(timer)
@@ -200,7 +201,7 @@ async function restGet<T>(
     }
     return {
       data: null,
-      error: error instanceof Error ? error.message : 'Network request failed.',
+      error: toUserFacingError(error, 'Network request failed.'),
     }
   } finally {
     clearTimeout(timer)

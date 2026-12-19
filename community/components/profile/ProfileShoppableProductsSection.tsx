@@ -27,11 +27,17 @@ export function ProfileShoppableProductsSection({
   useEffect(() => {
     let cancelled = false
     setLoading(true)
-    void fetchProfileShoppableProducts(profileUserId, 12).then((rows) => {
-      if (cancelled) return
-      setProducts(rows)
-      setLoading(false)
-    })
+    void fetchProfileShoppableProducts(profileUserId, 12)
+      .then((rows) => {
+        if (cancelled) return
+        setProducts(rows)
+        setLoading(false)
+      })
+      .catch(() => {
+        if (cancelled) return
+        setProducts([])
+        setLoading(false)
+      })
     return () => {
       cancelled = true
     }

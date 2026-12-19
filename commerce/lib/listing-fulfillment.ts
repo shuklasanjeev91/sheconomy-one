@@ -1,5 +1,6 @@
 import type { Json } from '~/lib/supabase'
 import { formatCurrency } from '~/lib/format'
+import { listingShopperPrice } from '~/lib/listing/product-catalog'
 
 import {
   resolveTransitDaysForShop,
@@ -271,7 +272,7 @@ export function buildListingFulfillmentInputFromSummary(listing: {
 }): ListingFulfillmentInput {
   return {
     listingType: listing.listing_type ?? 'physical',
-    price: listing.price ?? 0,
+    price: listingShopperPrice(listing),
     currency: listing.currency ?? undefined,
     shippingRequired: listing.shipping_required,
     listingMetadata: (listing.listing_metadata ?? null) as Json | null,

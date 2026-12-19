@@ -20,10 +20,15 @@ export function useCreatorSpotlight(limit = 6) {
         setLoading(false)
         return
       }
-      if (!silent) setLoading(true)
-      const result = await fetchCreatorSpotlight(user.id, limit)
-      setCards(result.cards)
-      setLoading(false)
+      try {
+        if (!silent) setLoading(true)
+        const result = await fetchCreatorSpotlight(user.id, limit)
+        setCards(result.cards)
+      } catch {
+        // Keep the rail usable if the fetch throws.
+      } finally {
+        setLoading(false)
+      }
     },
     [limit, user?.id],
   )

@@ -78,10 +78,16 @@ export function PaymentMethodsScreen() {
     }
 
     setIsLoading(true)
-    const result = await fetchBuyerPaymentMethods(user.id)
-    setMethods((result.methods ?? []).map(parsePaymentMethod))
-    setError(result.error)
-    setIsLoading(false)
+    try {
+      const result = await fetchBuyerPaymentMethods(user.id)
+      setMethods((result.methods ?? []).map(parsePaymentMethod))
+      setError(result.error)
+    } catch {
+      setMethods([])
+      setError('Could not load payment methods. Try again.')
+    } finally {
+      setIsLoading(false)
+    }
   }, [user?.id])
 
   useEffect(() => {

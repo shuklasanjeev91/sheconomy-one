@@ -40,6 +40,8 @@ export function BrandLogo({
       width={w}
       height={h}
       objectFit="contain"
+      loading="eager"
+      fetchPriority="high"
       alt={label}
       accessibilityLabel={label}
       onError={() => {

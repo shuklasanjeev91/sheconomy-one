@@ -3,6 +3,7 @@ import {
   type SellerListingRow,
 } from '~/commerce/lib/seller-dashboard'
 import { vendorRoutes } from '~/lib/routes'
+import { toUserFacingError } from '~/lib/errors/user-facing'
 
 export type VendorPausedListingHomeCard = {
   listingId: string
@@ -39,7 +40,7 @@ export async function fetchVendorPausedListingHomeCards(
   } catch (error) {
     return {
       cards: [],
-      error: error instanceof Error ? error.message : 'Could not load paused listings.',
+      error: toUserFacingError(error, 'Could not load paused listings.'),
     }
   }
 }

@@ -7,6 +7,7 @@ import {
 } from '~/lib/calendar/meeting-invite-email'
 import { buildCalendarLinks } from '~/lib/calendar/ics'
 import { supabase } from '~/lib/supabase/client'
+import { escapeIlikePattern, sanitizeIlikeContainsTerm } from '~/lib/url/like'
 import { readSupabaseFunctionError } from '~/lib/supabase/function-error'
 
 import { getMeetingShareUrl } from '~/co-work/lib/meetings'
@@ -110,7 +111,7 @@ export async function searchInviteCandidates(
       .from('profiles')
       .select('id, full_name, username, email, avatar_url, headline')
       .eq('is_deleted', false)
-      .ilike('email', trimmed)
+      .ilike('email', escapeIlikePattern(trimmed))
       .neq('id', userId)
       .limit(5)
 
@@ -127,7 +128,9 @@ export async function searchInviteCandidates(
     }
   }
 
-  const pattern = `%${trimmed}%`
+  const safeTerm = sanitizeIlikeContainsTerm(trimmed)
+  if (!safeTerm) return []
+  const pattern = `%${safeTerm}%`
   const { data, error } = await supabase
     .from('profiles')
     .select('id, full_name, username, email, avatar_url, headline')

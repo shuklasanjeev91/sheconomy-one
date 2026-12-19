@@ -4,6 +4,7 @@ import { peekAppCache, readAppCache, writeAppCache } from '~/lib/cache/app-cache
 import { FEED_FRESH_MS, isFeedFresh } from '~/lib/cache/feed-freshness'
 import { useAutoRefresh } from '~/lib/cache/useAutoRefresh'
 import { useOnReconnect } from '~/providers/ConnectivityProvider'
+import { toUserFacingError } from '~/lib/errors/user-facing'
 
 type UseCachedQueryOptions<T> = {
   cacheKey: string | null
@@ -66,7 +67,7 @@ export function useCachedQuery<T>({
       } catch (err) {
         if (fetchGen.current !== gen) return
         // Keep cached content visible; surface a soft error only when needed.
-        const message = err instanceof Error ? err.message : String(err)
+        const message = toUserFacingError(err, 'Please try again.')
         if (!silent || !hasDataRef.current) {
           setError(message)
         }

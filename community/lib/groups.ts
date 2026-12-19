@@ -1,5 +1,7 @@
 import { INVALIDATION_TOPICS, invalidateCache } from '~/lib/cache/invalidation'
 import { supabase } from '~/lib/supabase/client'
+import { sanitizeIlikeContainsTerm } from '~/lib/url/like'
+import { toUserFacingError } from '~/lib/errors/user-facing'
 
 export const GROUP_PAGE_SIZE = 20
 
@@ -60,8 +62,9 @@ export async function fetchGroups(
     .select('*', { count: 'exact' })
     .order('members_count', { ascending: false, nullsFirst: false })
 
-  if (search.trim()) {
-    query = query.or(`name.ilike.%${search.trim()}%,title.ilike.%${search.trim()}%`)
+  const searchTerm = sanitizeIlikeContainsTerm(search)
+  if (searchTerm) {
+    query = query.or(`name.ilike.%${searchTerm}%,title.ilike.%${searchTerm}%`)
   }
 
   if (filters.groupType) query = query.eq('group_type', filters.groupType)
@@ -69,7 +72,13 @@ export async function fetchGroups(
   if (filters.industry) query = query.contains('industries', [filters.industry])
 
   const { data, error, count } = await query.range(from, to)
-  if (error) return { items: [], hasMore: false, error: error.message }
+  if (error) {
+    return {
+      items: [],
+      hasMore: false,
+      error: toUserFacingError(error, 'Could not load groups'),
+    }
+  }
 
   const total = count ?? 0
   return {

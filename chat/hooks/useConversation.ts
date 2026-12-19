@@ -83,6 +83,8 @@ export function useConversation({ conversationId, currentUserId }: UseConversati
   const [peerReadAt, setPeerReadAt] = useState<string | null>(null)
   const [reactionRows, setReactionRows] = useState<MessageReaction[]>([])
   const [pollVotes, setPollVotes] = useState<MessagePollVote[]>([])
+  const [reloadKey, setReloadKey] = useState(0)
+  const reload = useCallback(() => setReloadKey((n) => n + 1), [])
 
   const messagesRef = useRef<ChatMessage[]>([])
   const isTypingRef = useRef(false)
@@ -145,17 +147,26 @@ export function useConversation({ conversationId, currentUserId }: UseConversati
     setReactionRows([])
     setPollVotes([])
 
-    fetchMessages(conversationId).then((result) => {
-      if (cancelled) return
-      messagesRef.current = result.items
-      setMessages(result.items)
-      setHasMore(result.hasMore)
-      setError(result.error)
-      setIsLoading(false)
-      markRead()
-      void loadReactions(result.items.map((m) => m.id))
-      void loadPollVotes(pollMessageIds(result.items))
-    })
+    fetchMessages(conversationId)
+      .then((result) => {
+        if (cancelled) return
+        messagesRef.current = result.items
+        setMessages(result.items)
+        setHasMore(result.hasMore)
+        setError(result.error)
+        setIsLoading(false)
+        markRead()
+        void loadReactions(result.items.map((m) => m.id))
+        void loadPollVotes(pollMessageIds(result.items))
+      })
+      .catch(() => {
+        if (cancelled) return
+        messagesRef.current = []
+        setMessages([])
+        setHasMore(false)
+        setError('Could not load this conversation')
+        setIsLoading(false)
+      })
 
     // Seed the peer's latest read timestamp for read receipts.
     if (currentUserId) {
@@ -175,7 +186,7 @@ export function useConversation({ conversationId, currentUserId }: UseConversati
     return () => {
       cancelled = true
     }
-  }, [conversationId, currentUserId, markRead, loadReactions, loadPollVotes, pollMessageIds])
+  }, [conversationId, currentUserId, markRead, loadReactions, loadPollVotes, pollMessageIds, reloadKey])
 
   // Realtime: messages, typing, read receipts, reactions.
   useEffect(() => {
@@ -923,5 +934,6 @@ export function useConversation({ conversationId, currentUserId }: UseConversati
     react,
     handleTyping,
     markRead,
+    reload,
   }
 }

@@ -17,6 +17,8 @@ import { writeAppCache } from '~/lib/cache/app-cache'
 import { commerceRoutes } from '~/lib/routes'
 import { pageSeo } from '~/lib/seo/seo-helpers'
 import { publishSsrPageSeo } from '~/lib/seo/ssr-page-seo-slot'
+import { primeSsrCommerceMoney } from '~/lib/currency/ssr-exchange-rates'
+import { toUserFacingError } from '~/lib/errors/user-facing'
 
 export type CategoryLoaderResult = {
   category: CategorySummary | null
@@ -34,7 +36,19 @@ export async function fetchCategoryPageData(
   slug: string,
   filters: ListingBrowseFilters = {},
 ): Promise<CategoryLoaderResult> {
-  const { data: category, error } = await fetchCategoryBySlug(slug)
+  let category: CategorySummary | null = null
+  let error: string | null = null
+  try {
+    ;({ data: category, error } = await fetchCategoryBySlug(slug))
+  } catch (err) {
+    return {
+      category: null,
+      listings: [],
+      hasMore: false,
+      filters,
+      error: toUserFacingError(err, 'This category could not be loaded.'),
+    }
+  }
   if (error) {
     return { category: null, listings: [], hasMore: false, filters, error }
   }
@@ -64,7 +78,7 @@ function publishCategorySeo(result: CategoryLoaderResult, slug: string) {
     publishSsrPageSeo(null)
     return
   }
-  const name = result.category.seo_name || result.category.category
+  const name = result.category.category || result.category.seo_name
   publishSsrPageSeo(
     pageSeo({
       title: name,
@@ -91,7 +105,17 @@ export async function categoryLoader({
     filters = listingBrowseFiltersFromRouteParams(Object.fromEntries(new URLSearchParams(query)))
   }
 
-  const result = await fetchCategoryPageData(slug, filters)
-  publishCategorySeo(result, slug)
-  return result
+  try {
+    const [result] = await Promise.all([fetchCategoryPageData(slug, filters), primeSsrCommerceMoney()])
+    publishCategorySeo(result, slug)
+    return result
+  } catch (err) {
+    return {
+      category: null,
+      listings: [],
+      hasMore: false,
+      filters,
+      error: toUserFacingError(err, 'This category could not be loaded.'),
+    }
+  }
 }

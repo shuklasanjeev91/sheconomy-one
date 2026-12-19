@@ -27,7 +27,7 @@ import {
   XStack,
   YStack,
 } from '~/components/ui'
-import { AdminBlueTickQueue } from '~/app/admin/components/AdminBlueTickQueue'
+import { AdminBlueTickQueue } from '~/features/admin/components/AdminBlueTickQueue'
 import { PhoneInput } from '~/components/forms/PhoneInput'
 import { VerifiedTick } from '~/components/verification/VerifiedTick'
 import { adminSetProfileBlueVerified } from '~/community/lib/blue-verification'
@@ -35,6 +35,7 @@ import { getShadowStyle, radius } from '~/config/tokens'
 import { useAppLayout } from '~/hooks/useAppLayout'
 import { commerceRoutes } from '~/lib/routes'
 import { email as emailValidator, optionalUrl, phone as phoneValidator } from '~/lib/validation'
+import { toUserFacingError } from '~/lib/errors/user-facing'
 import { supabase, type Tables, type TablesInsert, type TablesUpdate } from '~/lib/supabase'
 
 type ProfileRow = Tables<'profiles'>
@@ -153,48 +154,52 @@ function AdminUsersManager() {
     setLoading(true)
     setError(null)
 
-    const from = reset ? 0 : users.length
-    const to = from + PAGE_SIZE - 1
-    let query = supabase
-      .from('profiles')
-      .select('*', { count: 'exact' })
-      .order('created_at', { ascending: false })
-      .range(from, to)
+    try {
+      const from = reset ? 0 : users.length
+      const to = from + PAGE_SIZE - 1
+      let query = supabase
+        .from('profiles')
+        .select('*', { count: 'exact' })
+        .order('created_at', { ascending: false })
+        .range(from, to)
 
-    if (filters.search) {
-      const value = escapeSearch(filters.search)
-      query = query.or(
-        `full_name.ilike.%${value}%,username.ilike.%${value}%,email.ilike.%${value}%,phone.ilike.%${value}%`,
-      )
-    }
+      if (filters.search) {
+        const value = escapeSearch(filters.search)
+        query = query.or(
+          `full_name.ilike.%${value}%,username.ilike.%${value}%,email.ilike.%${value}%,phone.ilike.%${value}%`,
+        )
+      }
 
-    if (filters.role !== 'all') {
-      query = query.eq('role', filters.role)
-    }
+      if (filters.role !== 'all') {
+        query = query.eq('role', filters.role)
+      }
 
-    if (filters.status === 'active') {
-      query = query.eq('is_active', true).eq('is_deleted', false)
-    } else if (filters.status === 'inactive') {
-      query = query.eq('is_active', false)
-    } else if (filters.status === 'banned') {
-      query = query.eq('is_banned', true)
-    } else if (filters.status === 'deleted') {
-      query = query.eq('is_deleted', true)
-    }
+      if (filters.status === 'active') {
+        query = query.eq('is_active', true).eq('is_deleted', false)
+      } else if (filters.status === 'inactive') {
+        query = query.eq('is_active', false)
+      } else if (filters.status === 'banned') {
+        query = query.eq('is_banned', true)
+      } else if (filters.status === 'deleted') {
+        query = query.eq('is_deleted', true)
+      }
 
-    const { data, count, error: loadError } = await query
+      const { data, count, error: loadError } = await query
 
-    if (loadError) {
-      setError(loadError.message)
+      if (loadError) {
+        setError(toUserFacingError(loadError, 'Could not load users.'))
+        return
+      }
+
+      const nextUsers = (data ?? []) as ProfileRow[]
+      setUsers((current) => (reset ? nextUsers : [...current, ...nextUsers]))
+      setTotalUsers(count ?? nextUsers.length)
+      await loadShopsForUsers(nextUsers.map((user) => user.id))
+    } catch (error) {
+      setError(toUserFacingError(error, 'Could not load users.'))
+    } finally {
       setLoading(false)
-      return
     }
-
-    const nextUsers = (data ?? []) as ProfileRow[]
-    setUsers((current) => (reset ? nextUsers : [...current, ...nextUsers]))
-    setTotalUsers(count ?? nextUsers.length)
-    await loadShopsForUsers(nextUsers.map((user) => user.id))
-    setLoading(false)
   }
 
   async function loadShopsForUsers(userIds: string[]) {
@@ -207,7 +212,7 @@ function AdminUsersManager() {
       .order('created_at', { ascending: false })
 
     if (shopsError) {
-      setError(shopsError.message)
+      setError(toUserFacingError(shopsError, 'Could not load shops.'))
       return
     }
 
@@ -270,8 +275,8 @@ function AdminUsersManager() {
             .single()
 
     if (result.error) {
-      setError(result.error.message)
-      toast.show('Unable to save user', { tone: 'danger', message: result.error.message })
+      setError(toUserFacingError(result.error, 'Could not complete that admin action.'))
+      toast.show('Unable to save user', { tone: 'danger', message: toUserFacingError(result.error, 'Please try again.') })
       setSaving(false)
       return
     }
@@ -308,8 +313,8 @@ function AdminUsersManager() {
     })
     if (rpcError) {
       setSaving(false)
-      setError(rpcError)
-      toast.show('Blue tick update failed', { tone: 'danger', message: rpcError })
+      setError(toUserFacingError(rpcError, 'Could not complete that admin action.'))
+      toast.show('Blue tick update failed', { tone: 'danger', message: toUserFacingError(rpcError, 'Please try again.') })
       return
     }
     await loadUsers({ reset: true })
@@ -347,8 +352,8 @@ function AdminUsersManager() {
       .single()
 
     if (patchError) {
-      setError(patchError.message)
-      toast.show('Unable to update user', { tone: 'danger', message: patchError.message })
+      setError(toUserFacingError(patchError, 'Could not complete that admin action.'))
+      toast.show('Unable to update user', { tone: 'danger', message: toUserFacingError(patchError, 'Please try again.') })
       setSaving(false)
       return
     }

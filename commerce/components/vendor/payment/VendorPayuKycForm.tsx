@@ -49,6 +49,7 @@ import { supabase } from '~/lib/supabase'
 import { readSupabaseFunctionError } from '~/lib/supabase/function-error'
 import { uploadShopKycDocument } from '~/lib/supabase/storage-upload'
 import type { AppUiTokens } from '~/lib/theme/app-ui'
+import { toUserFacingError } from '~/lib/errors/user-facing'
 
 type VendorPayuKycFormProps = {
   ui: AppUiTokens
@@ -532,7 +533,7 @@ export function VendorPayuKycForm({ ui, shopId, embedded, onSubmitted }: VendorP
     }
     if (error) {
       setSaving(false)
-      toast.show('Could not submit payout details', { tone: 'danger', message: error.message })
+      toast.show('Could not submit payout details', { tone: 'danger', message: toUserFacingError(error, 'Please try again.') })
       return
     }
 

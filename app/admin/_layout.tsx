@@ -1,3 +1,3 @@
-import { AdminLayout } from '~/app/admin/layout'
+import { AdminLayout } from '~/features/admin/AdminLayout'
 
 export default AdminLayout

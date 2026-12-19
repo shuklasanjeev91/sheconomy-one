@@ -41,6 +41,7 @@ import { Button, Icons, Input, Spinner, Text, XStack, YStack, useAppToast } from
 import { FullWidthLayout, LAYOUT_STRETCH, PageSection } from '~/components/layout'
 import { BRAND_NAME } from '~/config/brand'
 import { formatCurrency } from '~/lib/format'
+import { listingSellingPrice } from '~/lib/listing/product-catalog'
 import { copyToClipboard } from '~/lib/platform/clipboard'
 import { fetchListingsByIds, type ListingSummary } from '~/lib/supabase/commerce'
 import { commerceRoutes } from '~/lib/routes'
@@ -54,7 +55,7 @@ export function FavoritesScreen() {
   const { hasSideRails } = useAppLayout()
   const toast = useAppToast()
   const { user } = useSupabase()
-  const { favoriteIds, isLoading: isFavoritesLoading, toggleFavorite } = useFavorites()
+  const { favoriteIds, isLoading: isFavoritesLoading, error: favoritesError, toggleFavorite } = useFavorites()
   const { addToCart } = useCart()
   const [items, setItems] = useState<ListingSummary[]>([])
   const [isLoading, setIsLoading] = useState(true)
@@ -119,9 +120,10 @@ export function FavoritesScreen() {
     }
 
     const lines = targetItems.slice(0, 12).map((item) => {
+      const sellingPrice = listingSellingPrice(item)
       const price =
-        typeof item.price === 'number'
-          ? ` — ${formatCurrency(item.price, item.currency ?? 'INR')}`
+        sellingPrice != null
+          ? ` — ${formatCurrency(sellingPrice, item.currency ?? 'INR')}`
           : ''
       return `• ${item.title}${price}`
     })
@@ -165,7 +167,7 @@ export function FavoritesScreen() {
 
       if (!ids.length) {
         setItems([])
-        setError(null)
+        setError(favoritesError)
         setIsLoading(false)
         return
       }
@@ -174,13 +176,13 @@ export function FavoritesScreen() {
       const order = new Map(ids.map((id, index) => [id, index]))
       const sorted = [...listings].sort((a, b) => (order.get(a.id) ?? 0) - (order.get(b.id) ?? 0))
       setItems(sorted)
-      setError(null)
+      setError(favoritesError)
     } catch {
       setError('Could not load your favorites.')
     } finally {
       setIsLoading(false)
     }
-  }, [activeCollectionId, favoriteIds, user?.id])
+  }, [activeCollectionId, favoriteIds, favoritesError, user?.id])
 
   useEffect(() => {
     void loadCollections()

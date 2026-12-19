@@ -17,10 +17,15 @@ export function useProgramsRevisit(limit = 6) {
       setLoading(false)
       return
     }
-    setLoading(true)
-    const { programs: rows } = await fetchEnrolledPrograms(user.id)
-    setPrograms(rows)
-    setLoading(false)
+    try {
+      setLoading(true)
+      const { programs: rows } = await fetchEnrolledPrograms(user.id)
+      setPrograms(rows)
+    } catch {
+      // Keep the rail usable if the fetch throws.
+    } finally {
+      setLoading(false)
+    }
   }, [user?.id])
 
   useEffect(() => {

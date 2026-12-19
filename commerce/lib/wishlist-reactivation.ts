@@ -1,6 +1,7 @@
 import AsyncStorage from '@react-native-async-storage/async-storage'
 
 import type { ListingSummary } from '~/lib/supabase/commerce'
+import { listingShopperPrice } from '~/lib/listing/product-catalog'
 
 const SAVED_FROM_CART_KEY = 'sheconomy:wishlist:saved-from-cart'
 const MAX_ACTIONABLE_ITEMS = 4
@@ -35,8 +36,9 @@ export type WishlistReactivationResult = {
 type SavedFromCartMap = Record<string, number>
 
 function discountAmount(item: ListingSummary) {
-  if (typeof item.mrp !== 'number' || item.mrp <= item.price) return 0
-  return Math.max(0, item.mrp - item.price)
+  const price = listingShopperPrice(item)
+  if (typeof item.mrp !== 'number' || item.mrp <= price) return 0
+  return Math.max(0, item.mrp - price)
 }
 
 function toItem(item: ListingSummary, savedFromCartAt: number | null): WishlistReactivationItem {

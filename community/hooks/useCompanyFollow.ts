@@ -45,11 +45,16 @@ export function useCompanyFollow(company?: CompanyPage | string | null) {
 
       const soft = hasCompanyFollowState(companyId) && !options?.force
       if (!soft) setIsLoading(true)
-      const next = await ensureCompanyFollowState(user.id, companyId, {
-        force: options?.force,
-      })
-      setState(next)
-      setIsLoading(false)
+      try {
+        const next = await ensureCompanyFollowState(user.id, companyId, {
+          force: options?.force,
+        })
+        setState(next)
+      } catch {
+        setState(EMPTY)
+      } finally {
+        setIsLoading(false)
+      }
     },
     [companyId, user],
   )

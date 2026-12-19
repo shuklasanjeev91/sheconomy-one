@@ -1,5 +1,6 @@
 import { PROFILE_COMPLETION, type Profile, type ProfileUpdate } from '~/lib/profile/profile.type'
 import { validateProfileData } from '~/lib/profile/profile.validation'
+import { toUserFacingError } from '~/lib/errors/user-facing'
 
 /** Fields compared when detecting profile changes / diffs. */
 const DEFAULT_DIFF_FIELDS = [
@@ -171,7 +172,7 @@ export function createOptimizedSaveHandlers(config: OptimizedSaveConfig) {
 
       onSuccess?.(result.data)
     } catch (error) {
-      onError?.(error instanceof Error ? error.message : 'Save failed.')
+      onError?.(toUserFacingError(error, 'Save failed.'))
     }
   }
 

@@ -36,10 +36,15 @@ export function WishlistMoveSheet({
   useEffect(() => {
     if (!open || !user?.id) return
     setLoading(true)
-    void fetchWishlistCollections(user.id).then((result) => {
-      setCollections(result.collections)
-      setLoading(false)
-    })
+    void fetchWishlistCollections(user.id)
+      .then((result) => {
+        setCollections(result.collections)
+        setLoading(false)
+      })
+      .catch(() => {
+        setCollections([])
+        setLoading(false)
+      })
   }, [open, user?.id])
 
   async function moveTo(collectionId: string | null) {

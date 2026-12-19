@@ -10,10 +10,15 @@ export function useComposeDraftRevisit() {
   const [loading, setLoading] = useState(true)
 
   const reload = useCallback(async () => {
-    setLoading(true)
-    const result = await fetchComposeDraftRevisitCard()
-    setCard(result.card)
-    setLoading(false)
+    try {
+      setLoading(true)
+      const result = await fetchComposeDraftRevisitCard()
+      setCard(result.card)
+    } catch {
+      // Keep the rail usable if the fetch throws.
+    } finally {
+      setLoading(false)
+    }
   }, [])
 
   useEffect(() => {

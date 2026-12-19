@@ -4,6 +4,7 @@ import { useParams } from 'one'
 import { ShopScreen } from '~/commerce/screens/ShopScreen'
 import { shopLoader } from '~/commerce/lib/shop-loader'
 import { useNativeLoader } from '~/hooks/useNativeLoader'
+import { AppErrorBoundary } from '~/components/AppErrorBoundary'
 
 export default function ShopNativePage() {
   const { slug } = useParams<{ slug: string }>()
@@ -16,9 +17,11 @@ export default function ShopNativePage() {
   })
 
   return (
-    <ShopScreen
-      initial={data}
-      awaitingInitial={Boolean(slug) && loading && !data?.data && !data?.error}
-    />
+    <AppErrorBoundary scope="Shop">
+      <ShopScreen
+        initial={data}
+        awaitingInitial={Boolean(slug) && loading && !data?.data && !data?.error}
+      />
+    </AppErrorBoundary>
   )
 }

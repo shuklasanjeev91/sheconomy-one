@@ -172,20 +172,27 @@ export function OrderHistoryScreen() {
     }
 
     setIsLoading(true)
-    const [groupResult, historyResult] = await Promise.all([
-      fetchBuyerCheckoutGroupList(user.id),
-      fetchCustomerOrderHistory(user.id),
-    ])
+    try {
+      const [groupResult, historyResult] = await Promise.all([
+        fetchBuyerCheckoutGroupList(user.id),
+        fetchCustomerOrderHistory(user.id),
+      ])
 
-    const groupedOrderIds = new Set(
-      groupResult.groups.flatMap((g) => g.order_ids).filter(Boolean),
-    )
-    const orphans = historyResult.orders.filter((o) => !groupedOrderIds.has(o.order_id))
+      const groupedOrderIds = new Set(
+        groupResult.groups.flatMap((g) => g.order_ids).filter(Boolean),
+      )
+      const orphans = historyResult.orders.filter((o) => !groupedOrderIds.has(o.order_id))
 
-    setGroups(groupResult.groups)
-    setOrphanOrders(orphans)
-    setError(groupResult.error ?? historyResult.error)
-    setIsLoading(false)
+      setGroups(groupResult.groups)
+      setOrphanOrders(orphans)
+      setError(groupResult.error ?? historyResult.error)
+    } catch {
+      setGroups([])
+      setOrphanOrders([])
+      setError('Could not load purchases. Try again.')
+    } finally {
+      setIsLoading(false)
+    }
   }, [user?.id])
 
   useEffect(() => {

@@ -35,6 +35,7 @@ import {
 } from '~/lib/listing-reviews/listing-reviews.store'
 import { useAppDispatch, useAppSelector } from '~/lib/store/hooks'
 import type { AppUiTokens } from '~/lib/theme/app-ui'
+import { toUserFacingError } from '~/lib/errors/user-facing'
 
 type VendorListingReviewsHubPanelProps = {
   ui: AppUiTokens
@@ -159,7 +160,7 @@ export function VendorListingReviewsHubPanel({
     } catch (error) {
       toast.show(LISTING_REVIEW_UI_COPY.exportFailed, {
         tone: 'danger',
-        message: error instanceof Error ? error.message : String(error),
+        message: toUserFacingError(error, 'Please try again.'),
       })
     }
   }

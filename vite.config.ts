@@ -715,6 +715,9 @@ if (typeof g.Response !== 'function') {
 
     ssr: {
       noExternal: true,
+      // jimp → pako is CJS (`require`). Inlining it into the Vite SSR runner
+      // throws `require is not defined` on `/api/image`.
+      external: ['jimp'],
     },
 
     optimizeDeps: {

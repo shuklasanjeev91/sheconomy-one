@@ -17,6 +17,13 @@ type UseCategoryListingsOptions = {
   filters?: ListingBrowseFilters
   pageSize?: number
   enabled?: boolean
+  initialData?: {
+    items: ListingSummary[]
+    page: number
+    pageSize: number
+    hasMore: boolean
+    error: string | null
+  }
 }
 
 export function useCategoryListings({
@@ -24,6 +31,7 @@ export function useCategoryListings({
   filters = {},
   pageSize = COMMERCE_PAGE_SIZE,
   enabled = true,
+  initialData,
 }: UseCategoryListingsOptions) {
   const fetchPage = useCallback(
     (page: number) => {
@@ -47,5 +55,6 @@ export function useCategoryListings({
     fetchPage,
     enabled: enabled && !!categoryId,
     cacheKey,
+    initialData,
   })
 }

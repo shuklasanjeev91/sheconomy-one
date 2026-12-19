@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react'
 import type { CommunityPost } from '~/community/lib/community'
 import { hydrateCommunityPostMedia, restrictPostsByAudience } from '~/community/lib/community'
 import { normalizePostVisibility } from '~/community/lib/post-visibility'
+import { toUserFacingError } from '~/lib/errors/user-facing'
 import { supabase } from '~/lib/supabase/client'
 
 type PostRow = {
@@ -95,50 +96,56 @@ export function useUserPosts(userId?: string, limit = 5) {
     setError(null)
 
     void (async () => {
-      const { data, error: postsError } = await supabase
-        .from('posts_with_stats')
-        .select(
-          'id, content, image_url, image_urls, media_urls, video_url, video_urls, created_at, post_type, user_id, like_count, total_comments, author_name, author_headline, author_avatar, is_pinned, visibility',
-        )
-        .eq('user_id', userId)
-        .eq('is_deleted', false)
-        .order('created_at', { ascending: false })
-        .limit(limit)
+      try {
+        const { data, error: postsError } = await supabase
+          .from('posts_with_stats')
+          .select(
+            'id, content, image_url, image_urls, media_urls, video_url, video_urls, created_at, post_type, user_id, like_count, total_comments, author_name, author_headline, author_avatar, is_pinned, visibility',
+          )
+          .eq('user_id', userId)
+          .eq('is_deleted', false)
+          .order('created_at', { ascending: false })
+          .limit(limit)
 
-      if (cancelled) return
+        if (cancelled) return
 
-      if (postsError) {
-        setError(postsError.message)
-        setPosts([])
-        setIsLoading(false)
-        return
-      }
-
-      const { data: profile } = await supabase
-        .from('profiles')
-        .select('username, full_name, avatar_url')
-        .eq('id', userId)
-        .maybeSingle()
-
-      if (cancelled) return
-
-      const mapped = (data ?? []).map((row) => {
-        const post = mapPost(row)
-        if (!post.author) return post
-        return {
-          ...post,
-          author: {
-            ...post.author,
-            username: profile?.username?.trim() || null,
-            full_name: post.author.full_name || profile?.full_name?.trim() || null,
-            avatar_url: post.author.avatar_url || profile?.avatar_url?.trim() || null,
-          },
+        if (postsError) {
+          setError(toUserFacingError(postsError, 'Could not load posts'))
+          setPosts([])
+          return
         }
-      })
-      const hydrated = await restrictPostsByAudience(await hydrateCommunityPostMedia(mapped))
-      if (cancelled) return
-      setPosts(hydrated)
-      setIsLoading(false)
+
+        const { data: profile } = await supabase
+          .from('profiles')
+          .select('username, full_name, avatar_url')
+          .eq('id', userId)
+          .maybeSingle()
+
+        if (cancelled) return
+
+        const mapped = (data ?? []).map((row) => {
+          const post = mapPost(row)
+          if (!post.author) return post
+          return {
+            ...post,
+            author: {
+              ...post.author,
+              username: profile?.username?.trim() || null,
+              full_name: post.author.full_name || profile?.full_name?.trim() || null,
+              avatar_url: post.author.avatar_url || profile?.avatar_url?.trim() || null,
+            },
+          }
+        })
+        const hydrated = await restrictPostsByAudience(await hydrateCommunityPostMedia(mapped))
+        if (cancelled) return
+        setPosts(hydrated)
+      } catch (err) {
+        if (cancelled) return
+        setError(toUserFacingError(err, 'Could not load posts'))
+        setPosts([])
+      } finally {
+        if (!cancelled) setIsLoading(false)
+      }
     })()
 
     return () => {

@@ -1,0 +1,13 @@
+---
+description: SHErpa policy, confirmation, and ID trust rules
+alwaysApply: true
+---
+
+# SHErpa security
+
+- Resolve the signed-in user from the session. Ignore client user/shop IDs.
+- Private tools require auth. A39 admin tools require staff role.
+- Approvals expire and cannot be replayed. Shop create is idempotent.
+- No service-role in the client. Payments, KYC, refunds, payouts, publish, and
+  account deletion stay on existing secure screens.
+- Do not invent product fabric, weight, or certifications in listing drafts.

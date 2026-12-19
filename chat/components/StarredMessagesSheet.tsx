@@ -51,11 +51,17 @@ export function StarredMessagesSheet({
     if (!open) return
     let cancelled = false
     setLoading(true)
-    fetchStarredMessages(currentUserId, conversationId).then((rows) => {
-      if (cancelled) return
-      setItems(rows)
-      setLoading(false)
-    })
+    fetchStarredMessages(currentUserId, conversationId)
+      .then((rows) => {
+        if (cancelled) return
+        setItems(rows)
+        setLoading(false)
+      })
+      .catch(() => {
+        if (cancelled) return
+        setItems([])
+        setLoading(false)
+      })
     return () => {
       cancelled = true
     }

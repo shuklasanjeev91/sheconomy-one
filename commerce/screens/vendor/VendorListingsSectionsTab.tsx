@@ -42,8 +42,13 @@ export function VendorListingsSectionsTab({
 
   const load = useCallback(async () => {
     setLoading(true)
-    setSections(await fetchVendorShopSections(shopId))
-    setLoading(false)
+    try {
+      setSections(await fetchVendorShopSections(shopId))
+    } catch {
+      setSections([])
+    } finally {
+      setLoading(false)
+    }
   }, [shopId])
 
   useEffect(() => {

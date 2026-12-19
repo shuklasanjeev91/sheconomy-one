@@ -161,7 +161,7 @@ describe('runUpdateCheck', () => {
     const deps = createUpdateServiceDeps({ updates })
     await expect(runUpdateCheck(deps)).resolves.toEqual({
       kind: 'failed',
-      message: 'fetch failed',
+      message: 'Update check failed\n\nfetch failed',
     })
   })
 

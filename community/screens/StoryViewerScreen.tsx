@@ -97,19 +97,28 @@ export function StoryViewerScreen() {
   }, [rings, userId])
 
   const load = useCallback(async () => {
-    if (!userId) return
+    if (!userId) {
+      setSlides([])
+      setIsLoading(false)
+      return
+    }
     setIsLoading(true)
-    const [data, ringData] = await Promise.all([
-      fetchUserStories(userId),
-      user ? fetchStoryRings(user.id) : Promise.resolve([] as StoryRing[]),
-    ])
-    setRings(ringData)
-    setSlides(data)
-    const firstUnseen = data.findIndex((s) => !s.user_viewed)
-    setIndex(firstUnseen >= 0 ? firstUnseen : 0)
-    setProgress(0)
-    setVideoDurationMs(null)
-    setIsLoading(false)
+    try {
+      const [data, ringData] = await Promise.all([
+        fetchUserStories(userId),
+        user ? fetchStoryRings(user.id) : Promise.resolve([] as StoryRing[]),
+      ])
+      setRings(ringData)
+      setSlides(data)
+      const firstUnseen = data.findIndex((s) => !s.user_viewed)
+      setIndex(firstUnseen >= 0 ? firstUnseen : 0)
+      setProgress(0)
+      setVideoDurationMs(null)
+    } catch {
+      setSlides([])
+    } finally {
+      setIsLoading(false)
+    }
   }, [user, userId])
 
   useEffect(() => {

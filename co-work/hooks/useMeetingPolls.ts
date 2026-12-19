@@ -8,6 +8,7 @@ import {
   type MeetingPoll,
   type MeetingPollStatus,
 } from '~/co-work/lib/meeting-polls'
+import { toUserFacingError } from '~/lib/errors/user-facing'
 
 type UseMeetingPollsOptions = {
   meetingId: string
@@ -28,7 +29,7 @@ export function useMeetingPolls({ meetingId, userId, enabled = true }: UseMeetin
       const rows = await fetchMeetingPolls(meetingId, userId)
       setPolls(rows)
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Could not load polls')
+      setError(toUserFacingError(err, 'Could not load polls'))
     } finally {
       setLoading(false)
     }

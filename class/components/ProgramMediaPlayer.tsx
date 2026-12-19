@@ -6,6 +6,7 @@ import { extractYoutubeVideoId, getProgramThumbnailUrl, type Program } from '~/c
 import { MediaLightbox } from '~/components/media/MediaLightbox'
 import { Button, Icons, Text, YStack } from '~/components/ui'
 import { isVideoMediaUrl } from '~/community/lib/post-media'
+import { normalizePublicMediaUrl } from '~/lib/media/cdn-url'
 import { videoSrcWithFirstFrame } from '~/lib/media/video-thumbnail'
 import { openUrl } from '~/lib/platform/openUrl'
 import { useAppUi } from '~/lib/theme/useAppUi'
@@ -23,8 +24,10 @@ export function ProgramMediaPlayer({
   onEnded,
 }: ProgramMediaPlayerProps) {
   const ui = useAppUi()
-  const mediaUrl = program.video_url || program.audio_url
-  const poster = getProgramThumbnailUrl(program)
+  const rawMediaUrl = program.video_url || program.audio_url
+  const mediaUrl = rawMediaUrl ? normalizePublicMediaUrl(rawMediaUrl) || rawMediaUrl : null
+  const rawPoster = getProgramThumbnailUrl(program)
+  const poster = rawPoster ? normalizePublicMediaUrl(rawPoster) || rawPoster : null
   const [lightboxOpen, setLightboxOpen] = useState(false)
 
   if (!mediaUrl) {

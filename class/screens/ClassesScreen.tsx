@@ -214,7 +214,7 @@ export function ClassesScreen() {
       {/* ── Error banner ─────────────────────────────────────────────────── */}
       {error ? (
         <Text color={ui.danger} fontSize={14}>
-          {error}
+          Could not load classes. Please try again.
         </Text>
       ) : null}
 

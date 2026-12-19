@@ -1,5 +1,6 @@
 .tmp-supabase-config/
 .tmp-payu/
+.tmp/
 
 .yarn/*
 !.yarn/patches

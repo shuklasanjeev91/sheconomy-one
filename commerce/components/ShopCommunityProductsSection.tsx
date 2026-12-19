@@ -30,11 +30,17 @@ export function ShopCommunityProductsSection({
   useEffect(() => {
     let cancelled = false
     setLoading(true)
-    void fetchShopShoppableProducts(shopId, ownerUserId, 12).then((rows) => {
-      if (cancelled) return
-      setProducts(rows)
-      setLoading(false)
-    })
+    void fetchShopShoppableProducts(shopId, ownerUserId, 12)
+      .then((rows) => {
+        if (cancelled) return
+        setProducts(rows)
+        setLoading(false)
+      })
+      .catch(() => {
+        if (cancelled) return
+        setProducts([])
+        setLoading(false)
+      })
     return () => {
       cancelled = true
     }

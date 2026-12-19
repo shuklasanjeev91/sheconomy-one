@@ -22,6 +22,7 @@ import {
   type PostProduct,
 } from '~/community/lib/community'
 import { blockedContentMessage } from '~/lib/safety/content-screen'
+import { safeDecodeURIComponent } from '~/lib/url/safe-decode'
 import { createEventAndFeedPost } from '~/community/lib/events'
 import {
   clearComposeDraft,
@@ -80,6 +81,7 @@ import { QA } from '~/lib/qa/test-ids'
 import { uploadEventCoverImage, uploadPostImages, uploadPostVideos } from '~/lib/supabase/storage-upload'
 import { SHEET_SEARCH_MIN_ITEMS, filterBySearchQuery } from '~/lib/search'
 import { maxLength, optionalUrl } from '~/lib/validation'
+import { toUserFacingError } from '~/lib/errors/user-facing'
 
 const MAX_POST_LENGTH = 3000
 const MAX_ARTICLE_LENGTH = 12000
@@ -357,7 +359,7 @@ export function CreatePostForm({
     } catch (error) {
       toast.show('Could not add photo', {
         tone: 'danger',
-        message: error instanceof Error ? error.message : 'Try again.',
+        message: toUserFacingError(error, 'Try again.'),
       })
     } finally {
       setIsPicking(false)
@@ -376,7 +378,7 @@ export function CreatePostForm({
     } catch (error) {
       toast.show('Could not add video', {
         tone: 'danger',
-        message: error instanceof Error ? error.message : 'Try again.',
+        message: toUserFacingError(error, 'Try again.'),
       })
     } finally {
       setIsPicking(false)
@@ -400,7 +402,7 @@ export function CreatePostForm({
     } catch (error) {
       toast.show('Could not add media', {
         tone: 'danger',
-        message: error instanceof Error ? error.message : 'Try again.',
+        message: toUserFacingError(error, 'Try again.'),
       })
     } finally {
       setIsPicking(false)
@@ -414,7 +416,7 @@ export function CreatePostForm({
   const qaSeedParam = useQueryParam('qaSeed')
 
   useEffect(() => {
-    if (gifParam) form.fields.imageUrl.setValue(decodeURIComponent(gifParam))
+    if (gifParam) form.fields.imageUrl.setValue(safeDecodeURIComponent(gifParam, gifParam))
     if (groupParam) {
       setGroupId(groupParam)
       setPostContext('group')
@@ -426,7 +428,7 @@ export function CreatePostForm({
     if (composeParam === 'poll' || composeParam === 'event') setComposeMode(composeParam)
     if (composeParam === 'media') void pickPostMedia()
     if (qaSeedParam && !form.fields.content.value) {
-      form.fields.content.onChange(decodeURIComponent(qaSeedParam))
+      form.fields.content.onChange(safeDecodeURIComponent(qaSeedParam, qaSeedParam))
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [companyParam, composeParam, gifParam, groupParam, qaSeedParam])
@@ -1021,7 +1023,7 @@ export function CreatePostForm({
     } catch (error) {
       toast.show('Could not post', {
         tone: 'danger',
-        message: error instanceof Error ? error.message : 'Try again shortly.',
+        message: toUserFacingError(error, 'Try again shortly.'),
       })
     } finally {
       setIsPosting(false)

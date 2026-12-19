@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState, type ReactNode } from 'react'
 import { useRouter } from 'one'
 import { blockedContentMessage } from '~/lib/safety/content-screen'
+import { toUserFacingError } from '~/lib/errors/user-facing'
 
 import {
   Badge,
@@ -224,7 +225,7 @@ function AdminProductsManager() {
     const { data, count, error: loadError } = await query
 
     if (loadError) {
-      setError(loadError.message)
+      setError(toUserFacingError(loadError, 'Could not complete that admin action.'))
       setLoading(false)
       return
     }
@@ -251,7 +252,7 @@ function AdminProductsManager() {
       .order('display_order', { ascending: true })
 
     if (imagesError) {
-      setError(imagesError.message)
+      setError(toUserFacingError(imagesError, 'Could not complete that admin action.'))
       return
     }
 
@@ -278,7 +279,7 @@ function AdminProductsManager() {
 
     const { data, error: shopsError } = await supabase.from('shops').select('*').in('id', ids)
     if (shopsError) {
-      setError(shopsError.message)
+      setError(toUserFacingError(shopsError, 'Could not complete that admin action.'))
       return
     }
 
@@ -298,7 +299,7 @@ function AdminProductsManager() {
 
     const { data, error: ownersError } = await supabase.from('profiles').select('*').in('id', ids)
     if (ownersError) {
-      setError(ownersError.message)
+      setError(toUserFacingError(ownersError, 'Could not complete that admin action.'))
       return
     }
 
@@ -325,7 +326,7 @@ function AdminProductsManager() {
 
     const firstError = images.error ?? variations.error ?? attributes.error ?? materials.error
     if (firstError) {
-      setError(firstError.message)
+      setError(toUserFacingError(firstError, 'Could not complete that admin action.'))
       return
     }
 
@@ -350,7 +351,7 @@ function AdminProductsManager() {
       .limit(12)
 
     if (sameError) {
-      setError(sameError.message)
+      setError(toUserFacingError(sameError, 'Could not complete that admin action.'))
       return
     }
 
@@ -410,8 +411,8 @@ function AdminProductsManager() {
     }
 
     if (result.error) {
-      setError(result.error.message)
-      toast.show('Unable to save product', { tone: 'danger', message: result.error.message })
+      setError(toUserFacingError(result.error, 'Could not complete that admin action.'))
+      toast.show('Unable to save product', { tone: 'danger', message: toUserFacingError(result.error, 'Please try again.') })
       setSaving(false)
       return
     }
@@ -434,8 +435,8 @@ function AdminProductsManager() {
 
     const { data, error: patchError } = await supabase.from('listings').update(patch).eq('id', listingId).select('*').single()
     if (patchError) {
-      setError(patchError.message)
-      toast.show('Unable to update product', { tone: 'danger', message: patchError.message })
+      setError(toUserFacingError(patchError, 'Could not complete that admin action.'))
+      toast.show('Unable to update product', { tone: 'danger', message: toUserFacingError(patchError, 'Please try again.') })
       setSaving(false)
       return
     }
@@ -451,8 +452,8 @@ function AdminProductsManager() {
     const { error: deleteError } = await supabase.from('listings').delete().eq('id', listing.id)
 
     if (deleteError) {
-      setError(deleteError.message)
-      toast.show('Unable to delete product', { tone: 'danger', message: deleteError.message })
+      setError(toUserFacingError(deleteError, 'Could not complete that admin action.'))
+      toast.show('Unable to delete product', { tone: 'danger', message: toUserFacingError(deleteError, 'Please try again.') })
       setSaving(false)
       return
     }
@@ -477,8 +478,8 @@ function AdminProductsManager() {
     })
 
     if (insertError) {
-      setError(insertError.message)
-      toast.show('Unable to add image', { tone: 'danger', message: insertError.message })
+      setError(toUserFacingError(insertError, 'Could not complete that admin action.'))
+      toast.show('Unable to add image', { tone: 'danger', message: toUserFacingError(insertError, 'Please try again.') })
     } else {
       setImageUrl('')
       setImageAlt('')
@@ -492,8 +493,8 @@ function AdminProductsManager() {
     setSaving(true)
     const { error: deleteError } = await supabase.from('listing_images').delete().eq('id', image.id)
     if (deleteError) {
-      setError(deleteError.message)
-      toast.show('Unable to delete image', { tone: 'danger', message: deleteError.message })
+      setError(toUserFacingError(deleteError, 'Could not complete that admin action.'))
+      toast.show('Unable to delete image', { tone: 'danger', message: toUserFacingError(deleteError, 'Please try again.') })
     } else {
       await loadListingBundle(selectedListing.id)
     }
@@ -510,8 +511,8 @@ function AdminProductsManager() {
     const { error: setErrorResult } = await supabase.from('listing_images').update({ is_primary: true }).eq('id', image.id)
     const updateError = clearError ?? setErrorResult
     if (updateError) {
-      setError(updateError.message)
-      toast.show('Unable to update image', { tone: 'danger', message: updateError.message })
+      setError(toUserFacingError(updateError, 'Could not complete that admin action.'))
+      toast.show('Unable to update image', { tone: 'danger', message: toUserFacingError(updateError, 'Please try again.') })
     } else {
       await loadListingBundle(selectedListing.id)
     }

@@ -1,4 +1,4 @@
-import { memo, useState, useMemo } from 'react'
+import { memo, useState, useMemo, useEffect, useRef } from 'react'
 import { Platform } from 'react-native'
 import { useRouter } from 'one'
 
@@ -18,6 +18,7 @@ import {
 } from '~/commerce/lib/listing-loader'
 import { prefetchListingRecommendations } from '~/commerce/lib/listing-recommendations'
 
+import { LISTING_METADATA_KEYS } from '~/commerce/components/vendor/listing-publish/listing-publish.constants'
 import { FavoriteButton } from '~/commerce/components/FavoriteButton'
 import { ListingBadge } from '~/commerce/components/ListingBadge'
 import { ListingImage } from '~/commerce/components/ListingImage'
@@ -47,6 +48,11 @@ type ListingCardProps = {
   compact?: boolean
   showQuickAdd?: boolean
   /**
+   * Above-the-fold / LCP — eager + high fetch priority.
+   * Default false so grids don't compete with the page LCP image.
+   */
+  priority?: boolean
+  /**
    * When set, image / title / price open via this callback instead of AppLink.
    * Use from overlays (e.g. SHERPA) that must close before navigating.
    */
@@ -55,6 +61,8 @@ type ListingCardProps = {
 
 /** Portrait tile (width/height) — taller than square for stronger product presence. */
 const LISTING_CARD_ASPECT = 4 / 5
+/** Auto-advance interval for multi-image product cards (Myntra-style). */
+const LISTING_CARD_CAROUSEL_MS = 3200
 
 /**
  * Listing tile — tall image(s), heart overlay, title, optional rating, bold price.
@@ -64,6 +72,7 @@ export const ListingCard = memo(function ListingCard({
   listing,
   compact,
   showQuickAdd,
+  priority = false,
   onOpen,
 }: ListingCardProps) {
   const ui = useAppUi()
@@ -81,18 +90,55 @@ export const ListingCard = memo(function ListingCard({
       ? [listing.image_url]
       : []
   const [previewImageIndex, setPreviewImageIndex] = useState(0)
+  const [carouselPaused, setCarouselPaused] = useState(false)
+  const pauseResumeTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
   const cardTitle = listing.card_title || listing.title
+  const canCarousel = imageUrls.length > 1
+  const listingMeta =
+    listing.listing_metadata && typeof listing.listing_metadata === 'object'
+      ? (listing.listing_metadata as Record<string, unknown>)
+      : {}
+  const salePriceNumber = Number(listingMeta[LISTING_METADATA_KEYS.SALE_PRICE])
+  const saleStartsAt = String(listingMeta[LISTING_METADATA_KEYS.SALE_START_AT] ?? '')
+  const saleEndsAt = String(listingMeta[LISTING_METADATA_KEYS.SALE_END_AT] ?? '')
 
   // Hover previews the next image on web. Touch has no hover and the card body
   // is a link to the product, so there the dots themselves do the switching.
   const dotsAreTouchControl = Platform.OS !== 'web'
 
-  // ─── FIX: Memoize displayUrls to prevent new array on every render ────
-  const displayUrls = useMemo(() => {
-    if (previewImageIndex > 0 && imageUrls[previewImageIndex]) {
-      return [imageUrls[previewImageIndex], ...imageUrls.filter((_, i) => i !== previewImageIndex)]
+  // Auto-rotate images on every multi-photo card (grids, rails, search).
+  useEffect(() => {
+    if (!canCarousel || carouselPaused) return
+    if (
+      typeof window !== 'undefined' &&
+      typeof window.matchMedia === 'function' &&
+      window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    ) {
+      return
     }
-    return imageUrls
+    const timer = setInterval(() => {
+      setPreviewImageIndex((current) => (current + 1) % imageUrls.length)
+    }, LISTING_CARD_CAROUSEL_MS)
+    return () => clearInterval(timer)
+  }, [canCarousel, carouselPaused, imageUrls.length])
+
+  useEffect(() => {
+    return () => {
+      if (pauseResumeTimerRef.current) clearTimeout(pauseResumeTimerRef.current)
+    }
+  }, [])
+
+  const pauseCarouselBriefly = () => {
+    setCarouselPaused(true)
+    if (pauseResumeTimerRef.current) clearTimeout(pauseResumeTimerRef.current)
+    pauseResumeTimerRef.current = setTimeout(() => setCarouselPaused(false), LISTING_CARD_CAROUSEL_MS * 2)
+  }
+
+  // Drive the visible frame from the carousel index (avoid reorder tricks that
+  // can fight memoized image components / URL normalization).
+  const displayUrls = useMemo(() => {
+    const active = imageUrls[previewImageIndex] ?? imageUrls[0]
+    return active ? [active] : []
   }, [imageUrls, previewImageIndex])
 
   const listingSlug = getListingSlug(listing)
@@ -112,6 +158,7 @@ export const ListingCard = memo(function ListingCard({
     <YStack
       width="100%"
       height="100%"
+      position="relative"
       borderRadius={18}
       overflow="hidden"
       backgroundColor={ui.imagePlaceholder}
@@ -126,19 +173,21 @@ export const ListingCard = memo(function ListingCard({
             onPress: openListing,
             cursor: 'pointer' as const,
             role: 'link' as const,
-            accessibilityRole: 'link' as const,
-            accessibilityLabel: cardTitle,
+            ...(Platform.OS === 'web'
+              ? { 'aria-label': cardTitle }
+              : { accessibilityRole: 'link' as const, accessibilityLabel: cardTitle }),
           }
         : null)}
     >
       <ListingImage
+        key={`${listing.id}:${previewImageIndex}`}
         imageUrls={displayUrls}
         alt={cardTitle}
         width="100%"
         height="100%"
         objectFit="cover"
-        displaySize={{ width: 720, height: 900, quality: 72, resize: 'cover' }}
-        priority
+        displaySize={{ width: 480, height: 600, quality: 70, resize: 'cover' }}
+        priority={priority}
       />
     </YStack>
   )
@@ -155,8 +204,9 @@ export const ListingCard = memo(function ListingCard({
         ? {
             onPress: openListing,
             role: 'link' as const,
-            accessibilityRole: 'link' as const,
-            accessibilityLabel: cardTitle,
+            ...(Platform.OS === 'web'
+              ? { 'aria-label': cardTitle }
+              : { accessibilityRole: 'link' as const, accessibilityLabel: cardTitle }),
           }
         : null)}
     >
@@ -189,6 +239,9 @@ export const ListingCard = memo(function ListingCard({
           currency={listing.currency}
           priceIncludesTax={listing.price_includes_tax}
           taxPercent={listing.tax_percent}
+          salePrice={Number.isFinite(salePriceNumber) ? salePriceNumber : null}
+          saleStartsAt={saleStartsAt}
+          saleEndsAt={saleEndsAt}
           size={compact ? 'sm' : 'md'}
           hideTaxLabel
         />
@@ -203,14 +256,19 @@ export const ListingCard = memo(function ListingCard({
         position="relative"
         aspectRatio={LISTING_CARD_ASPECT}
         onMouseEnter={() => {
-          if (imageUrls.length > 1) setPreviewImageIndex(1)
+          if (canCarousel) {
+            setCarouselPaused(true)
+            setPreviewImageIndex((current) => (current === 0 ? 1 : current))
+          }
           warmListing()
         }}
-        onMouseLeave={() => setPreviewImageIndex(0)}
+        onMouseLeave={() => {
+          if (canCarousel) setCarouselPaused(false)
+        }}
       >
         {onOpen ? media : <AppLink href={listingHref} asChild>{media}</AppLink>}
         <FavoriteButton listingId={listing.id} size={compact ? 18 : 20} />
-        {imageUrls.length > 1 ? (
+        {canCarousel ? (
           <XStack
             position="absolute"
             bottom="$2.5"
@@ -230,7 +288,10 @@ export const ListingCard = memo(function ListingCard({
                 {...(dotsAreTouchControl
                   ? {
                       hitSlop: { top: 10, bottom: 10, left: 2, right: 2 },
-                      onPress: () => setPreviewImageIndex(index),
+                      onPress: () => {
+                        setPreviewImageIndex(index)
+                        pauseCarouselBriefly()
+                      },
                       accessibilityRole: 'button' as const,
                       accessibilityLabel: `Preview image ${index + 1}`,
                     }
@@ -285,7 +346,9 @@ export const ListingCard = memo(function ListingCard({
               cursor="pointer"
               hoverStyle={{ color: ui.brand }}
               onPress={openListing}
-              accessibilityRole="link"
+              {...(Platform.OS === 'web'
+                ? { role: 'link' as const }
+                : { accessibilityRole: 'link' as const })}
             >
               {listing.shop_name}
             </Text>

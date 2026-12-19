@@ -29,10 +29,13 @@ export function MeetingHostNotesPanel({
     let cancelled = false
     void (async () => {
       setLoading(true)
-      const next = await loadMeetingHostNotes(meetingId, userId)
-      if (!cancelled) {
-        setBody(next)
-        setLoading(false)
+      try {
+        const next = await loadMeetingHostNotes(meetingId, userId)
+        if (!cancelled) setBody(next)
+      } catch {
+        if (!cancelled) setBody('')
+      } finally {
+        if (!cancelled) setLoading(false)
       }
     })()
     return () => {

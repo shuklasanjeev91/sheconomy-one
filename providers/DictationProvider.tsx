@@ -142,6 +142,7 @@ export function DictationProvider({ children }: { children: ReactNode }) {
         flexShrink={documentScroll ? 0 : undefined}
         width="100%"
         position="relative"
+        pointerEvents="box-none"
         style={documentScroll ? ({ flex: '1 0 auto', minHeight: '100dvh' } as const) : undefined}
       >
         {children}

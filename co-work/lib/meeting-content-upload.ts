@@ -1,17 +1,17 @@
 import { Platform } from 'react-native'
 
 import {
-  MEETING_CONTENT_SIGNED_URL_TTL_SEC,
   detectMeetingContentKind,
   meetingContentMaxBytes,
   meetingContentMimeType,
   meetingContentStoragePath,
   type MeetingContentItem,
 } from '~/co-work/lib/meeting-content-share'
-import { supabase } from '~/lib/supabase'
-import { supabaseConfig } from '~/lib/supabase/env'
+import { storagePathToCdnUrl } from '~/lib/media/cdn-url'
+import { safeDecodeURIComponent } from '~/lib/url/safe-decode'
+import { getDirectS3UploadTarget, uploadDirectToS3 } from '~/lib/media/s3-direct-upload'
 
-/** Any signed-in user (guests included) may upload here; signed URLs are readable by everyone in the call. */
+/** Meeting stage/chat files land in S3 under chat-files/; served via CloudFront. */
 export const MEETING_CONTENT_BUCKET = 'chat-files'
 
 export type MeetingContentSource = {
@@ -24,7 +24,7 @@ export type MeetingContentSource = {
 }
 
 function fileNameFromUri(uri: string): string {
-  const last = decodeURIComponent(uri.split('?')[0]?.split('/').pop() || '')
+  const last = safeDecodeURIComponent(uri.split('?')[0]?.split('/').pop() || '', '')
   return last || 'file'
 }
 
@@ -41,10 +41,13 @@ async function uploadFromWeb(
   const body = source.file ?? (await (await fetch(source.uri)).blob())
   if (body.size <= 0) throw new Error('The selected file is empty.')
   if (body.size > maxBytes) throw new Error(tooLargeMessage(maxBytes))
-  const { error } = await supabase.storage
-    .from(MEETING_CONTENT_BUCKET)
-    .upload(path, body, { contentType: mimeType, upsert: false })
-  if (error) throw new Error(error.message || 'Upload failed.')
+  const { error } = await uploadDirectToS3({
+    bucket: MEETING_CONTENT_BUCKET,
+    path,
+    body,
+    contentType: mimeType,
+  })
+  if (error) throw new Error(error)
   return body.size
 }
 
@@ -61,25 +64,18 @@ async function uploadFromDevice(
   if (info.exists && size <= 0) throw new Error('The selected file is empty.')
   if (size > maxBytes) throw new Error(tooLargeMessage(maxBytes))
 
-  const { data } = await supabase.auth.getSession()
-  const token = data.session?.access_token
-  if (!token) throw new Error('Sign in to share files in the meeting.')
+  const target = await getDirectS3UploadTarget(MEETING_CONTENT_BUCKET, path, mimeType)
+  if (target.error || !target.uploadUrl) {
+    throw new Error(target.error || 'Could not prepare upload.')
+  }
 
-  const encodedPath = path.split('/').map(encodeURIComponent).join('/')
-  const result = await FileSystem.uploadAsync(
-    `${supabaseConfig.url}/storage/v1/object/${MEETING_CONTENT_BUCKET}/${encodedPath}`,
-    source.uri,
-    {
-      httpMethod: 'POST',
-      uploadType: FileSystem.FileSystemUploadType.BINARY_CONTENT,
-      headers: {
-        Authorization: `Bearer ${token}`,
-        apikey: supabaseConfig.anonKey,
-        'Content-Type': mimeType,
-        'x-upsert': 'false',
-      },
+  const result = await FileSystem.uploadAsync(target.uploadUrl, source.uri, {
+    httpMethod: 'PUT',
+    uploadType: FileSystem.FileSystemUploadType.BINARY_CONTENT,
+    headers: {
+      'Content-Type': mimeType,
     },
-  )
+  })
   if (result.status < 200 || result.status >= 300) {
     let message = `Upload failed (${result.status}).`
     try {
@@ -98,7 +94,7 @@ export type UploadedMeetingFile = MeetingContentItem & {
   size: number
 }
 
-/** Upload a picked file into the meeting's storage folder and sign it for viewing. */
+/** Upload a picked file into S3 and return the CloudFront URL for viewing. */
 export async function uploadMeetingFile(
   meetingId: string,
   userId: string,
@@ -119,11 +115,8 @@ export async function uploadMeetingFile(
       ? await uploadFromWeb(path, source, mimeType, maxBytes)
       : await uploadFromDevice(path, source, mimeType, maxBytes)
 
-  const { data, error } = await supabase.storage
-    .from(MEETING_CONTENT_BUCKET)
-    .createSignedUrl(path, MEETING_CONTENT_SIGNED_URL_TTL_SEC)
-  if (error || !data?.signedUrl) throw new Error(error?.message || 'Could not prepare the file for sharing.')
-  return { url: data.signedUrl, fileName, mimeType, kind, path, size }
+  const url = storagePathToCdnUrl(MEETING_CONTENT_BUCKET, path)
+  return { url, fileName, mimeType, kind, path, size }
 }
 
 /** Upload a picked file and return the item every participant can open. */

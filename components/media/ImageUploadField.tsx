@@ -33,6 +33,7 @@ import {
   pickMediaErrorLabel,
 } from '~/lib/media/media-accept'
 import { useAppUi } from '~/lib/theme/useAppUi'
+import { toUserFacingError } from '~/lib/errors/user-facing'
 
 type ImageUploadFieldProps = {
   label?: string
@@ -163,7 +164,7 @@ export function ImageUploadField({
     } catch (error) {
       toast.show(pickMediaErrorLabel(accept), {
         tone: 'danger',
-        message: error instanceof Error ? error.message : 'Try again.',
+        message: toUserFacingError(error, 'Try again.'),
       })
     } finally {
       setIsPicking(false)
@@ -196,7 +197,7 @@ export function ImageUploadField({
     } catch (error) {
       toast.show('Could not take photo', {
         tone: 'danger',
-        message: error instanceof Error ? error.message : 'Try again.',
+        message: toUserFacingError(error, 'Try again.'),
       })
     } finally {
       setIsPicking(false)

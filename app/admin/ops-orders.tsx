@@ -8,6 +8,7 @@ import {
 } from '~/lib/admin/ops'
 import { Button, Input, Spinner, Text, XStack, YStack, useAppToast } from '~/components/ui'
 import { useAppUi } from '~/lib/theme/useAppUi'
+import { toUserFacingError } from '~/lib/errors/user-facing'
 
 export default function AdminOpsOrdersPage() {
   const ui = useAppUi()
@@ -26,15 +27,20 @@ export default function AdminOpsOrdersPage() {
       return
     }
     setLoading(true)
-    const result = await adminSearchOrders(q)
-    setLoading(false)
-    if (result.error) {
-      toast.show('Search failed', { tone: 'danger', message: result.error })
-      return
+    try {
+      const result = await adminSearchOrders(q)
+      if (result.error) {
+        toast.show('Search failed', { tone: 'danger', message: toUserFacingError(result.error, 'Please try again.') })
+        return
+      }
+      setOrders(result.data?.orders ?? [])
+      setSettlements(result.data?.settlements ?? [])
+      setDeliveries(result.data?.deliveries ?? [])
+    } catch (error) {
+      toast.show('Search failed', { tone: 'danger', message: toUserFacingError(error, 'Please try again.') })
+    } finally {
+      setLoading(false)
     }
-    setOrders(result.data?.orders ?? [])
-    setSettlements(result.data?.settlements ?? [])
-    setDeliveries(result.data?.deliveries ?? [])
   }
 
   async function retrySplit(id: string) {
@@ -43,7 +49,7 @@ export default function AdminOpsOrdersPage() {
     setBusyId(null)
     toast.show(result.error ? 'Retry split failed' : 'Split retried', {
       tone: result.error ? 'danger' : 'success',
-      message: result.error ?? undefined,
+      message: result.error ? toUserFacingError(result.error, 'Please try again.') : undefined,
     })
   }
 
@@ -53,7 +59,7 @@ export default function AdminOpsOrdersPage() {
     setBusyId(null)
     toast.show(result.error ? 'Release failed' : 'Settlement released', {
       tone: result.error ? 'danger' : 'success',
-      message: result.error ?? undefined,
+      message: result.error ? toUserFacingError(result.error, 'Please try again.') : undefined,
     })
   }
 
@@ -63,7 +69,7 @@ export default function AdminOpsOrdersPage() {
     setBusyId(null)
     toast.show(result.error ? 'Resync failed' : 'Shipment resync requested', {
       tone: result.error ? 'danger' : 'success',
-      message: result.error ?? undefined,
+      message: result.error ? toUserFacingError(result.error, 'Please try again.') : undefined,
     })
   }
 

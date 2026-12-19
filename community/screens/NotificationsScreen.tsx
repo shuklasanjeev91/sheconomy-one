@@ -45,6 +45,7 @@ export function NotificationsScreen() {
   const [hasMore, setHasMore] = useState(initial?.hasMore ?? false)
   const [isLoading, setIsLoading] = useState(!!user && !initial)
   const [isLoadingMore, setIsLoadingMore] = useState(false)
+  const [error, setError] = useState<string | null>(initial?.error ?? null)
 
   const [product, setProduct] = useState<NotificationProductFilter>('')
   const [unreadOnly, setUnreadOnly] = useState(false)
@@ -71,29 +72,47 @@ export function NotificationsScreen() {
       }
       if (append) setIsLoadingMore(true)
       else setIsLoading(true)
-      const result = await fetchNotifications(user.id, pageToLoad, { product, unreadOnly })
-      if (append) {
-        // Functional update keeps `items` out of this callback's deps —
-        // otherwise every fetch recreates `load` and the mount effect
-        // refetches page 0 in a loop, resetting the list while scrolling.
-        setItems((current) => {
-          const seen = new Set(current.map((item) => item.id))
-          return [...current, ...result.items.filter((item) => !seen.has(item.id))]
-        })
-      } else {
-        setItems(result.items)
-        if (cacheKey && !product && !unreadOnly) {
-          await writeAppCache(cacheKey, {
-            items: result.items,
-            hasMore: result.hasMore,
-            error: result.error ?? null,
-          })
+      try {
+        const result = await fetchNotifications(user.id, pageToLoad, { product, unreadOnly })
+        if (result.error) {
+          if (!append) {
+            setItems([])
+            setError('Could not load notifications')
+          }
+          setHasMore(false)
+          return
         }
+        setError(null)
+        if (append) {
+          // Functional update keeps `items` out of this callback's deps —
+          // otherwise every fetch recreates `load` and the mount effect
+          // refetches page 0 in a loop, resetting the list while scrolling.
+          setItems((current) => {
+            const seen = new Set(current.map((item) => item.id))
+            return [...current, ...result.items.filter((item) => !seen.has(item.id))]
+          })
+        } else {
+          setItems(result.items)
+          if (cacheKey && !product && !unreadOnly) {
+            await writeAppCache(cacheKey, {
+              items: result.items,
+              hasMore: result.hasMore,
+              error: result.error ?? null,
+            })
+          }
+        }
+        setHasMore(result.hasMore)
+        setPage(pageToLoad)
+      } catch {
+        if (!append) {
+          setItems([])
+          setError('Could not load notifications')
+        }
+        setHasMore(false)
+      } finally {
+        setIsLoading(false)
+        setIsLoadingMore(false)
       }
-      setHasMore(result.hasMore)
-      setPage(pageToLoad)
-      setIsLoading(false)
-      setIsLoadingMore(false)
     },
     [cacheKey, product, unreadOnly, user],
   )
@@ -266,6 +285,15 @@ export function NotificationsScreen() {
                   ) : isLoading && items.length === 0 ? (
                     <YStack alignItems="center" paddingVertical="$6">
                       <Spinner size="large" color={communityUi.brand} />
+                    </YStack>
+                  ) : error ? (
+                    <YStack alignItems="center" paddingVertical="$6" gap="$3">
+                      <Text color={ui.textMuted} fontWeight="500" textAlign="center">
+                        {error}
+                      </Text>
+                      <Button tone="outline" onPress={() => void load(0, false)}>
+                        Try again
+                      </Button>
                     </YStack>
                   ) : items.length === 0 ? (
                     <YStack alignItems="center" paddingVertical="$6" gap="$2">

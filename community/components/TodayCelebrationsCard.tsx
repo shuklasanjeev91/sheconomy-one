@@ -28,10 +28,15 @@ export function TodayCelebrationsCard() {
       return
     }
     setLoading(true)
-    void fetchConnectionOccasionsToday().then(({ data }) => {
-      setItems(data)
-      setLoading(false)
-    })
+    void fetchConnectionOccasionsToday()
+      .then(({ data }) => {
+        setItems(data)
+        setLoading(false)
+      })
+      .catch(() => {
+        setItems([])
+        setLoading(false)
+      })
   }, [isAuthenticated])
 
   useEffect(() => {

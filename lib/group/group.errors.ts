@@ -2,7 +2,8 @@
  * Centralised community-group error handling for admin (and reusable) UIs.
  */
 
-import { isDeveloperErrorVisible } from '~/lib/errors/user-facing'
+import { toUserFacingError } from '~/lib/errors/user-facing'
+
 export const GROUP_ERROR_CODES = {
   NOT_AUTHENTICATED: 'group/not-authenticated',
   NOT_FOUND: 'group/not-found',
@@ -85,16 +86,12 @@ export function classifyGroupError(error: unknown): GroupErrorCode {
 }
 
 export function toFriendlyGroupError(error: unknown, fallback?: string): string {
-  if (!isDeveloperErrorVisible()) return ''
-
   if (error instanceof GroupError) return error.message
 
   const code = classifyGroupError(error)
 
   if (code === GROUP_ERROR_CODES.UNKNOWN) {
-    if (isSupabaseLikeError(error) && error.message) return error.message
-    if (typeof error === 'string' && error.trim()) return error
-    return fallback ?? GROUP_ERROR_MESSAGES[GROUP_ERROR_CODES.UNKNOWN]
+    return toUserFacingError(error, fallback ?? GROUP_ERROR_MESSAGES[GROUP_ERROR_CODES.UNKNOWN])
   }
 
   return GROUP_ERROR_MESSAGES[code]

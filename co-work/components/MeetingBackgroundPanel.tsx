@@ -26,6 +26,7 @@ import {
 } from '~/co-work/lib/virtual-background-storage'
 import { pickImagesWithCrop } from '~/lib/media/pick-and-crop'
 import { clearImageCropQueue } from '~/lib/media/crop-session'
+import { toUserFacingError } from '~/lib/errors/user-facing'
 
 type ResolvedCustomBackground = CustomVirtualBackground & { imageUrl?: string }
 
@@ -82,7 +83,7 @@ export function MeetingBackgroundPanel({
     } catch (error) {
       toast.show('Could not load backgrounds', {
         tone: 'danger',
-        message: error instanceof Error ? error.message : undefined,
+        message: toUserFacingError(error),
       })
     } finally {
       setLoadingLibrary(false)
@@ -134,7 +135,7 @@ export function MeetingBackgroundPanel({
       } catch (error) {
         toast.show('Background not applied', {
           tone: 'danger',
-          message: error instanceof Error ? error.message : undefined,
+          message: toUserFacingError(error),
         })
         return false
       } finally {
@@ -172,7 +173,7 @@ export function MeetingBackgroundPanel({
     } catch (error) {
       toast.show('Upload failed', {
         tone: 'danger',
-        message: error instanceof Error ? error.message : undefined,
+        message: toUserFacingError(error),
       })
     } finally {
       setBusyId(null)
@@ -196,7 +197,7 @@ export function MeetingBackgroundPanel({
               } catch (error) {
                 toast.show('Could not delete background', {
                   tone: 'danger',
-                  message: error instanceof Error ? error.message : undefined,
+                  message: toUserFacingError(error),
                 })
               } finally {
                 setBusyId(null)

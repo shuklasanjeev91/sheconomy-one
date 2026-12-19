@@ -27,6 +27,7 @@ import {
   setGroupMemberRoleSchema,
   updateGroupSchema,
 } from '~/lib/group/group.validation'
+import { toUserFacingError } from '~/lib/errors/user-facing'
 
 // ============= STATE =============
 
@@ -150,7 +151,7 @@ export const createGroup = createAsyncThunk<GroupWithCounts, unknown, ThunkConfi
         creator: null,
       }
     } catch (err) {
-      return rejectWithValue(err instanceof Error ? err.message : 'Create failed.')
+      return rejectWithValue(toUserFacingError(err, 'Create failed.'))
     }
   },
 )
@@ -172,7 +173,7 @@ export const updateGroup = createAsyncThunk<
       creator: existing?.creator ?? null,
     }
   } catch (err) {
-    return rejectWithValue(err instanceof Error ? err.message : 'Update failed.')
+    return rejectWithValue(toUserFacingError(err, 'Update failed.'))
   }
 })
 
@@ -223,7 +224,7 @@ export const setGroupMemberRole = createAsyncThunk<
     )
     return data
   } catch (err) {
-    return rejectWithValue(err instanceof Error ? err.message : 'Failed to update member role.')
+    return rejectWithValue(toUserFacingError(err, 'Failed to update member role.'))
   }
 })
 
@@ -256,7 +257,7 @@ export const respondToGroupJoinRequest = createAsyncThunk<
       )
       return { groupId, requestId, status: data.status, user_id: data.user_id }
     } catch (err) {
-      return rejectWithValue(err instanceof Error ? err.message : 'Failed to respond to request.')
+      return rejectWithValue(toUserFacingError(err, 'Failed to respond to request.'))
     }
   },
 )

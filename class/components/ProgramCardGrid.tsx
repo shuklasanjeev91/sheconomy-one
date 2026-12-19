@@ -2,7 +2,8 @@ import type { Href } from 'one'
 
 import { ProgramCard } from '~/class/components/ProgramCard'
 import type { Program } from '~/class/lib/programs'
-import { XStack, useMedia } from '~/components/ui'
+import { XStack } from '~/components/ui'
+import { useStableMedia } from '~/hooks/useStableMedia'
 
 type ProgramCardGridProps = {
   programs: Program[]
@@ -19,7 +20,7 @@ type ColumnLayout = {
 
 /** Phone → 1, tablet → 2, desktop → 3, wide → 4. */
 export function useProgramCardColumns(): ColumnLayout {
-  const media = useMedia()
+  const media = useStableMedia()
 
   if (media.gtLg) {
     return { columns: 4, basis: '22%', maxWidth: '24.5%', minWidth: 200 }

@@ -1,7 +1,9 @@
 import type { LoaderProps } from 'one'
 
 import { isTestStoreMetadata } from '~/commerce/lib/listing-visibility'
-import { isUuid, shopSlugMatches, slugifyTitle } from '~/commerce/lib/seo-urls'
+import { isUuid, slugifyTitle } from '~/commerce/lib/seo-urls'
+import { safeDecodeURIComponent } from '~/lib/url/safe-decode'
+import { escapeIlikePattern } from '~/lib/url/like'
 import {
   normalizeShopAddress,
   type ShopAddress,
@@ -13,6 +15,8 @@ import { BRAND_NAME } from '~/config/brand'
 import { commerceRoutes } from '~/lib/routes'
 import { pageSeo, plainSnippet } from '~/lib/seo/seo-helpers'
 import { publishSsrPageSeo } from '~/lib/seo/ssr-page-seo-slot'
+import { primeSsrCommerceMoney } from '~/lib/currency/ssr-exchange-rates'
+import { toUserFacingError } from '~/lib/errors/user-facing'
 
 export type ShopDetail = Pick<
   Tables<'shops'>,
@@ -90,6 +94,15 @@ export type ShopLoaderResult = {
 }
 
 export async function fetchShopDetail(shopRef: string): Promise<ShopLoaderResult> {
+  try {
+    return await fetchShopDetailInner(shopRef)
+  } catch (err) {
+    return { data: null, error: toUserFacingError(err, 'This shop could not be loaded.') }
+  }
+}
+
+async function fetchShopDetailInner(shopRef: string): Promise<ShopLoaderResult> {
+  shopRef = safeDecodeURIComponent(shopRef, shopRef)
   let shopResult = isUuid(shopRef)
     ? await supabase.from('shops').select(SHOP_DETAIL_SELECT).eq('id', shopRef).maybeSingle()
     : await supabase.from('shops').select(SHOP_DETAIL_SELECT).eq('slug', shopRef).maybeSingle()
@@ -99,33 +112,23 @@ export async function fetchShopDetail(shopRef: string): Promise<ShopLoaderResult
     shopResult = await supabase
       .from('shops')
       .select(SHOP_DETAIL_SELECT)
-      .ilike('shop_name', slugGuess)
+      .ilike('shop_name', escapeIlikePattern(slugGuess))
       .maybeSingle()
-  }
-
-  if (!shopResult.data && !isUuid(shopRef)) {
-    const { data: activeShops } = await supabase
-      .from('shops')
-      .select(SHOP_DETAIL_SELECT)
-      .eq('is_active', true)
-      .limit(250)
-
-    const matched =
-      activeShops?.find((row) => shopSlugMatches(row, shopRef)) ??
-      activeShops?.find((row) => slugifyTitle(row.shop_name) === shopRef.toLowerCase()) ??
-      null
-
-    if (matched) {
-      shopResult = { data: matched, error: null }
+    const matchedName = String(shopResult.data?.shop_name ?? '')
+    const nameMatches =
+      matchedName.trim().toLowerCase() === slugGuess.trim().toLowerCase() ||
+      slugifyTitle(matchedName) === shopRef.toLowerCase()
+    if (shopResult.data && !nameMatches) {
+      shopResult = { data: null, error: null }
     }
   }
 
-  if (!shopResult.data && !isUuid(shopRef)) {
+  if (!shopResult.data && isUuid(shopRef)) {
     shopResult = await supabase.from('shops').select(SHOP_DETAIL_SELECT).eq('id', shopRef).maybeSingle()
   }
 
   if (shopResult.error || !shopResult.data) {
-    return { data: null, error: shopResult.error?.message ?? 'Shop not found' }
+    return { data: null, error: 'Shop not found' }
   }
 
   const mappedShop = mapShopRow(shopResult.data as ShopRow)
@@ -139,6 +142,7 @@ export async function fetchShopDetail(shopRef: string): Promise<ShopLoaderResult
     }
   }
 
+  // Owner profile is non-critical for first paint — fill in without blocking SSR/TTI.
   const owner = await loadShopOwner(mappedShop.user_id)
 
   return {
@@ -155,7 +159,12 @@ export async function shopLoader({
 }: LoaderProps<{ slug?: string }>): Promise<ShopLoaderResult> {
   const slug = typeof params.slug === 'string' ? params.slug : params.slug?.[0]
   if (!slug) return { data: null, error: 'Shop not found' }
-  const result = await fetchShopDetail(slug)
+  let result: ShopLoaderResult
+  try {
+    ;[result] = await Promise.all([fetchShopDetail(slug), primeSsrCommerceMoney()])
+  } catch (err) {
+    return { data: null, error: toUserFacingError(err, 'This shop could not be loaded.') }
+  }
   if (result.data) {
     publishSsrPageSeo(
       pageSeo({

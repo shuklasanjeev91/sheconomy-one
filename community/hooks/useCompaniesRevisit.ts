@@ -17,10 +17,15 @@ export function useCompaniesRevisit(limit = 6) {
       setLoading(false)
       return
     }
-    setLoading(true)
-    const rows = await fetchMyCompanies(user.id)
-    setCompanies(rows)
-    setLoading(false)
+    try {
+      setLoading(true)
+      const rows = await fetchMyCompanies(user.id)
+      setCompanies(rows)
+    } catch {
+      // Keep the rail usable if the fetch throws.
+    } finally {
+      setLoading(false)
+    }
   }, [user?.id])
 
   useEffect(() => {

@@ -614,3 +614,7 @@ verify_jwt = true
 
 [functions.catalog-disconnect]
 verify_jwt = true
+
+# Direct-to-S3 media uploads (presigned PUT → CloudFront).
+[functions.media-upload-url]
+verify_jwt = true

@@ -1,5 +1,4 @@
 import {
-  createContext,
   useCallback,
   useContext,
   useEffect,
@@ -36,9 +35,16 @@ import {
 } from '~/commerce/lib/discounts'
 import { filterSelectedCartItems, useCartSelectionRevision } from '~/commerce/lib/cart-selection'
 import { trackCommerceEvent } from '~/lib/analytics'
+import { toUserFacingError } from '~/lib/errors/user-facing'
 import type { Json } from '~/lib/supabase'
+import { createSharedContext } from '~/lib/react/shared-context'
 import { supabase } from '~/lib/supabase/client'
 import { useSupabase } from '~/providers/SupabaseProvider'
+
+function cartFacingError(error: unknown, fallback: string): string | null {
+  if (error == null || error === '') return null
+  return toUserFacingError(error, fallback)
+}
 
 type CartContextValue = {
   cart: CartRow | null
@@ -66,7 +72,7 @@ type CartContextValue = {
   couponAutoApplied: boolean
 }
 
-const CartContext = createContext<CartContextValue | null>(null)
+const CartContext = createSharedContext<CartContextValue | null>('__sheconomyCartContext', null)
 
 /** Prevent Add to Cart / cart refresh from hanging forever on a stuck network call. */
 const CART_OPERATION_TIMEOUT_MS = 12_000
@@ -346,7 +352,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
 
       commitCartData(next)
     } catch (error) {
-      setError(error instanceof Error ? error.message : 'Could not load cart')
+      setError(toUserFacingError(error, 'Could not load cart'))
       if (!hasCartItemsRef.current) commitCartData(null)
     } finally {
       setIsLoading(false)
@@ -422,7 +428,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
             sessionId: actor.sessionId,
           })
           if (cartError || !cart?.id) {
-            return { error: cartError ?? 'Could not create cart' }
+            return { error: cartFacingError(cartError, 'Could not create cart') ?? 'Could not create cart' }
           }
 
           if (actor.asGuest) {
@@ -439,7 +445,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
           })
 
           if (addError) {
-            return { error: addError }
+            return { error: cartFacingError(addError, 'Could not add to cart. Please try again.') }
           }
 
           // Optimistic UI — flip sticky bar to Checkout immediately.
@@ -488,10 +494,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
         })
       } catch (error) {
         return {
-          error:
-            error instanceof Error
-              ? error.message
-              : 'Could not add to cart. Please try again.',
+          error: toUserFacingError(error, 'Could not add to cart. Please try again.'),
         }
       }
     },
@@ -508,20 +511,20 @@ export function CartProvider({ children }: { children: ReactNode }) {
             sessionId: actor.sessionId,
           })
           if (cartError || !cart?.id) {
-            return { error: cartError ?? 'Could not create cart' }
+            return { error: cartFacingError(cartError, 'Could not create cart') ?? 'Could not create cart' }
           }
           const { error: addError } = await addBundleToCartRpc({
             cartId: cart.id,
             bundleId,
             quantity,
           })
-          if (addError) return { error: addError }
+          if (addError) return { error: cartFacingError(addError, 'Could not add bundle.') }
           void loadCart()
           return { error: null }
         })
       } catch (error) {
         return {
-          error: error instanceof Error ? error.message : 'Could not add bundle.',
+          error: toUserFacingError(error, 'Could not add bundle.'),
         }
       }
     },
@@ -537,7 +540,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
         quantity,
       )
       if (!updateError) await loadCart()
-      return { error: updateError }
+      return { error: cartFacingError(updateError, 'Could not update item') }
     },
     [cartData?.cart.id, loadCart],
   )
@@ -547,7 +550,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
       if (!cartData?.cart.id) return { error: 'Cart not found' }
       const { error: removeError } = await removeCartItem(cartData.cart.id, cartItemId)
       if (!removeError) await loadCart()
-      return { error: removeError }
+      return { error: cartFacingError(removeError, 'Could not remove item') }
     },
     [cartData?.cart.id, loadCart],
   )
@@ -557,7 +560,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
       if (!cartData?.cart.id) return { error: 'Cart not found' }
       const { error: saveError } = await saveCartItemForLater(cartData.cart.id, cartItemId)
       if (!saveError) await loadCart()
-      return { error: saveError }
+      return { error: cartFacingError(saveError, 'Could not save for later') }
     },
     [cartData?.cart.id, loadCart],
   )
@@ -567,7 +570,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
       if (!cartData?.cart.id) return { error: 'Cart not found' }
       const { error: moveError } = await moveSavedCartItemToCart(cartData.cart.id, cartItemId)
       if (!moveError) await loadCart()
-      return { error: moveError }
+      return { error: cartFacingError(moveError, 'Could not move to cart') }
     },
     [cartData?.cart.id, loadCart],
   )
@@ -577,7 +580,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
       if (!cartData?.cart.id) return { error: 'Cart not found' }
       const { error: removeError } = await removeCartItem(cartData.cart.id, cartItemId)
       if (!removeError) await loadCart()
-      return { error: removeError }
+      return { error: cartFacingError(removeError, 'Could not remove saved item') }
     },
     [cartData?.cart.id, loadCart],
   )
@@ -605,7 +608,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
         await persistAutoAppliedDiscountId(cart.id, cart, null)
         await loadCart()
       }
-      return { error: couponError }
+      return { error: cartFacingError(couponError, 'Could not apply that coupon') }
     },
     [cartData?.cart, cartData?.items, loadCart],
   )
@@ -619,7 +622,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
     await persistAutoAppliedDiscountId(cart.id, cart, null)
     const { error: removeError } = await removeCartDiscount(cart.id)
     if (!removeError) await loadCart()
-    return { error: removeError }
+    return { error: cartFacingError(removeError, 'Could not remove coupon') }
   }, [cartData?.cart, loadCart])
 
   const value = useMemo<CartContextValue>(
@@ -663,10 +666,26 @@ export function CartProvider({ children }: { children: ReactNode }) {
   return <CartContext.Provider value={value}>{children}</CartContext.Provider>
 }
 
+const CART_FALLBACK: CartContextValue = {
+  cart: null,
+  items: [],
+  savedItems: [],
+  itemCount: 0,
+  isLoading: false,
+  error: null,
+  refresh: async () => undefined,
+  addToCart: async () => ({ error: 'Cart is not ready yet.' }),
+  addBundleToCart: async () => ({ error: 'Cart is not ready yet.' }),
+  updateQuantity: async () => ({ error: 'Cart is not ready yet.' }),
+  removeItem: async () => ({ error: 'Cart is not ready yet.' }),
+  saveForLater: async () => ({ error: 'Cart is not ready yet.' }),
+  moveToCart: async () => ({ error: 'Cart is not ready yet.' }),
+  removeSavedItem: async () => ({ error: 'Cart is not ready yet.' }),
+  applyCoupon: async () => ({ error: 'Cart is not ready yet.' }),
+  removeCoupon: async () => ({ error: 'Cart is not ready yet.' }),
+  couponAutoApplied: false,
+}
+
 export function useCart() {
-  const context = useContext(CartContext)
-  if (!context) {
-    throw new Error('useCart must be used within CartProvider')
-  }
-  return context
+  return useContext(CartContext) ?? CART_FALLBACK
 }

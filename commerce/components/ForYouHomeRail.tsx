@@ -2,7 +2,10 @@ import { useEffect, useState } from 'react'
 
 import { CommerceSection } from '~/commerce/components/CommerceSection'
 import { ListingCarouselRow } from '~/commerce/components/ListingCarouselRow'
-import { fetchForYouListings } from '~/commerce/lib/listing-recommendations'
+import {
+  fetchForYouListings,
+  listingCardsFromHomeCache,
+} from '~/commerce/lib/listing-recommendations'
 import type { ListingSummary } from '~/commerce/lib/commerce'
 import { PageSection } from '~/components/layout'
 import { commerceRoutes } from '~/lib/routes'
@@ -10,12 +13,13 @@ import { useSupabase } from '~/providers/SupabaseProvider'
 
 export function ForYouHomeRail({ inset = false }: { inset?: boolean }) {
   const { user } = useSupabase()
-  const [listings, setListings] = useState<ListingSummary[]>([])
+  // Paint from warmed home feeds immediately; refine via rank RPC after idle mount.
+  const [listings, setListings] = useState<ListingSummary[]>(() => listingCardsFromHomeCache('', 12))
 
   useEffect(() => {
     let active = true
     void fetchForYouListings(12).then((items) => {
-      if (active) setListings(items)
+      if (active && items.length) setListings(items)
     })
     return () => {
       active = false

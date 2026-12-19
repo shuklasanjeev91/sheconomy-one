@@ -1,4 +1,4 @@
-import { AdminCompanyPagesManager } from '~/app/admin/components/AdminCompanyPagesManager'
+import { AdminCompanyPagesManager } from '~/features/admin/components/AdminCompanyPagesManager'
 
 export default function AdminCompanyPagesPage() {
   return <AdminCompanyPagesManager />

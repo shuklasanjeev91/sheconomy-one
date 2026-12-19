@@ -17,10 +17,15 @@ export function usePostPurchaseHomeNudges(limit = 6) {
       setLoading(false)
       return
     }
-    setLoading(true)
-    const result = await fetchPostPurchaseHomeNudges(user.id, limit)
-    setItems(result.items)
-    setLoading(false)
+    try {
+      setLoading(true)
+      const result = await fetchPostPurchaseHomeNudges(user.id, limit)
+      setItems(result.items)
+    } catch {
+      // Keep the rail usable if the fetch throws.
+    } finally {
+      setLoading(false)
+    }
   }, [limit, user?.id])
 
   useEffect(() => {

@@ -4,6 +4,7 @@ import {
   fetchShopDashboard,
   type ShopDashboardData,
 } from '~/commerce/lib/seller-dashboard'
+import { toUserFacingError } from '~/lib/errors/user-facing'
 
 export function useShopDashboard(shopId: string | null | undefined, enabled = true) {
   const [data, setData] = useState<ShopDashboardData | null>(null)
@@ -23,7 +24,7 @@ export function useShopDashboard(shopId: string | null | undefined, enabled = tr
       const next = await fetchShopDashboard(shopId)
       setData(next)
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Could not load shop dashboard.')
+      setError(toUserFacingError(err, 'Could not load shop dashboard.'))
       setData(null)
     } finally {
       setIsLoading(false)

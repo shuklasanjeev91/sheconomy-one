@@ -39,6 +39,8 @@ const glassButtonStyle = (ui: ReturnType<typeof useAppUi>) =>
     },
   })
 
+const PDP_GALLERY_AUTOPLAY_MS = 4000
+
 /**
  * Full-bleed swipeable PDP gallery for phone + tablet.
  * Keeps ScrollView position in sync with dots / parent index (HomeHeroSlider pattern).
@@ -55,11 +57,30 @@ export function ListingMobileGallery({
   const scrollRef = useRef<ScrollView>(null)
   const [viewportWidth, setViewportWidth] = useState(0)
   const [lightboxOpen, setLightboxOpen] = useState(false)
+  const [autoplayPaused, setAutoplayPaused] = useState(false)
   const dragMoved = useRef(false)
+  const resumeTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
 
-  const slideWidth = viewportWidth > 0 ? viewportWidth : windowWidth
+  // Pixel width is only reliable after layout. Web SSR reports 0, so slides use
+  // 100vw on web — identical on the server and the first client paint.
+  const measuredWidth =
+    viewportWidth > 0
+      ? viewportWidth
+      : windowWidth > 0
+        ? windowWidth
+        : Platform.OS === 'web' && typeof window !== 'undefined'
+          ? window.innerWidth
+          : 0
+  const slideWidth = measuredWidth > 0 ? measuredWidth : 0
+  const slideSize = Platform.OS === 'web' ? ('100vw' as const) : slideWidth
   /** Last index we scrolled to — skip redundant parent→scroll loops during swipe. */
   const lastScrolledIndex = useRef(activeIndex)
+
+  const pauseAutoplayBriefly = useCallback(() => {
+    setAutoplayPaused(true)
+    if (resumeTimerRef.current) clearTimeout(resumeTimerRef.current)
+    resumeTimerRef.current = setTimeout(() => setAutoplayPaused(false), PDP_GALLERY_AUTOPLAY_MS * 2)
+  }, [])
 
   const goTo = useCallback(
     (index: number, animated = true) => {
@@ -80,6 +101,29 @@ export function ListingMobileGallery({
     lastScrolledIndex.current = clamped
     scrollRef.current?.scrollTo({ x: clamped * slideWidth, animated: true })
   }, [activeIndex, images.length, slideWidth])
+
+  // Auto-advance gallery when the listing has multiple photos.
+  useEffect(() => {
+    if (images.length < 2 || autoplayPaused || lightboxOpen || !slideWidth) return
+    if (
+      typeof window !== 'undefined' &&
+      typeof window.matchMedia === 'function' &&
+      window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    ) {
+      return
+    }
+    const timer = setInterval(() => {
+      const next = (activeIndex + 1) % images.length
+      goTo(next, true)
+    }, PDP_GALLERY_AUTOPLAY_MS)
+    return () => clearInterval(timer)
+  }, [activeIndex, autoplayPaused, goTo, images.length, lightboxOpen, slideWidth])
+
+  useEffect(() => {
+    return () => {
+      if (resumeTimerRef.current) clearTimeout(resumeTimerRef.current)
+    }
+  }, [])
 
   function handleScroll(event: NativeSyntheticEvent<NativeScrollEvent>) {
     if (!slideWidth) return
@@ -121,6 +165,7 @@ export function ListingMobileGallery({
             onMomentumScrollEnd={Platform.OS === 'web' ? undefined : handleMomentumEnd}
             onScrollBeginDrag={() => {
               dragMoved.current = false
+              pauseAutoplayBriefly()
             }}
             onScrollEndDrag={(event) => {
               const offset = event.nativeEvent.contentOffset.x
@@ -150,17 +195,22 @@ export function ListingMobileGallery({
             {images.map((image, index) => (
               <YStack
                 key={image.id}
-                width={slideWidth}
-                height="100%"
+                width={slideSize}
+                height={slideSize}
                 flexShrink={0}
+                position="relative"
+                overflow="hidden"
                 cursor="pointer"
                 {...(Platform.OS === 'web'
                   ? {
                       style: {
                         scrollSnapAlign: 'start',
                         flexShrink: 0,
-                        width: slideWidth,
-                        height: '100%',
+                        width: '100vw',
+                        minWidth: '100vw',
+                        height: '100vw',
+                        position: 'relative',
+                        overflow: 'hidden',
                       } as object,
                     }
                   : null)}
@@ -174,16 +224,21 @@ export function ListingMobileGallery({
                   setLightboxOpen(true)
                 }}
               >
-                <ListingImage
-                  imageUrls={[image.image_url]}
-                  imageType={image.image_type}
-                  alt={image.alt_text ?? title}
-                  width="100%"
-                  height="100%"
-                  objectFit="cover"
-                  placeholderIconSize={48}
-                  displaySize={{ width: 900, height: 900, quality: 74, resize: 'cover' }}
-                />
+                {Math.abs(index - activeIndex) <= 1 ? (
+                  <ListingImage
+                    imageUrls={[image.image_url]}
+                    imageType={image.image_type}
+                    alt={image.alt_text ?? title}
+                    width="100%"
+                    height="100%"
+                    objectFit="cover"
+                    placeholderIconSize={48}
+                    displaySize={{ width: 900, height: 900, quality: 74, resize: 'cover' }}
+                    priority={index === 0}
+                  />
+                ) : (
+                  <YStack flex={1} width="100%" height="100%" backgroundColor={ui.imagePlaceholder} />
+                )}
               </YStack>
             ))}
           </ScrollView>
@@ -228,10 +283,15 @@ export function ListingMobileGallery({
               hitSlop={{ top: 12, bottom: 12, left: 3, right: 3 }}
               onPress={() => {
                 void feedback('selection')
+                pauseAutoplayBriefly()
                 goTo(index)
               }}
-              accessibilityRole="button"
-              accessibilityLabel={`Go to image ${index + 1}`}
+              {...(Platform.OS === 'web'
+                ? { role: 'button' as const, 'aria-label': `Go to image ${index + 1}` }
+                : {
+                    accessibilityRole: 'button' as const,
+                    accessibilityLabel: `Go to image ${index + 1}`,
+                  })}
             />
           ))}
         </XStack>

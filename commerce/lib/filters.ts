@@ -1,4 +1,6 @@
 import type { ListingTypeFilter } from '~/lib/supabase/commerce'
+import { listingShopperPrice } from '~/lib/listing/product-catalog'
+import { safeDecodeURIComponent } from '~/lib/url/safe-decode'
 
 export type ListingSort = 'relevance' | 'newest' | 'price_asc' | 'price_desc' | 'rating'
 
@@ -54,11 +56,11 @@ function parseVariantParam(value: string | null): VariantFilters | undefined {
     const separator = group.indexOf(':')
     if (separator <= 0) continue
 
-    const name = decodeURIComponent(group.slice(0, separator))
+    const name = safeDecodeURIComponent(group.slice(0, separator), group.slice(0, separator))
     const values = group
       .slice(separator + 1)
       .split(',')
-      .map((part) => decodeURIComponent(part.trim()))
+      .map((part) => safeDecodeURIComponent(part.trim(), part.trim()))
       .filter(Boolean)
 
     if (name && values.length) {
@@ -189,7 +191,9 @@ export function isListingSort(value: string | null | undefined): value is Listin
   )
 }
 
-export function sortListings<T extends { price: number; average_rating: number | null }>(
+export function sortListings<
+  T extends { price: number; average_rating: number | null; listing_metadata?: unknown },
+>(
   items: T[],
   sort: ListingSort = 'relevance',
 ): T[] {
@@ -197,9 +201,9 @@ export function sortListings<T extends { price: number; average_rating: number |
 
   switch (sort) {
     case 'price_asc':
-      return sorted.sort((a, b) => a.price - b.price)
+      return sorted.sort((a, b) => listingShopperPrice(a) - listingShopperPrice(b))
     case 'price_desc':
-      return sorted.sort((a, b) => b.price - a.price)
+      return sorted.sort((a, b) => listingShopperPrice(b) - listingShopperPrice(a))
     case 'rating':
       return sorted.sort(
         (a, b) => (b.average_rating ?? 0) - (a.average_rating ?? 0),

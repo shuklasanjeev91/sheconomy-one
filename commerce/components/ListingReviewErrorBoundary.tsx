@@ -5,6 +5,7 @@ import { DevOnlyErrorFallback } from '~/components/DevOnlyErrorFallback'
 import { logger } from '~/lib/api'
 import { toFriendlyListingReviewError } from '~/lib/listing-reviews/listing-reviews.errors'
 import { LISTING_REVIEW_UI_COPY } from '~/lib/listing-reviews/listing-reviews-ui.copy'
+import { toUserFacingError } from '~/lib/errors/user-facing'
 
 type Props = {
   children: ReactNode
@@ -27,7 +28,7 @@ export class ListingReviewErrorBoundary extends Component<Props, State> {
   componentDidCatch(error: Error, info: ErrorInfo) {
     logger.error('Unhandled listing review error', {
       scope: this.props.scope ?? 'listing-review',
-      message: error.message,
+      message: toUserFacingError(error, 'Please try again.'),
       stack: error.stack,
       componentStack: info.componentStack,
       platform: Platform.OS,

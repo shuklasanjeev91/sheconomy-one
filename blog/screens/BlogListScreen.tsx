@@ -18,6 +18,7 @@ import { useAppLayout } from '~/hooks/useAppLayout'
 import { loadCategories, loadContents, loadTags } from '~/lib/cms'
 import { useAppDispatch, useAppSelector } from '~/lib/store/hooks'
 import { useAppUi } from '~/lib/theme/useAppUi'
+import { developerErrorText } from '~/lib/errors/user-facing'
 
 const POSTS_PER_PAGE = 9
 
@@ -63,7 +64,7 @@ export function BlogListScreen() {
   usePageSeo(
     useMemo(
       () => ({
-        title: 'Blog | SHEconomy',
+        title: 'Blog',
         description: 'Insights, stories, and resources for women building a new economy.',
         type: 'website' as const,
       }),
@@ -280,7 +281,34 @@ export function BlogListScreen() {
             </XStack>
           ) : null}
 
-          {contentError ? <Text color={ui.error}>{contentError}</Text> : null}
+          {contentError ? (
+            <YStack gap="$2">
+              <Text color={ui.error}>{developerErrorText(contentError)}</Text>
+              <Button
+                size="$2"
+                tone="outline"
+                alignSelf="flex-start"
+                onPress={() => {
+                  void dispatch(
+                    loadContents({
+                      replaceFilters: true,
+                      type: 'post',
+                      status: 'published',
+                      search: search.trim() || undefined,
+                      category_id: categoryId || undefined,
+                      tag_ids: activeTags.length ? activeTags : undefined,
+                      order_by,
+                      ascending,
+                      page,
+                      limit: POSTS_PER_PAGE,
+                    }),
+                  )
+                }}
+              >
+                Try again
+              </Button>
+            </YStack>
+          ) : null}
 
           {/* Featured */}
           {featuredPost ? (

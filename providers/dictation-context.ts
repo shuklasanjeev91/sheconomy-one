@@ -1,4 +1,5 @@
-import { createContext, useContext } from 'react'
+import { useContext } from 'react'
+import { createSharedContext } from '~/lib/react/shared-context'
 
 export type DictationTarget = {
   id: string
@@ -23,7 +24,10 @@ export type DictationContextValue = {
   blurTarget: (id: string) => void
 }
 
-export const DictationContext = createContext<DictationContextValue | null>(null)
+export const DictationContext = createSharedContext<DictationContextValue | null>(
+  '__sheconomyDictationContext',
+  null,
+)
 
 export function useDictation() {
   const ctx = useContext(DictationContext)

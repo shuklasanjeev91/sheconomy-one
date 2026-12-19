@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState, type ReactNode } from 'react'
 import { useRouter } from 'one'
+import { toUserFacingError } from '~/lib/errors/user-facing'
 
 import {
   ImageUploadField,
@@ -178,97 +179,102 @@ function AdminCategoriesManager() {
   async function loadCategories() {
     setLoading(true)
     setError(null)
-    const { data, error: loadError } = await supabase
-      .from('categories')
-      .select('*')
-      .order('level', { ascending: true })
-      .order('position', { ascending: true })
-      .order('category', { ascending: true })
+    try {
+      const { data, error: loadError } = await supabase
+        .from('categories')
+        .select('*')
+        .order('level', { ascending: true })
+        .order('position', { ascending: true })
+        .order('category', { ascending: true })
 
-    if (loadError) {
-      setError(loadError.message)
+      if (loadError) {
+        setError(toUserFacingError(loadError, 'Could not complete that admin action.'))
+        return
+      }
+
+      setCategories((data ?? []) as CategoryRow[])
+    } catch (loadError) {
+      setError(toUserFacingError(loadError, 'Could not complete that admin action.'))
+    } finally {
       setLoading(false)
-      return
     }
-
-    setCategories((data ?? []) as CategoryRow[])
-    setLoading(false)
   }
 
   async function loadProductsForCategory(category: CategoryRow) {
     setProductsLoading(true)
     setError(null)
-    const categoryIds = includeChildren ? [category.category_id, ...getDescendantIds(categories, category.category_id)] : [category.category_id]
+    try {
+      const categoryIds = includeChildren ? [category.category_id, ...getDescendantIds(categories, category.category_id)] : [category.category_id]
 
-    const { data: assignmentsData, error: assignmentsError } = await supabase
-      .from('category_assignments')
-      .select('*')
-      .in('category_id', categoryIds)
-      .order('is_primary', { ascending: false })
-      .order('created_at', { ascending: false })
-      .limit(200)
-
-    if (assignmentsError) {
-      setError(assignmentsError.message)
-      setProductsLoading(false)
-      return
-    }
-
-    const assignments = (assignmentsData ?? []) as CategoryAssignmentRow[]
-    const listingIds = unique(assignments.map((assignment) => assignment.listing_id))
-    if (!listingIds.length) {
-      setProducts([])
-      setProductsLoading(false)
-      return
-    }
-
-    const [listingsRes, imagesRes] = await Promise.all([
-      supabase.from('listings').select('*').in('id', listingIds).order('created_at', { ascending: false }),
-      supabase
-        .from('listing_images')
+      const { data: assignmentsData, error: assignmentsError } = await supabase
+        .from('category_assignments')
         .select('*')
-        .in('listing_id', listingIds)
+        .in('category_id', categoryIds)
         .order('is_primary', { ascending: false })
-        .order('display_order', { ascending: true }),
-    ])
+        .order('created_at', { ascending: false })
+        .limit(200)
 
-    const firstError = listingsRes.error ?? imagesRes.error
-    if (firstError) {
-      setError(firstError.message)
+      if (assignmentsError) {
+        setError(toUserFacingError(assignmentsError, 'Could not complete that admin action.'))
+        return
+      }
+
+      const assignments = (assignmentsData ?? []) as CategoryAssignmentRow[]
+      const listingIds = unique(assignments.map((assignment) => assignment.listing_id))
+      if (!listingIds.length) {
+        setProducts([])
+        return
+      }
+
+      const [listingsRes, imagesRes] = await Promise.all([
+        supabase.from('listings').select('*').in('id', listingIds).order('created_at', { ascending: false }),
+        supabase
+          .from('listing_images')
+          .select('*')
+          .in('listing_id', listingIds)
+          .order('is_primary', { ascending: false })
+          .order('display_order', { ascending: true }),
+      ])
+
+      const firstError = listingsRes.error ?? imagesRes.error
+      if (firstError) {
+        setError(toUserFacingError(firstError, 'Could not complete that admin action.'))
+        return
+      }
+
+      const listings = (listingsRes.data ?? []) as ListingRow[]
+      const images = (imagesRes.data ?? []) as ListingImageRow[]
+      const shopIds = unique(listings.map((listing) => listing.shop_id))
+      const shopsRes = shopIds.length ? await supabase.from('shops').select('*').in('id', shopIds) : { data: [], error: null }
+
+      if (shopsRes.error) {
+        setError(toUserFacingError(shopsRes.error, 'Could not complete that admin action.'))
+        return
+      }
+
+      const listingById = indexBy(listings, 'id')
+      const imagesByListingId = groupBy(images, 'listing_id')
+      const shopsById = indexBy((shopsRes.data ?? []) as ShopRow[], 'id')
+
+      setProducts(
+        assignments
+          .map((assignment) => {
+            const listing = listingById[assignment.listing_id]
+            if (!listing) return null
+            return {
+              listing,
+              assignment,
+              image: getPrimaryImage(imagesByListingId[listing.id] ?? []),
+              shop: shopsById[listing.shop_id] ?? null,
+            }
+          })
+          .filter(Boolean) as ProductBundle[],
+      )
+    } catch (loadError) {
+      setError(toUserFacingError(loadError, 'Could not complete that admin action.'))
+    } finally {
       setProductsLoading(false)
-      return
     }
-
-    const listings = (listingsRes.data ?? []) as ListingRow[]
-    const images = (imagesRes.data ?? []) as ListingImageRow[]
-    const shopIds = unique(listings.map((listing) => listing.shop_id))
-    const shopsRes = shopIds.length ? await supabase.from('shops').select('*').in('id', shopIds) : { data: [], error: null }
-
-    if (shopsRes.error) {
-      setError(shopsRes.error.message)
-      setProductsLoading(false)
-      return
-    }
-
-    const listingById = indexBy(listings, 'id')
-    const imagesByListingId = groupBy(images, 'listing_id')
-    const shopsById = indexBy((shopsRes.data ?? []) as ShopRow[], 'id')
-
-    setProducts(
-      assignments
-        .map((assignment) => {
-          const listing = listingById[assignment.listing_id]
-          if (!listing) return null
-          return {
-            listing,
-            assignment,
-            image: getPrimaryImage(imagesByListingId[listing.id] ?? []),
-            shop: shopsById[listing.shop_id] ?? null,
-          }
-        })
-        .filter(Boolean) as ProductBundle[],
-    )
-    setProductsLoading(false)
   }
 
   function openCreate(parentId?: string | null) {
@@ -328,8 +334,8 @@ function AdminCategoriesManager() {
       if (!result) return
 
       if (result.error) {
-        setError(result.error.message)
-        toast.show('Unable to save category', { tone: 'danger', message: result.error.message })
+        setError(toUserFacingError(result.error, 'Could not complete that admin action.'))
+        toast.show('Unable to save category', { tone: 'danger', message: toUserFacingError(result.error, 'Please try again.') })
         return
       }
 
@@ -341,7 +347,7 @@ function AdminCategoriesManager() {
       setFormOpen(false)
       toast.show(formMode === 'create' ? 'Category created' : 'Category updated', { tone: 'success' })
     } catch (err) {
-      const message = err instanceof Error ? err.message : 'Try again.'
+      const message = toUserFacingError(err, 'Try again.')
       setError(message)
       toast.show('Unable to save category', { tone: 'danger', message })
     } finally {
@@ -365,8 +371,8 @@ function AdminCategoriesManager() {
       .single()
 
     if (updateError) {
-      setError(updateError.message)
-      toast.show('Unable to update category', { tone: 'danger', message: updateError.message })
+      setError(toUserFacingError(updateError, 'Could not complete that admin action.'))
+      toast.show('Unable to update category', { tone: 'danger', message: toUserFacingError(updateError, 'Please try again.') })
     } else {
       const updated = data as CategoryRow
       setCategories((current) => current.map((row) => (row.category_id === updated.category_id ? updated : row)))
@@ -389,8 +395,8 @@ function AdminCategoriesManager() {
     setSaving(true)
     const { error: deleteError } = await supabase.from('categories').delete().eq('category_id', category.category_id)
     if (deleteError) {
-      setError(deleteError.message)
-      toast.show('Unable to delete category', { tone: 'danger', message: deleteError.message })
+      setError(toUserFacingError(deleteError, 'Could not complete that admin action.'))
+      toast.show('Unable to delete category', { tone: 'danger', message: toUserFacingError(deleteError, 'Please try again.') })
     } else {
       setCategories((current) => current.filter((row) => row.category_id !== category.category_id))
       setSelectedId(null)

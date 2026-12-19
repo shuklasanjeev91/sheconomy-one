@@ -40,9 +40,14 @@ export function FeaturedPostsSection({
 
   async function reload() {
     setLoading(true)
-    const result = await fetchFeaturedPosts(profileUserId)
-    setItems(result.items)
-    setLoading(false)
+    try {
+      const result = await fetchFeaturedPosts(profileUserId)
+      setItems(result.items)
+    } catch {
+      setItems([])
+    } finally {
+      setLoading(false)
+    }
   }
 
   useEffect(() => {

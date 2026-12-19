@@ -7,9 +7,9 @@ import {
   type ProgramAuthor,
 } from '~/class/lib/programs'
 
-function sanitizeFilterValue(value: string): string {
-  return value.replace(/[,()\\%]/g, ' ').trim()
-}
+import { programSearchNeedles } from '~/class/lib/program-search-needles'
+
+export { programSearchNeedles }
 
 type ProgramSearchRow = {
   id: string
@@ -68,8 +68,16 @@ export async function searchPrograms(
     return { programs: [], error: null }
   }
 
-  const safe = sanitizeFilterValue(trimmed)
-  if (!safe) return { programs: [], error: null }
+  const needles = programSearchNeedles(trimmed)
+  if (!needles.length) return { programs: [], error: null }
+
+  const orFilter = needles
+    .flatMap((needle) => [
+      `title.ilike.%${needle}%`,
+      `description.ilike.%${needle}%`,
+      `category.ilike.%${needle}%`,
+    ])
+    .join(',')
 
   const { data, error } = await supabase
     .from('programs')
@@ -89,16 +97,24 @@ export async function searchPrograms(
     `,
     )
     .not('published_at', 'is', null)
-    .or(`title.ilike.%${safe}%,description.ilike.%${safe}%,category.ilike.%${safe}%`)
+    .or(orFilter)
     .order('published_at', { ascending: false })
-    .limit(limit)
+    .limit(Math.max(limit * 3, limit))
 
   if (error) {
     return { programs: [], error: error.message }
   }
 
-  const programs = ((data ?? []) as ProgramSearchRow[]).map(mapProgram)
+  const programs = ((data ?? []) as ProgramSearchRow[])
+    .map(mapProgram)
+    .sort((a, b) => programMatchScore(b, needles) - programMatchScore(a, needles))
+    .slice(0, limit)
   return { programs, error: null }
+}
+
+function programMatchScore(program: Program, needles: string[]): number {
+  const hay = `${program.title} ${program.description} ${program.category}`.toLowerCase()
+  return needles.reduce((score, needle) => score + (hay.includes(needle) ? 1 : 0), 0)
 }
 
 export function programToSearchFields(program: Program) {

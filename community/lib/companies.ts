@@ -1,4 +1,7 @@
 import { isUuid } from '~/commerce/lib/seo-urls'
+import { safeDecodeURIComponent } from '~/lib/url/safe-decode'
+import { sanitizeIlikeContainsTerm } from '~/lib/url/like'
+import { toUserFacingError } from '~/lib/errors/user-facing'
 import {
   INVALIDATION_TOPICS,
   cacheKeyMatches,
@@ -33,7 +36,7 @@ export async function fetchCompanyBySlug(slugOrId: string): Promise<{
   data: CompanyPage | null
   error: string | null
 }> {
-  const normalized = decodeURIComponent(slugOrId).trim()
+  const normalized = safeDecodeURIComponent(slugOrId, slugOrId).trim()
 
   // Company page_slug values are user-entered and often contain spaces or
   // slashes, which break URL routing. Prefer resolving by the stable id (uuid);
@@ -65,8 +68,9 @@ export async function fetchCompanies(
     .select('*', { count: 'exact' })
     .order('created_at', { ascending: false })
 
-  if (search.trim()) {
-    query = query.or(`name.ilike.%${search.trim()}%,industry.ilike.%${search.trim()}%`)
+  const searchTerm = sanitizeIlikeContainsTerm(search)
+  if (searchTerm) {
+    query = query.or(`name.ilike.%${searchTerm}%,industry.ilike.%${searchTerm}%`)
   }
 
   if (filters.industry) query = query.eq('industry', filters.industry)
@@ -77,7 +81,13 @@ export async function fetchCompanies(
   }
 
   const { data, error, count } = await query.range(from, to)
-  if (error) return { items: [], hasMore: false, error: error.message }
+  if (error) {
+    return {
+      items: [],
+      hasMore: false,
+      error: toUserFacingError(error, 'Could not load pages'),
+    }
+  }
 
   const total = count ?? 0
   return {
@@ -132,7 +142,7 @@ export async function fetchCompanyFacets(): Promise<CompanyFacets> {
  * existing company pages by name and returns de-duplicated, ordered names.
  */
 export async function suggestCompanyNames(query: string, limit = 12): Promise<string[]> {
-  const trimmed = query.trim()
+  const trimmed = sanitizeIlikeContainsTerm(query)
   let request = supabase
     .from('companypages')
     .select('name')

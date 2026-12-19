@@ -121,3 +121,36 @@ export function effectiveUnitPrice(
   if (!saleWindowActive(startsAt, endsAt, now)) return price
   return sale
 }
+
+const SALE_PRICE_KEY = 'sale_price'
+const SALE_START_AT_KEY = 'sale_start_at'
+const SALE_END_AT_KEY = 'sale_end_at'
+
+/** Shopper-facing unit price from a listing row, including an active sale. */
+export function listingSellingPrice(listing: {
+  price?: number | null
+  listing_metadata?: unknown
+}): number | null {
+  const price = listing.price
+  if (price == null || !Number.isFinite(Number(price))) return null
+  const numeric = Number(price)
+  const meta =
+    listing.listing_metadata && typeof listing.listing_metadata === 'object'
+      ? (listing.listing_metadata as Record<string, unknown>)
+      : {}
+  const salePrice = Number(meta[SALE_PRICE_KEY])
+  return effectiveUnitPrice(
+    numeric,
+    Number.isFinite(salePrice) ? salePrice : null,
+    String(meta[SALE_START_AT_KEY] ?? ''),
+    String(meta[SALE_END_AT_KEY] ?? ''),
+  )
+}
+
+/** Numeric shopper price for sort, filter, and snapshot surfaces. */
+export function listingShopperPrice(listing: {
+  price?: number | null
+  listing_metadata?: unknown
+}): number {
+  return listingSellingPrice(listing) ?? Number(listing.price ?? 0)
+}

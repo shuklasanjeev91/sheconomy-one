@@ -25,12 +25,14 @@ import { isProgramSaved, toggleSavedProgram, useSavedPrograms } from '~/class/li
 import { SectionTitle } from '~/commerce/components'
 import { FullWidthLayout, PageCenter } from '~/components/layout'
 import { ShareButton } from '~/components/share'
-import { Button, Icons, Spinner, Text, XStack, YStack, useAppToast, useMedia } from '~/components/ui'
+import { Button, Icons, Spinner, Text, XStack, YStack, useAppToast } from '~/components/ui'
+import { useStableMedia } from '~/hooks/useStableMedia'
 import { getShadowStyle, radius } from '~/config/tokens'
 import { classRoutes } from '~/lib/routes'
 import { getProgramShareUrl } from '~/lib/share'
 import { useAppUi } from '~/lib/theme/useAppUi'
 import { usePageSeo } from '~/components/seo/RouteSeo'
+import { toUserFacingError } from '~/lib/errors/user-facing'
 import { useSupabase } from '~/providers/SupabaseProvider'
 import { navigateApp } from '~/lib/platform/navigate'
 import { markClassProgramComplete } from '~/lib/rewards'
@@ -39,7 +41,7 @@ const NEXT_COUNTDOWN_SECONDS = 5
 
 export function ProgramScreen() {
   const ui = useAppUi()
-  const media = useMedia()
+  const media = useStableMedia()
   const toast = useAppToast()
   const router = useRouter()
   const { slug } = useParams<{ slug: string }>()
@@ -84,24 +86,36 @@ export function ProgramScreen() {
   }, [])
 
   useEffect(() => {
-    if (!slug) return
+    if (!slug) {
+      setProgram(null)
+      setError('Program not found')
+      setIsLoading(false)
+      return
+    }
 
     let active = true
     setIsLoading(true)
     setError(null)
     clearCountdown()
 
-    void fetchProgramBySlug(slug).then(({ program: next, error: fetchError }) => {
-      if (!active) return
-      setProgram(next)
-      setError(fetchError)
-      setIsLoading(false)
+    void fetchProgramBySlug(slug)
+      .then(({ program: next, error: fetchError }) => {
+        if (!active) return
+        setProgram(next)
+        setError(fetchError ? toUserFacingError(fetchError, 'This program could not be loaded.') : null)
+        setIsLoading(false)
 
-      if (next) {
-        recordProgramLocalView(next.id)
-        void recordProgramView(next.id)
-      }
-    })
+        if (next) {
+          recordProgramLocalView(next.id)
+          void recordProgramView(next.id)
+        }
+      })
+      .catch(() => {
+        if (!active) return
+        setProgram(null)
+        setError('Could not load this class')
+        setIsLoading(false)
+      })
 
     return () => {
       active = false
@@ -119,28 +133,47 @@ export function ProgramScreen() {
     setQueueLoading(true)
 
     if (playlistId) {
-      void fetchPlaylistWithPrograms(playlistId).then(({ result, error: playlistError }) => {
-        if (!active) return
-        if (playlistError || !result) {
+      void fetchPlaylistWithPrograms(playlistId)
+        .then(({ result, error: playlistError }) => {
+          if (!active) return
+          if (playlistError || !result) {
+            setPlaylistTitle(null)
+            void fetchUpNextPrograms(program)
+              .then((related) => {
+                if (!active) return
+                setQueue(related.programs)
+                setQueueLoading(false)
+              })
+              .catch(() => {
+                if (!active) return
+                setQueue([])
+                setQueueLoading(false)
+              })
+            return
+          }
+          setPlaylistTitle(result.playlist.title)
+          setQueue(result.programs)
+          setQueueLoading(false)
+        })
+        .catch(() => {
+          if (!active) return
           setPlaylistTitle(null)
-          void fetchUpNextPrograms(program).then((related) => {
-            if (!active) return
-            setQueue(related.programs)
-            setQueueLoading(false)
-          })
-          return
-        }
-        setPlaylistTitle(result.playlist.title)
-        setQueue(result.programs)
-        setQueueLoading(false)
-      })
+          setQueue([])
+          setQueueLoading(false)
+        })
     } else {
       setPlaylistTitle(null)
-      void fetchUpNextPrograms(program).then((related) => {
-        if (!active) return
-        setQueue(related.programs)
-        setQueueLoading(false)
-      })
+      void fetchUpNextPrograms(program)
+        .then((related) => {
+          if (!active) return
+          setQueue(related.programs)
+          setQueueLoading(false)
+        })
+        .catch(() => {
+          if (!active) return
+          setQueue([])
+          setQueueLoading(false)
+        })
     }
 
     return () => {

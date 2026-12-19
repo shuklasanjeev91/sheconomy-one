@@ -26,6 +26,7 @@ import { PageCenter } from '~/components/layout'
 import { ImageUploadField, preparePickedImagesForUpload } from '~/components/media/ImageUploadField'
 import { getShadowStyle, radius } from '~/config/tokens'
 import { useAppLayout } from '~/hooks/useAppLayout'
+import { toUserFacingError } from '~/lib/errors/user-facing'
 import { useUploadProgress } from '~/hooks/useUploadProgress'
 import type { PickedImage } from '~/lib/media/pick-image'
 import * as shopService from '~/lib/shop/shop.service'
@@ -453,7 +454,7 @@ function VendorNotificationsPanel({ shop, ui }: { shop: Shop; ui: AppUiTokens })
     } catch (error) {
       toast.show('Could not save preferences', {
         tone: 'danger',
-        message: error instanceof Error ? error.message : 'Try again.',
+        message: toUserFacingError(error, 'Try again.'),
       })
     } finally {
       setSaving(false)
@@ -599,19 +600,25 @@ function VendorTeamRolesPanel({ shop, ui }: { shop: Shop; ui: AppUiTokens }) {
 
   async function refresh() {
     setLoading(true)
-    const [{ listShopMembers, fetchUserShopRole }, roleResult] = await Promise.all([
-      import('~/lib/shop/shop-team'),
-      import('~/lib/shop/shop-team').then((mod) => mod.fetchUserShopRole(shop.id, user?.id)),
-    ])
-    setMyRole(roleResult ?? (shop.user_id === user?.id ? 'owner' : null))
-    const { data, error } = await listShopMembers(shop.id)
-    if (error) {
-      toast.show('Could not load team', { tone: 'danger', message: error })
+    try {
+      const [{ listShopMembers, fetchUserShopRole }, roleResult] = await Promise.all([
+        import('~/lib/shop/shop-team'),
+        import('~/lib/shop/shop-team').then((mod) => mod.fetchUserShopRole(shop.id, user?.id)),
+      ])
+      setMyRole(roleResult ?? (shop.user_id === user?.id ? 'owner' : null))
+      const { data, error } = await listShopMembers(shop.id)
+      if (error) {
+        toast.show('Could not load team', { tone: 'danger', message: error })
+        setMembers([])
+      } else {
+        setMembers(data)
+      }
+    } catch {
+      toast.show('Could not load team', { tone: 'danger' })
       setMembers([])
-    } else {
-      setMembers(data)
+    } finally {
+      setLoading(false)
     }
-    setLoading(false)
   }
 
   useEffect(() => {
@@ -818,14 +825,19 @@ function MyShopInvitesPanel({ ui }: { ui: AppUiTokens }) {
 
   async function refresh() {
     setLoading(true)
-    const { listMyShopInvites } = await import('~/lib/shop/shop-team')
-    const { data, error } = await listMyShopInvites()
-    if (error) {
+    try {
+      const { listMyShopInvites } = await import('~/lib/shop/shop-team')
+      const { data, error } = await listMyShopInvites()
+      if (error) {
+        setInvites([])
+      } else {
+        setInvites(data)
+      }
+    } catch {
       setInvites([])
-    } else {
-      setInvites(data)
+    } finally {
+      setLoading(false)
     }
-    setLoading(false)
   }
 
   useEffect(() => {
@@ -1061,7 +1073,7 @@ function GeneralSettings({ ui, shop, isDesktop, safeBottom }: GeneralSettingsPro
         resetUpload()
         toast.show('Logo upload failed', {
           tone: 'danger',
-          message: error instanceof Error ? error.message : String(error),
+          message: toUserFacingError(error, 'Please try again.'),
         })
         return
       }
@@ -1087,7 +1099,7 @@ function GeneralSettings({ ui, shop, isDesktop, safeBottom }: GeneralSettingsPro
     } catch (error) {
       toast.show('Could not save changes', {
         tone: 'danger',
-        message: error instanceof Error ? error.message : String(error),
+        message: toUserFacingError(error, 'Please try again.'),
       })
     }
   }

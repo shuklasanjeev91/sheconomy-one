@@ -30,6 +30,7 @@ import { MeetingProvider } from '~/co-work/components/MeetingProvider'
 import { useSyncMeetingLifecycle } from '~/co-work/hooks/useMeetingStateManager'
 import { useCoWorkTheme } from '~/co-work/lib/theme'
 import { useProfile } from '~/hooks/useProfile'
+import { toUserFacingError } from '~/lib/errors/user-facing'
 import { AuthSignInFlow } from '~/components/auth/AuthSignInFlow'
 import { ensureGuestUserSession } from '~/co-work/lib/guest-session'
 import { coWorkRoutes } from '~/lib/routes'
@@ -238,7 +239,7 @@ function MeetingLiveScreenBody({
       }
     } catch (loadError) {
       setPhase('error')
-      setError(loadError instanceof Error ? loadError.message : 'Failed to load meeting')
+      setError(toUserFacingError(loadError, 'Failed to load meeting'))
     }
   }, [normalizedCode, initialMeeting, applyMeetingSecurity, shouldSkipConfirm, shouldResumeRoom])
 

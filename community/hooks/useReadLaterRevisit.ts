@@ -20,10 +20,15 @@ export function useReadLaterRevisit(limit = 6) {
       setLoading(false)
       return
     }
-    setLoading(true)
-    const result = await fetchSavedCommunityPosts(user.id)
-    setCards(buildReadLaterRevisitCards(result.items, limit))
-    setLoading(false)
+    try {
+      setLoading(true)
+      const result = await fetchSavedCommunityPosts(user.id)
+      setCards(buildReadLaterRevisitCards(result.items, limit))
+    } catch {
+      // Keep the rail usable if the fetch throws.
+    } finally {
+      setLoading(false)
+    }
   }, [limit, user?.id])
 
   useEffect(() => {

@@ -38,11 +38,17 @@ export function GifPicker({ open, onOpenChange, onSelect }: GifPickerProps) {
     let active = true
     setIsLoading(true)
     const searchTerm = debouncedQuery.trim() || 'women supporting women together we can'
-    void searchGifs(searchTerm).then((results) => {
-      if (!active) return
-      setGifs(results)
-      setIsLoading(false)
-    })
+    void searchGifs(searchTerm)
+      .then((results) => {
+        if (!active) return
+        setGifs(results)
+        setIsLoading(false)
+      })
+      .catch(() => {
+        if (!active) return
+        setGifs([])
+        setIsLoading(false)
+      })
 
     return () => {
       active = false

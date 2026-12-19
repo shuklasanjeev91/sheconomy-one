@@ -11,7 +11,7 @@ import {
   Button,
   Icons,
   ScrollView,
-  Spinner,
+  Skeleton,
   Text,
   XStack,
   YStack,
@@ -69,11 +69,11 @@ import { useEmailCommerceActions } from '~/commerce/hooks/useEmailCommerceAction
 import { useShopFollow } from '~/commerce/hooks/useShopFollow'
 import { recordListingView } from '~/commerce/lib/recently-viewed'
 import { LISTING_METADATA_KEYS } from '~/commerce/components/vendor/listing-publish/listing-publish.constants'
-import { effectiveUnitPrice } from '~/lib/listing/product-catalog'
+import { effectiveUnitPrice, listingSellingPrice } from '~/lib/listing/product-catalog'
 import { readMetadataBoolean } from '~/commerce/components/vendor/listing-publish/listing-publish.utils'
 import { useListingReviews } from '~/commerce/hooks/useListingReviews'
 import { useCanonicalListingSlug } from '~/commerce/hooks/useCanonicalSlug'
-import { FullWidthLayout, LAYOUT_STRETCH, PageCenter, PageSection } from '~/components/layout'
+import { FullWidthLayout, LAYOUT_STRETCH, PageSection } from '~/components/layout'
 import { STICKY_RAIL_TOP } from '~/components/layout/sticky'
 import { ShareActionRow, ShareSheet } from '~/components/share'
 import { openComposer } from '~/community/lib/composer-store'
@@ -99,10 +99,7 @@ import {
   getVariantTaxPercent,
   groupListingVariations,
 } from '~/commerce/lib/listing-detail'
-import {
-  isFashionCategory,
-  isSizeVariationGroup,
-} from '~/commerce/lib/fashion-size-chart'
+import { isSizeVariationGroup } from '~/commerce/lib/fashion-size-chart'
 import {
   buildManufacturingSpecifications,
   parseListingProductInfo,
@@ -117,10 +114,11 @@ import { buildShopShippingSummary } from '~/commerce/lib/shop-shipping'
 import { buildListingTrustSnapshot } from '~/commerce/lib/listing-trust-snapshot'
 import { mergeReviewSummary } from '~/commerce/lib/reviews'
 import { getShopSlug } from '~/lib/supabase/commerce'
+import { formatCurrency } from '~/lib/format'
 import { commerceRoutes } from '~/lib/routes'
 import { buildSignInUrl } from '~/lib/auth/redirect'
 import { getListingShareUrl } from '~/lib/share'
-import { alertUserFacingError } from '~/lib/errors/user-facing'
+import { alertUserFacingError, toUserFacingError } from '~/lib/errors/user-facing'
 import { useAppUi } from '~/lib/theme/useAppUi'
 import { usePageSeo } from '~/components/seo/RouteSeo'
 import { productJsonLd } from '~/lib/seo/json-ld'
@@ -284,7 +282,7 @@ export function ListingScreen({
           description: plainDescription,
           image: primaryImage,
           url,
-          price: listing.price,
+          price: listingSellingPrice(listing) ?? listing.price,
           currency: listing.shops?.shop_currency,
           inStock,
         }),
@@ -294,6 +292,7 @@ export function ListingScreen({
 
   const [activeImageIndex, setActiveImageIndex] = useState(0)
   const [galleryLightboxOpen, setGalleryLightboxOpen] = useState(false)
+  const [desktopGalleryPaused, setDesktopGalleryPaused] = useState(false)
   const [isAddingToCart, setIsAddingToCart] = useState(false)
   const [optimisticInCart, setOptimisticInCart] = useState(false)
   const addingRef = useRef(false)
@@ -326,12 +325,11 @@ export function ListingScreen({
   useEffect(() => {
     const groups = groupListingVariations(variations)
     const next = getDefaultVariantSelection(groups)
-    // Fashion size guard: never auto-pick Size — shopper must choose explicitly.
-    if (isFashionCategory(listing?.category)) {
-      for (const group of groups) {
-        if (isSizeVariationGroup(group.name)) {
-          delete next[group.name]
-        }
+    // Size guard: never auto-pick Size — shopper must choose explicitly
+    // (works even when category is a numeric id, not a fashion keyword).
+    for (const group of groups) {
+      if (isSizeVariationGroup(group.name)) {
+        delete next[group.name]
       }
     }
     setVariantSelection(next)
@@ -345,13 +343,13 @@ export function ListingScreen({
     recordListingView(listing.id)
     trackCommerceEvent('view_item', {
       currency: listing.shops?.shop_currency ?? 'INR',
-      value: listing.price ?? undefined,
+      value: listingSellingPrice(listing) ?? listing.price ?? undefined,
       items: [
         {
           id: listing.id,
           name: listing.title,
           category: listing.category ?? undefined,
-          price: listing.price ?? undefined,
+          price: listingSellingPrice(listing) ?? listing.price ?? undefined,
           quantity: 1,
         },
       ],
@@ -364,9 +362,13 @@ export function ListingScreen({
       return
     }
     let active = true
-    void fetchListingReturnPolicy(listing.id, listing.shop_id).then((policy) => {
-      if (active) setReturnPolicy(policy)
-    })
+    void fetchListingReturnPolicy(listing.id, listing.shop_id)
+      .then((policy) => {
+        if (active) setReturnPolicy(policy)
+      })
+      .catch(() => {
+        if (active) setReturnPolicy(null)
+      })
     return () => {
       active = false
     }
@@ -386,6 +388,29 @@ export function ListingScreen({
   useEffect(() => {
     setActiveImageIndex(0)
   }, [selectedVariantIdPreview, listing?.id])
+
+  // Desktop main image auto-carousel (swipe gallery handles phone/tablet itself).
+  useEffect(() => {
+    if (useSwipeGallery || sortedImages.length < 2 || galleryLightboxOpen || desktopGalleryPaused) {
+      return
+    }
+    if (
+      typeof window !== 'undefined' &&
+      typeof window.matchMedia === 'function' &&
+      window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    ) {
+      return
+    }
+    const timer = setInterval(() => {
+      setActiveImageIndex((current) => (current + 1) % sortedImages.length)
+    }, 4000)
+    return () => clearInterval(timer)
+  }, [
+    desktopGalleryPaused,
+    galleryLightboxOpen,
+    sortedImages.length,
+    useSwipeGallery,
+  ])
 
   const galleryUrls = useMemo(() => sortedImages.map((image) => image.image_url), [sortedImages])
 
@@ -407,7 +432,7 @@ export function ListingScreen({
         ? listingDetailToChatListing({
             id: listing.id,
             title: listing.title,
-            price: listing.price,
+            price: listingSellingPrice(listing) ?? listing.price,
             currency: listing.currency,
             slug: listing.slug,
             imageUrl: sortedImages[0]?.image_url ?? null,
@@ -497,9 +522,17 @@ export function ListingScreen({
 
   if (isLoading && !listing) {
     return (
-      <PageCenter>
-        <Spinner size="large" />
-      </PageCenter>
+      <FullWidthLayout scroll>
+        <PageSection paddingVertical="$6" {...LAYOUT_STRETCH}>
+          <YStack gap="$4" width="100%">
+            <Skeleton width="100%" height={360} borderRadius={16} />
+            <Skeleton width="72%" height={28} borderRadius={8} />
+            <Skeleton width="36%" height={20} borderRadius={8} />
+            <Skeleton width="100%" height={88} borderRadius={12} />
+            <Skeleton width="100%" height={140} borderRadius={12} />
+          </YStack>
+        </PageSection>
+      </FullWidthLayout>
     )
   }
 
@@ -512,7 +545,7 @@ export function ListingScreen({
               hasSideRails={hasSideRails}
               icon={<Icons.Search size={44} color={ui.brand} />}
               title="Listing not found"
-              subtitle={error ?? 'This listing could not be loaded.'}
+              subtitle={error ? toUserFacingError(error, 'This listing could not be loaded.') : 'This listing could not be loaded.'}
               action={
                 <YStack width={hasSideRails ? 280 : '100%'}>
                   <MarketplacePrimaryButton onPress={() => navigateApp(commerceRoutes.home)}>
@@ -580,16 +613,14 @@ export function ListingScreen({
       })
       return
     }
-    // Fashion size guard — block add/buy until Size is selected.
-    if (isFashionCategory(listing.category)) {
-      const sizeGroup = variationGroups.find((group) => isSizeVariationGroup(group.name))
-      if (sizeGroup && sizeGroup.options.length > 0 && !variantSelection[sizeGroup.name]) {
-        toast.show('Please select a size', {
-          tone: 'info',
-          message: 'Choose your size before adding this item to cart.',
-        })
-        return
-      }
+    // Size guard — block add/buy until Size is selected (any category with a size group).
+    const sizeGroup = variationGroups.find((group) => isSizeVariationGroup(group.name))
+    if (sizeGroup && sizeGroup.options.length > 0 && !variantSelection[sizeGroup.name]) {
+      toast.show('Please select a size', {
+        tone: 'info',
+        message: 'Choose your size before adding this item to cart.',
+      })
+      return
     }
     if (addingRef.current || (outOfStock && !allowPreorder)) return
     addingRef.current = true
@@ -637,17 +668,14 @@ export function ListingScreen({
         }
       } catch (error) {
         setOptimisticInCart(false)
-        const message =
-          error instanceof Error && error.message
-            ? error.message
-            : 'Something went wrong. Please try again.'
+        const message = toUserFacingError(error, 'Something went wrong. Please try again.')
         toast.show('Could not add to cart', {
           tone: 'danger',
           message,
           duration: 5000,
         })
         if (Platform.OS !== 'web') {
-          alertUserFacingError('Could not add to cart', message)
+          alertUserFacingError('Could not add to cart', error)
         }
       } finally {
         clearTimeout(failsafe)
@@ -897,6 +925,10 @@ export function ListingScreen({
             listing_id: listing.id,
             listing_slug: listingSlug,
             listing_title: listing.title,
+            listing_description: listing.description ?? '',
+            listing_price: displayPrice ?? listing.price,
+            listing_currency: currency,
+            listing_price_label: formatCurrency(displayPrice ?? listing.price ?? 0, currency),
             listing_category: listing.category,
             shop_id: listing.shop_id,
             shop_slug: shop ? getShopSlug(shop) : undefined,
@@ -1267,27 +1299,29 @@ export function ListingScreen({
           </YStack>
         </FullWidthLayout>
 
-        <ListingMobileStickyBuyBar
-          price={offerPrice}
-          mrp={displayMrp}
-          {...salePriceProps}
-          priceIncludesTax={displayPriceIncludesTax}
-          taxPercent={displayTaxPercent}
-          currency={currency}
-          disabled={((outOfStock && !allowPreorder) && !showInCart) || purchaseLocked}
-          isLoading={isAddingToCart}
-          inCart={showInCart}
-          quantity={cartItem?.quantity ?? 1}
-          maxQuantity={displayStock}
-          isUpdatingQuantity={isUpdatingQuantity}
-          label="Add to cart"
-          buyNowLabel={isDigital ? 'Download' : 'Buy it now'}
-          onPress={() => handleAddToCart(false)}
-          onBuyNow={() => handleAddToCart(true)}
-          onIncreaseQuantity={() => handleQuantityChange((cartItem?.quantity ?? 1) + 1)}
-          onDecreaseQuantity={() => handleQuantityChange((cartItem?.quantity ?? 1) - 1)}
-          onCheckout={goToCheckout}
-        />
+        {ai?.open ? null : (
+          <ListingMobileStickyBuyBar
+            price={offerPrice}
+            mrp={displayMrp}
+            {...salePriceProps}
+            priceIncludesTax={displayPriceIncludesTax}
+            taxPercent={displayTaxPercent}
+            currency={currency}
+            disabled={((outOfStock && !allowPreorder) && !showInCart) || purchaseLocked}
+            isLoading={isAddingToCart}
+            inCart={showInCart}
+            quantity={cartItem?.quantity ?? 1}
+            maxQuantity={displayStock}
+            isUpdatingQuantity={isUpdatingQuantity}
+            label="Add to cart"
+            buyNowLabel={isDigital ? 'Download' : 'Buy it now'}
+            onPress={() => handleAddToCart(false)}
+            onBuyNow={() => handleAddToCart(true)}
+            onIncreaseQuantity={() => handleQuantityChange((cartItem?.quantity ?? 1) + 1)}
+            onDecreaseQuantity={() => handleQuantityChange((cartItem?.quantity ?? 1) - 1)}
+            onCheckout={goToCheckout}
+          />
+        )}
         {shareListingSheet}
       </YStack>
     )
@@ -1319,7 +1353,11 @@ export function ListingScreen({
                     image={image}
                     title={listing.title}
                     isActive={activeImageIndex === index}
-                    onPress={() => setActiveImageIndex(index)}
+                    onPress={() => {
+                      setDesktopGalleryPaused(true)
+                      setActiveImageIndex(index)
+                      setTimeout(() => setDesktopGalleryPaused(false), 8000)
+                    }}
                   />
                 ))}
               </YStack>
@@ -1338,21 +1376,25 @@ export function ListingScreen({
               borderWidth={1}
               borderColor={ui.borderSubtle}
               cursor={activeGalleryUrls.length > 0 ? 'zoom-in' : undefined}
+              onMouseEnter={() => setDesktopGalleryPaused(true)}
+              onMouseLeave={() => setDesktopGalleryPaused(false)}
               onPress={
                 activeGalleryUrls.length > 0 ? () => setGalleryLightboxOpen(true) : undefined
               }
             >
               <YStack position="absolute" top={0} left={0} right={0} bottom={0}>
-                {activeGalleryUrls.length > 0 ? (
+                {activeImage ? (
                   <ListingImage
-                    imageUrls={activeGalleryUrls}
-                    imageType={activeImage?.image_type}
-                    alt={activeImage?.alt_text ?? listing.title}
+                    key={activeImage.id}
+                    imageUrls={[activeImage.image_url]}
+                    imageType={activeImage.image_type}
+                    alt={activeImage.alt_text ?? listing.title}
                     width="100%"
                     height="100%"
                     objectFit="cover"
                     placeholderIconSize={48}
                     displaySize={{ width: 1200, height: 1200, quality: 78, resize: 'cover' }}
+                    priority
                   />
                 ) : (
                   <YStack flex={1} alignItems="center" justifyContent="center" width="100%" height="100%">

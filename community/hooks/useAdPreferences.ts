@@ -24,12 +24,18 @@ export function useAdPreferences() {
 
     let cancelled = false
     setIsLoading(true)
-    void loadAdPreferences(user?.id).then((result) => {
-      if (cancelled) return
-      setPreferences(result.preferences)
-      setError(result.error)
-      setIsLoading(false)
-    })
+    void loadAdPreferences(user?.id)
+      .then((result) => {
+        if (cancelled) return
+        setPreferences(result.preferences)
+        setError(result.error)
+        setIsLoading(false)
+      })
+      .catch(() => {
+        if (cancelled) return
+        setError('Could not load ad preferences')
+        setIsLoading(false)
+      })
 
     return () => {
       cancelled = true

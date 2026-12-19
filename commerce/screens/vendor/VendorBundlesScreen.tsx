@@ -36,7 +36,9 @@ export function VendorBundlesScreen() {
       return
     }
     setLoading(true)
-    void reload().finally(() => setLoading(false))
+    void reload()
+      .catch(() => setBundles([]))
+      .finally(() => setLoading(false))
   }, [shop?.id])
 
   if (!shop) {

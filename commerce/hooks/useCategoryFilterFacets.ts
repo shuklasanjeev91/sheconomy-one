@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 
 import { fetchCategoryFilterFacets, type CategoryFilterFacets } from '~/lib/supabase/commerce'
+import { toUserFacingError } from '~/lib/errors/user-facing'
 
 export function useCategoryFilterFacets(categoryId?: string) {
   const [facets, setFacets] = useState<CategoryFilterFacets | null>(null)
@@ -18,12 +19,19 @@ export function useCategoryFilterFacets(categoryId?: string) {
     setIsLoading(true)
     setError(null)
 
-    fetchCategoryFilterFacets(categoryId).then(({ data, error: fetchError }) => {
-      if (!active) return
-      setFacets(data)
-      setError(fetchError)
-      setIsLoading(false)
-    })
+    fetchCategoryFilterFacets(categoryId)
+      .then(({ data, error: fetchError }) => {
+        if (!active) return
+        setFacets(data)
+        setError(fetchError ? toUserFacingError(fetchError, 'Could not load filters') : null)
+        setIsLoading(false)
+      })
+      .catch(() => {
+        if (!active) return
+        setFacets(null)
+        setError('Could not load filters')
+        setIsLoading(false)
+      })
 
     return () => {
       active = false

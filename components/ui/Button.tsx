@@ -1,5 +1,6 @@
 import { forwardRef } from 'react'
 import type { ComponentType } from 'react'
+import { Platform } from 'react-native'
 import type { GetProps, ThemeName } from 'tamagui'
 import { Button as TButton } from 'tamagui'
 import { brandColors } from '~/config/brand-colors'
@@ -77,7 +78,7 @@ const TONE_THEME: Partial<Record<ButtonTone, ThemeName>> = {
  * need to reach for raw colors.
  */
 export const Button = forwardRef<any, ButtonProps>(function Button(
-  { tone = 'primary', ...props },
+  { tone = 'primary', accessibilityLabel, accessibilityRole, ...props },
   ref
 ) {
   // Tone fills are explicit props, so they would override Tamagui's chromeless variant.
@@ -88,6 +89,17 @@ export const Button = forwardRef<any, ButtonProps>(function Button(
   const theme = forcedScheme
     ? ((toneTheme ? `${forcedScheme}_${toneTheme}` : forcedScheme) as ThemeName)
     : toneTheme
+  const webA11y =
+    Platform.OS === 'web'
+      ? {
+          ...(accessibilityLabel
+            ? { 'aria-label': (props as { 'aria-label'?: string })['aria-label'] ?? accessibilityLabel }
+            : null),
+        }
+      : {
+          ...(accessibilityLabel ? { accessibilityLabel } : null),
+          ...(accessibilityRole ? { accessibilityRole } : null),
+        }
   return (
     <AnyButton
       ref={ref}
@@ -101,6 +113,7 @@ export const Button = forwardRef<any, ButtonProps>(function Button(
       {...({ type: 'button' } as object)}
       {...(chromeless ? CHROMELESS_STYLE : TONE_STYLE[tone])}
       {...props}
+      {...webA11y}
     />
   )
 })

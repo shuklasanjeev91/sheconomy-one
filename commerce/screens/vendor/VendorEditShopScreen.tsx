@@ -36,6 +36,7 @@ import { shopToFormData } from '~/lib/shop/shop.utils'
 import { validateShopData, validateShopField } from '~/lib/shop/shop.validation'
 import { useAppDispatch, useAppSelector } from '~/lib/store/hooks'
 import { useAppUi } from '~/lib/theme/useAppUi'
+import { toUserFacingError } from '~/lib/errors/user-facing'
 
 export function VendorEditShopScreen() {
   const ui = useAppUi()
@@ -129,7 +130,7 @@ export function VendorEditShopScreen() {
     } catch (error) {
       toast.show('Could not save changes', {
         tone: 'danger',
-        message: error instanceof Error ? error.message : 'Please try again.',
+        message: toUserFacingError(error, 'Please try again.'),
       })
     }
   }

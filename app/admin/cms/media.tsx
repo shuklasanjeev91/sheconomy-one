@@ -1,4 +1,4 @@
-import { AdminCmsMediaPage } from '~/app/admin/components/cms/AdminCmsMediaPage'
+import { AdminCmsMediaPage } from '~/features/admin/components/cms/AdminCmsMediaPage'
 
 export default function AdminCmsMediaRoute() {
   return <AdminCmsMediaPage />

@@ -55,6 +55,7 @@ export function EventsScreen() {
   const [hasMore, setHasMore] = useState(false)
   const [isLoading, setIsLoading] = useState(true)
   const [isLoadingMore, setIsLoadingMore] = useState(false)
+  const [error, setError] = useState<string | null>(null)
 
   const [eventType, setEventType] = useState('')
   const [format, setFormat] = useState('any')
@@ -67,23 +68,43 @@ export function EventsScreen() {
     async (pageToLoad: number, append: boolean, silent = false) => {
       if (append) setIsLoadingMore(true)
       else if (!silent) setIsLoading(true)
-      const result = await fetchUpcomingEvents(pageToLoad, {
-        eventType,
-        format,
-        price,
-        withinDays: datePosted === 'any' ? undefined : Number(datePosted),
-      })
-      setItems((current) => (append ? [...current, ...result.items] : result.items))
-      setHasMore(result.hasMore)
-      setPage(pageToLoad)
-      setIsLoading(false)
-      setIsLoadingMore(false)
+      try {
+        const result = await fetchUpcomingEvents(pageToLoad, {
+          eventType,
+          format,
+          price,
+          withinDays: datePosted === 'any' ? undefined : Number(datePosted),
+        })
+        if (result.error) {
+          if (!append) {
+            setItems([])
+            setError('Could not load events')
+          }
+          setHasMore(false)
+          return
+        }
+        setError(null)
+        setItems((current) => (append ? [...current, ...result.items] : result.items))
+        setHasMore(result.hasMore)
+        setPage(pageToLoad)
+      } catch {
+        if (!append) {
+          setItems([])
+          setError('Could not load events')
+        }
+        setHasMore(false)
+      } finally {
+        setIsLoading(false)
+        setIsLoadingMore(false)
+      }
     },
     [datePosted, eventType, format, price],
   )
 
   useEffect(() => {
-    fetchEventTypeFacets().then(setTypeFacets)
+    fetchEventTypeFacets()
+      .then(setTypeFacets)
+      .catch(() => setTypeFacets([]))
   }, [])
 
   useEffect(() => {
@@ -177,6 +198,15 @@ export function EventsScreen() {
         <YStack alignItems="center" paddingVertical="$8">
           <Spinner size="large" color={communityUi.brand} />
         </YStack>
+      ) : error ? (
+        <CommunityCard padding={24} gap={12} alignItems="center">
+          <Text color={communityUi.textMuted} textAlign="center">
+            {error}
+          </Text>
+          <Button tone="outline" onPress={() => void load(0, false)}>
+            Try again
+          </Button>
+        </CommunityCard>
       ) : visibleItems.length === 0 ? (
         <CommunityCard padding={24} gap={12} alignItems="center">
           <Icons.Calendar size={40} color={communityUi.brand} />

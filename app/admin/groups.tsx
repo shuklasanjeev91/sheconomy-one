@@ -1,4 +1,4 @@
-import { AdminGroupsManager } from '~/app/admin/components/AdminGroupsManager'
+import { AdminGroupsManager } from '~/features/admin/components/AdminGroupsManager'
 
 export default function AdminGroupsPage() {
   return <AdminGroupsManager />

@@ -59,15 +59,21 @@ export function BlueVerificationApplySheet({
     if (!open) return
     let cancelled = false
     setLoading(true)
-    void fetchLatestBlueVerificationRequest(userId).then(({ data, error }) => {
-      if (cancelled) return
-      setLoading(false)
-      if (error) {
-        toast.show('Could not load verification status', { tone: 'danger', message: error })
-        return
-      }
-      setLatest(data)
-    })
+    void fetchLatestBlueVerificationRequest(userId)
+      .then(({ data, error }) => {
+        if (cancelled) return
+        setLoading(false)
+        if (error) {
+          toast.show('Could not load verification status', { tone: 'danger', message: error })
+          return
+        }
+        setLatest(data)
+      })
+      .catch(() => {
+        if (cancelled) return
+        setLoading(false)
+        toast.show('Could not load verification status', { tone: 'danger' })
+      })
     return () => {
       cancelled = true
     }

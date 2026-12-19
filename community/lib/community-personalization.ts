@@ -11,6 +11,7 @@ import { fetchDiscoverMembers, type NetworkMember } from '~/community/lib/networ
 import { fetchListingFeedPage, fetchShopsPage, type ListingSummary } from '~/commerce/lib/commerce'
 import { getListingSlug } from '~/commerce/lib/seo-urls'
 import { formatMoneyLabel } from '~/lib/format'
+import { listingShopperPrice } from '~/lib/listing/product-catalog'
 import { communityRoutes, commerceRoutes } from '~/lib/routes'
 import { supabase } from '~/lib/supabase/client'
 
@@ -256,7 +257,7 @@ function scoreListing(listing: ListingSummary, ctx: PersonalizationContext): Com
 
   const slug = getListingSlug(listing)
   const imageUrl = listing.image_urls[0] ?? listing.image_url ?? listing.images[0]?.image_url ?? null
-  const priceLabel = formatMoneyLabel(listing.price, listing.currency)
+  const priceLabel = formatMoneyLabel(listingShopperPrice(listing), listing.currency)
 
   return {
     id: listing.id,
@@ -269,7 +270,7 @@ function scoreListing(listing: ListingSummary, ctx: PersonalizationContext): Com
     reason: reasons[0],
     listingMeta: {
       slug,
-      price: listing.price ?? null,
+      price: listingShopperPrice(listing),
       currency: listing.currency ?? null,
       shopName: listing.shop_name ?? null,
       shopId: listing.shop_id ?? null,

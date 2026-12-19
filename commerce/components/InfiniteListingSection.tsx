@@ -6,7 +6,7 @@ import { Spinner, Text, YStack } from '~/components/ui'
 import { useAppLayout } from '~/hooks/useAppLayout'
 import { PageSection } from '~/components/layout'
 import type { ListingFeedKind } from '~/lib/supabase/commerce'
-import { developerErrorText } from '~/lib/errors/user-facing'
+import { toUserFacingError } from '~/lib/errors/user-facing'
 import { useListingFeed } from '~/commerce/hooks/useListingFeed'
 import { useSponsoredCommerce } from '~/commerce/hooks/useSponsoredCommerce'
 import { listingGridColumnsForWidth } from '~/lib/layout/listing-grid-columns'
@@ -30,6 +30,8 @@ type InfiniteListingSectionProps = {
   sponsored?: boolean
   /** When true, render the grid without the section title chrome (page header owns it). */
   hideHeader?: boolean
+  /** Organic cards (from start) with LCP-priority images. Default 0 when inset (home). */
+  priorityCount?: number
 }
 
 export function InfiniteListingSection({
@@ -43,6 +45,7 @@ export function InfiniteListingSection({
   inset = false,
   sponsored = !inset && !shopId,
   hideHeader = false,
+  priorityCount = inset ? 0 : 2,
 }: InfiniteListingSectionProps) {
   const ui = useAppUi()
   const { listingGridColumns: fallbackColumns } = useAppLayout()
@@ -82,14 +85,17 @@ export function InfiniteListingSection({
   const grid = (
     <YStack gap="$4" width="100%" onLayout={handleLayout}>
       {error ? (
-        <Text color={ui.textSecondary} fontSize={14}>
-          {developerErrorText(error)}
-        </Text>
+        <YStack gap="$2" paddingVertical="$3">
+          <Text color={ui.textSecondary} fontSize={14}>
+            {toUserFacingError(error, 'Could not load these products. Pull to refresh or try again.')}
+          </Text>
+        </YStack>
       ) : (
         <>
           <ListingGrid
             listings={items}
             columns={gridColumns}
+            priorityCount={priorityCount}
             sponsoredItems={sponsoredCommerce.items}
             onSponsoredEvent={(item, event) => void sponsoredCommerce.track(item, event)}
           />

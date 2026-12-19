@@ -3,6 +3,7 @@ import { Platform } from 'react-native'
 import type { ListingSummary } from '~/commerce/lib/commerce'
 import type { PostProduct } from '~/community/lib/community'
 import { LISTING_TYPES } from '~/lib/listing/listing.type'
+import { listingSellingPrice } from '~/lib/listing/product-catalog'
 import { commerceRoutes } from '~/lib/routes'
 
 export type LivePostProductStatus = 'available' | 'unavailable'
@@ -59,7 +60,7 @@ export function mergePostProductWithLive(
     }
   }
 
-  const livePrice = typeof live.price === 'number' ? live.price : null
+  const livePrice = listingSellingPrice(live) ?? (typeof live.price === 'number' ? live.price : null)
   const priceUpdated =
     snapshotPrice != null && livePrice != null && snapshotPrice !== livePrice
   const priceDropped =

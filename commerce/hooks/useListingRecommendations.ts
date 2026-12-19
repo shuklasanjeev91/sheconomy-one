@@ -10,6 +10,7 @@ import {
   listingCardsFromHomeCache,
   type RelatedListingContext,
 } from '~/commerce/lib/listing-recommendations'
+import { toUserFacingError } from '~/lib/errors/user-facing'
 import type { ListingSummary } from '~/lib/supabase/commerce'
 
 type UseListingRecommendationsOptions = {
@@ -93,7 +94,7 @@ export function useListingRecommendations(
       })
       .catch((err) => {
         if (active) {
-          setError(err instanceof Error ? err.message : 'Could not load recommendations')
+          setError(toUserFacingError(err, 'Could not load recommendations'))
         }
       })
 

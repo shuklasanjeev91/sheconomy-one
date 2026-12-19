@@ -49,11 +49,18 @@ export function useShop(
     const gen = ++requestGen.current
     setIsLoading(true)
     setError(null)
-    const result = await fetchShopDetail(shopRef)
-    if (requestGen.current !== gen) return
-    setShop(result.data)
-    setError(result.error)
-    setIsLoading(false)
+    try {
+      const result = await fetchShopDetail(shopRef)
+      if (requestGen.current !== gen) return
+      setShop(result.data)
+      setError(result.error)
+    } catch {
+      if (requestGen.current !== gen) return
+      setShop(null)
+      setError('This shop could not be loaded.')
+    } finally {
+      if (requestGen.current === gen) setIsLoading(false)
+    }
   }, [shopRef])
 
   useEffect(() => {

@@ -1,5 +1,4 @@
 import {
-  createContext,
   useCallback,
   useContext,
   useEffect,
@@ -21,7 +20,21 @@ import {
   writeStoredRegionPreferences,
   type StoredRegionPreferences,
 } from '~/lib/locale/region-storage'
-import { getCountryName } from '~/lib/geo/data'
+/** Avoid pulling country-state-city (~660KB) into the layout chunk for a display name. */
+function getCountryDisplayName(countryCode: string): string {
+  const code = countryCode.trim().toUpperCase()
+  if (!code) return 'Unknown'
+  try {
+    if (typeof Intl !== 'undefined' && 'DisplayNames' in Intl) {
+      const name = new Intl.DisplayNames(['en'], { type: 'region' }).of(code)
+      if (name) return name
+    }
+  } catch {
+    // fall through
+  }
+  return code
+}
+import { createSharedContext } from '~/lib/react/shared-context'
 import { supabase } from '~/lib/supabase/client'
 import { useSupabase } from '~/providers/SupabaseProvider'
 import { CURRENCY_SYMBOLS } from '~/lib/shop/shop.type'
@@ -49,7 +62,10 @@ type RegionPreferencesContextValue = RegionPreferences & {
   resetToDevice: () => Promise<void>
 }
 
-const RegionPreferencesContext = createContext<RegionPreferencesContextValue | null>(null)
+const RegionPreferencesContext = createSharedContext<RegionPreferencesContextValue | null>(
+  '__sheconomyRegionPreferencesContext',
+  null,
+)
 
 const DEFAULTS: RegionPreferences = {
   countryCode: 'IN',
@@ -243,7 +259,7 @@ export function RegionPreferencesProvider({ children }: { children: ReactNode })
   }, [persist])
 
   const value = useMemo<RegionPreferencesContextValue>(() => {
-    const countryName = getCountryName(prefs.countryCode)
+    const countryName = getCountryDisplayName(prefs.countryCode)
     const languageName = languageLabel(prefs.languageCode)
     const currencySymbol =
       CURRENCY_SYMBOLS[prefs.currencyCode] ?? prefs.currencyCode
@@ -264,12 +280,20 @@ export function RegionPreferencesProvider({ children }: { children: ReactNode })
   )
 }
 
+const FALLBACK_REGION: RegionPreferencesContextValue = {
+  ...DEFAULTS,
+  countryName: 'India',
+  languageName: 'English',
+  currencySymbol: '₹',
+  summaryLabel: 'India · English · INR',
+  setPreferences: async () => {},
+  setCountry: async () => {},
+  resetToDevice: async () => {},
+}
+
 export function useRegionPreferences() {
   const ctx = useContext(RegionPreferencesContext)
-  if (!ctx) {
-    throw new Error('useRegionPreferences must be used within RegionPreferencesProvider')
-  }
-  return ctx
+  return ctx ?? FALLBACK_REGION
 }
 
 export function useOptionalRegionPreferences() {

@@ -1,4 +1,5 @@
 import type { WishlistReactivationSection } from '~/commerce/lib/wishlist-reactivation'
+import { listingShopperPrice } from '~/lib/listing/product-catalog'
 
 export type WishlistPriceDropCard = {
   listingId: string
@@ -18,7 +19,7 @@ export function buildWishlistPriceDropCards(
     listingId: item.id,
     slug: item.slug ?? null,
     title: item.card_title ?? item.title,
-    price: item.price,
+    price: listingShopperPrice(item),
     currency: item.currency ?? 'INR',
     discountAmount: item.discountAmount,
   }))

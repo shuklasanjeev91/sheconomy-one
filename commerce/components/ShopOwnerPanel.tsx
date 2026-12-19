@@ -1,5 +1,6 @@
 import { AppLink } from '~/components/navigation/AppLink'
-import { Avatar, Button, Icons, Text, XStack, YStack, useMedia } from '~/components/ui'
+import { Avatar, Button, Icons, Text, XStack, YStack } from '~/components/ui'
+import { useStableMedia } from '~/hooks/useStableMedia'
 import { VerifiedTick } from '~/components/verification/VerifiedTick'
 import { ProfileLink } from '~/community/components/ProfileLink'
 import type { ShopAddress, ShopOwnerProfile } from '~/commerce/lib/shop-location'
@@ -36,7 +37,7 @@ export function ShopOwnerPanel({
   compact = false,
 }: ShopOwnerPanelProps) {
   const ui = useAppUi()
-  const media = useMedia()
+  const media = useStableMedia()
   const isCompactLayout = !media.gtSm
   const location = formatShopLocation(address, owner?.location)
   const country = formatShopCountry(address)

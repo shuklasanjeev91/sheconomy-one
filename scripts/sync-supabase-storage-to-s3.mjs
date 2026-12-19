@@ -34,7 +34,11 @@ const DEFAULT_BUCKETS = [
   'post-images',
   'profile-avatars',
   'shop-images',
+  'shop-media',
   'categories_media',
+  'digital-products',
+  'user-avatars',
+  'Promotion&Discount',
   'program-images',
   'program-media',
   'listing-images',
@@ -53,6 +57,15 @@ const DEFAULT_BUCKETS = [
   'businesspage',
   'recordings',
   'cs-cart',
+  'chat-files',
+  'cms-private',
+  'gender-verification-images',
+  'listing-compliance',
+  'meeting-backgrounds',
+  'meeting-recordings',
+  'shop-gst-documents',
+  'shop-kyc-documents',
+  'visual-previews',
 ]
 
 const BUCKETS = (process.env.BUCKETS || DEFAULT_BUCKETS.join(','))
@@ -118,7 +131,8 @@ async function listAllNames(bucket) {
           'Content-Type': 'application/json',
         },
         body: JSON.stringify({
-          prefix: prefix || undefined,
+          // Storage API requires `prefix` (empty string for bucket root).
+          prefix: prefix ?? '',
           limit: 1000,
           offset,
         }),

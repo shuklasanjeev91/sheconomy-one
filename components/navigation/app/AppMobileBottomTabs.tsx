@@ -29,6 +29,7 @@ import {
   shouldShowBottomTabLabels,
 } from '~/components/navigation/app/mobile-tab-bar-width'
 import { MobileTabBarItem } from '~/components/navigation/app/MobileTabBarItem'
+import { warmProductTabRoute } from '~/components/navigation/app/warm-product-tab-route'
 import {
   collapseLiveMeetingForBrowsing,
   shouldCollapseMeetingBeforeNavigate,
@@ -236,6 +237,7 @@ export function AppMobileBottomTabs() {
               badgeBorderColor={dockSurface}
               testID={QA.bottomTab(tabTestSection, tab.label)}
               onPress={() => pressTab(tab)}
+              onPressIn={() => warmProductTabRoute(String(tab.href))}
             >
               {iconNode}
             </MobileTabBarItem>

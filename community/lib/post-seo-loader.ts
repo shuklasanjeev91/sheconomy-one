@@ -48,16 +48,40 @@ export async function postSeoLoader({
     return null
   }
 
-  const { data, error } = await supabase
-    .from('posts_with_stats')
-    .select(
-      'id, content, image_url, image_urls, media_urls, video_url, video_urls, author_name, author_avatar, post_type',
-    )
-    .eq('id', id)
-    .eq('is_deleted', false)
-    .maybeSingle()
+  let data: {
+    id: string
+    content: string | null
+    image_url: string | null
+    image_urls: unknown
+    media_urls: unknown
+    video_url: string | null
+    video_urls: unknown
+    author_name: string | null
+    author_avatar: string | null
+    post_type: string | null
+  } | null = null
+  try {
+    const result = await supabase
+      .from('posts_with_stats')
+      .select(
+        'id, content, image_url, image_urls, media_urls, video_url, video_urls, author_name, author_avatar, post_type',
+      )
+      .eq('id', id)
+      .eq('is_deleted', false)
+      .maybeSingle()
+    if (result.error || !result.data) {
+      const fallback: PageSeo = { title: 'Post', type: 'article' }
+      publishSsrPageSeo(fallback)
+      return { id, seo: fallback }
+    }
+    data = result.data
+  } catch {
+    const fallback: PageSeo = { title: 'Post', type: 'article' }
+    publishSsrPageSeo(fallback)
+    return { id, seo: fallback }
+  }
 
-  if (error || !data) {
+  if (!data) {
     const fallback: PageSeo = { title: 'Post', type: 'article' }
     publishSsrPageSeo(fallback)
     return { id, seo: fallback }

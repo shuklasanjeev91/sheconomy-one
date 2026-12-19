@@ -75,7 +75,7 @@ export function ListingPdpAccordions({
               alignItems="center"
               justifyContent="space-between"
               flexDirection="row"
-              textAlign="left"
+              style={{ textAlign: 'left' }}
               hoverStyle={{ backgroundColor: 'transparent' }}
               pressStyle={{ backgroundColor: 'transparent', opacity: 0.85 }}
             >
@@ -91,7 +91,7 @@ export function ListingPdpAccordions({
                   fontWeight="700"
                   color={ui.text}
                   flex={1}
-                  textAlign="left"
+                  style={{ textAlign: 'left' }}
                   letterSpacing={-0.2}
                 >
                   {section.title}
@@ -111,7 +111,7 @@ export function ListingPdpAccordions({
               alignItems="stretch"
               width="100%"
               maxWidth="100%"
-              textAlign="justify"
+              style={{ textAlign: 'justify' }}
             >
               <SeeMoreCollapse collapsedHeight={section.collapsedHeight ?? 168}>
                 <YStack width="100%" maxWidth="100%" alignSelf="stretch" alignItems="stretch">

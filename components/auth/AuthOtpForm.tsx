@@ -247,10 +247,15 @@ export function AuthOtpForm({ channel, onSuccess }: AuthOtpFormProps) {
           'Unable to send code. Please try again.',
         )
         setApiError(message)
-        toast.show('Couldn’t send code', { tone: 'danger', message, force: true })
+        const rateLimited = /too many|wait|rate|only request this after/i.test(message)
+        toast.show(rateLimited ? 'Wait a moment' : 'Couldn’t send code', {
+          tone: 'danger',
+          message,
+          force: true,
+        })
         // Rate limits: keep the user on the code step if one was already sent,
         // and extend the cooldown so they do not burn more OTPs.
-        if (/too many|wait|rate/i.test(message)) {
+        if (rateLimited) {
           setResendIn((current) => Math.max(current, 60))
         }
         return

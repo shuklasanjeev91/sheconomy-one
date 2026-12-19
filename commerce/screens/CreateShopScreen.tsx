@@ -19,6 +19,7 @@ import { useAppLayout } from '~/hooks/useAppLayout'
 import { useAuth } from '~/hooks/useAuth'
 import { useProfile } from '~/hooks/useProfile'
 import { draftShopWithAi } from '~/lib/ai'
+import { toUserFacingError } from '~/lib/errors/user-facing'
 import { PhoneInput } from '~/components/forms/PhoneInput'
 import { overlayBackdropStyle } from '~/lib/layout/styles'
 import { refreshProfiles } from '~/lib/profile/refresh'
@@ -1008,10 +1009,7 @@ function BasicInfoStep({
     } catch (error) {
       toast.show('Could not suggest', {
         tone: 'danger',
-        message:
-          error instanceof Error && error.message
-            ? error.message
-            : 'SHERPA is unavailable. Try again in a moment.',
+        message: toUserFacingError(error, 'SHERPA is unavailable. Try again in a moment.'),
       })
     } finally {
       setAiLoading(false)

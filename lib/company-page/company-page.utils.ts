@@ -102,7 +102,9 @@ export function isCompanyStorageUrl(url: string | null | undefined): boolean {
   if (!url) return false
   return (
     url.includes('/storage/v1/object/public/companypages-logos/') ||
-    url.includes('/storage/v1/object/public/company-covers/')
+    url.includes('/storage/v1/object/public/company-covers/') ||
+    url.includes('cloudfront.net/companypages-logos/') ||
+    url.includes('cloudfront.net/company-covers/')
   )
 }
 

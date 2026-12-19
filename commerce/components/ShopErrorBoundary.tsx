@@ -21,8 +21,8 @@ type State = {
 
 /**
  * Error boundary for shop-oriented screens.
- * Production customers only see a silent Try again — no error copy.
- * Developers see the full mapped message in __DEV__.
+ * Always shows friendly recovery copy and Try again.
+ * Developers may also see the mapped diagnostic message in __DEV__.
  */
 export class ShopErrorBoundary extends Component<Props, State> {
   state: State = { error: null }
@@ -34,7 +34,7 @@ export class ShopErrorBoundary extends Component<Props, State> {
   componentDidCatch(error: Error, info: ErrorInfo) {
     logger.error('Unhandled shop error', {
       scope: this.props.scope ?? 'shop',
-      message: error.message,
+      message: toUserFacingError(error, 'Please try again.'),
       stack: error.stack,
       componentStack: info.componentStack,
       platform: Platform.OS,
@@ -62,18 +62,12 @@ export class ShopErrorBoundary extends Component<Props, State> {
         backgroundColor="$background"
         minHeight={Platform.OS === 'web' ? '60vh' : undefined}
       >
-        {showDev ? (
-          <>
-            <Text fontSize={20} fontWeight="700" textAlign="center">
-              {this.props.title ?? 'This shop hit a snag (dev)'}
-            </Text>
-            {message ? (
-              <Text fontSize={14} color="$color10" textAlign="center" maxWidth={420} lineHeight={22}>
-                {message}
-              </Text>
-            ) : null}
-          </>
-        ) : null}
+        <Text fontSize={20} fontWeight="700" textAlign="center">
+          {(this.props.title ?? 'This shop hit a snag').replace(/\s*\(dev\)\s*$/i, '')}
+        </Text>
+        <Text fontSize={14} color="$color10" textAlign="center" maxWidth={420} lineHeight={22}>
+          {showDev ? message : toUserFacingError(this.state.error, 'Please try again.')}
+        </Text>
         <Button size="$4" theme="active" borderRadius={999} onPress={this.handleRetry}>
           Try again
         </Button>

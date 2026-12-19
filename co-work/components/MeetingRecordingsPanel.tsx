@@ -66,14 +66,18 @@ export function MeetingRecordingsPanel({
       return
     }
     setLoading(true)
-    const result = await listMeetingRecordings(meetingId)
-    if (!result.ok) {
-      toast.show(result.error || 'Could not load recordings', { tone: 'danger' })
+    try {
+      const result = await listMeetingRecordings(meetingId)
+      if (!result.ok) {
+        toast.show(result.error || 'Could not load recordings', { tone: 'danger' })
+        return
+      }
+      setRecordings(result.recordings ?? [])
+    } catch {
+      toast.show('Could not load recordings', { tone: 'danger' })
+    } finally {
       setLoading(false)
-      return
     }
-    setRecordings(result.recordings ?? [])
-    setLoading(false)
   }, [isHost, meetingId, toast])
 
   useEffect(() => {

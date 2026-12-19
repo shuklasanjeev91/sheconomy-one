@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from 'react'
 import { Button, Field, Icons, Input, Spinner, Text, XStack, YStack, useAppToast } from '~/components/ui'
 import { draftMeetingWithAi } from '~/lib/ai'
 import { useCoWorkTheme } from '~/co-work/lib/theme'
+import { toUserFacingError } from '~/lib/errors/user-facing'
 
 export type MeetingAiDraftApply = {
   title: string
@@ -77,7 +78,7 @@ export function MeetingAiDraftPanel({ timeZone, onApply, initialPrompt }: Meetin
     } catch (err) {
       toast.show('Could not draft meeting', {
         tone: 'danger',
-        message: err instanceof Error ? err.message : undefined,
+        message: toUserFacingError(err),
       })
     } finally {
       setLoading(false)

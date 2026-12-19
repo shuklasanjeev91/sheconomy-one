@@ -55,6 +55,7 @@ import {
   isExchangeIssueType,
   isReturnIssueType,
 } from '~/lib/orders/order-issue.utils'
+import { toUserFacingError } from '~/lib/errors/user-facing'
 
 type VendorSlaInboxPanelProps = {
   ui: AppUiTokens
@@ -149,7 +150,7 @@ export function VendorSlaInboxPanel({
     } catch (error) {
       toast.show('Could not load orders to ship', {
         tone: 'danger',
-        message: error instanceof Error ? error.message : String(error),
+        message: toUserFacingError(error, 'Please try again.'),
       })
     } finally {
       setLoading(false)
@@ -233,7 +234,7 @@ export function VendorSlaInboxPanel({
     } catch (error) {
       toast.show('Could not apply notes and tags', {
         tone: 'danger',
-        message: error instanceof Error ? error.message : String(error),
+        message: toUserFacingError(error, 'Please try again.'),
       })
     } finally {
       setSubmitting(false)
@@ -330,7 +331,7 @@ export function VendorSlaInboxPanel({
     } catch (error) {
       toast.show('Could not open order', {
         tone: 'danger',
-        message: error instanceof Error ? error.message : String(error),
+        message: toUserFacingError(error, 'Please try again.'),
       })
       setDetailOpen(false)
       setDetailItem(null)
@@ -423,7 +424,7 @@ export function VendorSlaInboxPanel({
     } catch (error) {
       toast.show('Could not update request', {
         tone: 'danger',
-        message: error instanceof Error ? error.message : String(error),
+        message: toUserFacingError(error, 'Please try again.'),
       })
     } finally {
       setSubmitting(false)
@@ -465,7 +466,7 @@ export function VendorSlaInboxPanel({
     } catch (error) {
       toast.show('Could not save tracking', {
         tone: 'danger',
-        message: error instanceof Error ? error.message : String(error),
+        message: toUserFacingError(error, 'Please try again.'),
       })
     } finally {
       setTrackingSubmitting(false)
@@ -493,7 +494,7 @@ export function VendorSlaInboxPanel({
     } catch (error) {
       toast.show('Could not acknowledge selected rows', {
         tone: 'danger',
-        message: error instanceof Error ? error.message : String(error),
+        message: toUserFacingError(error, 'Please try again.'),
       })
     } finally {
       setSubmitting(false)

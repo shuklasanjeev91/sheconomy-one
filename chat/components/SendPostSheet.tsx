@@ -84,11 +84,17 @@ export function SendPostSheet({
     let cancelled = false
     setLoading(true)
     const handle = setTimeout(() => {
-      fetchChatCandidates(currentUserId, search).then((result) => {
-        if (cancelled) return
-        setCandidates(result.items)
-        setLoading(false)
-      })
+      fetchChatCandidates(currentUserId, search)
+        .then((result) => {
+          if (cancelled) return
+          setCandidates(result.items)
+          setLoading(false)
+        })
+        .catch(() => {
+          if (cancelled) return
+          setCandidates([])
+          setLoading(false)
+        })
     }, 220)
     return () => {
       cancelled = true

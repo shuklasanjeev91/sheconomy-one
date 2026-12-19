@@ -90,23 +90,42 @@ export function JobsScreen() {
   const [hasMore, setHasMore] = useState(false)
   const [isLoading, setIsLoading] = useState(true)
   const [isLoadingMore, setIsLoadingMore] = useState(false)
+  const [error, setError] = useState<string | null>(null)
 
   const load = useCallback(
     async (pageToLoad: number, append: boolean, silent = false) => {
       if (append) setIsLoadingMore(true)
       else if (!silent) setIsLoading(true)
-      const result = await searchJobs({
-        search: searchQuery,
-        jobType: jobTypes[0] ?? '',
-        experience,
-        isRemote: remote === 'remote',
-        page: pageToLoad,
-      })
-      setItems((current) => (append ? [...current, ...result.items] : result.items))
-      setHasMore(result.hasMore)
-      setPage(pageToLoad)
-      setIsLoading(false)
-      setIsLoadingMore(false)
+      try {
+        const result = await searchJobs({
+          search: searchQuery,
+          jobType: jobTypes[0] ?? '',
+          experience,
+          isRemote: remote === 'remote',
+          page: pageToLoad,
+        })
+        if (result.error) {
+          if (!append) {
+            setItems([])
+            setError('Could not load jobs')
+          }
+          setHasMore(false)
+          return
+        }
+        setError(null)
+        setItems((current) => (append ? [...current, ...result.items] : result.items))
+        setHasMore(result.hasMore)
+        setPage(pageToLoad)
+      } catch {
+        if (!append) {
+          setItems([])
+          setError('Could not load jobs')
+        }
+        setHasMore(false)
+      } finally {
+        setIsLoading(false)
+        setIsLoadingMore(false)
+      }
     },
     [experience, jobTypes, remote, searchQuery],
   )
@@ -127,12 +146,20 @@ export function JobsScreen() {
       return
     }
     let active = true
-    void fetchSavedJobs(user.id).then((result) => {
-      if (active) setSavedJobs(result.items)
-    })
-    void fetchMyJobApplications(user.id).then((result) => {
-      if (active) setMyApplications(result.items)
-    })
+    void fetchSavedJobs(user.id)
+      .then((result) => {
+        if (active) setSavedJobs(result.items)
+      })
+      .catch(() => {
+        if (active) setSavedJobs([])
+      })
+    void fetchMyJobApplications(user.id)
+      .then((result) => {
+        if (active) setMyApplications(result.items)
+      })
+      .catch(() => {
+        if (active) setMyApplications([])
+      })
     return () => {
       active = false
     }
@@ -343,6 +370,15 @@ export function JobsScreen() {
         <YStack alignItems="center" paddingVertical="$8">
           <Spinner size="large" color={communityUi.brand} />
         </YStack>
+      ) : error && !showMyApplications && !showSavedOnly ? (
+        <CommunityCard padding={24} gap={12} alignItems="center">
+          <Text color={communityUi.textMuted} textAlign="center">
+            {error}
+          </Text>
+          <Button tone="outline" onPress={() => void load(0, false)}>
+            Try again
+          </Button>
+        </CommunityCard>
       ) : showMyApplications ? (
         <CommunityCard padding={12} gap={0}>
           {myApplications.length === 0 ? (

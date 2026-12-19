@@ -261,6 +261,13 @@ export function usePaginatedFeed<T extends { id: string }>({
             schedulePrefetch(0, generation)
           }
         }
+      } catch (err) {
+        if (generation !== fetchGenerationRef.current) return
+        setError(toUserFacingError(err, 'Could not load this list. Please try again.'))
+        if (!append && !hasItemsRef.current) {
+          setHasMore(false)
+          hasMoreRef.current = false
+        }
       } finally {
         if (generation === fetchGenerationRef.current) {
           setIsLoading(false)
@@ -411,12 +418,17 @@ export function usePaginatedFeed<T extends { id: string }>({
           applyAppendResult(nextPage, result, generation)
         })
 
-    void work.finally(() => {
-      if (generation === fetchGenerationRef.current) {
-        setIsLoadingMore(false)
-        inFlightRef.current = false
-      }
-    })
+    void work
+      .catch((err) => {
+        if (generation !== fetchGenerationRef.current) return
+        setError(toUserFacingError(err, 'Could not load more. Please try again.'))
+      })
+      .finally(() => {
+        if (generation === fetchGenerationRef.current) {
+          setIsLoadingMore(false)
+          inFlightRef.current = false
+        }
+      })
   }, [
     applyAppendResult,
     enabled,

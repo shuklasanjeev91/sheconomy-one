@@ -17,10 +17,15 @@ export function useGroupsRevisit(limit = 6) {
       setLoading(false)
       return
     }
-    setLoading(true)
-    const rows = await fetchMyGroups(user.id)
-    setGroups(rows)
-    setLoading(false)
+    try {
+      setLoading(true)
+      const rows = await fetchMyGroups(user.id)
+      setGroups(rows)
+    } catch {
+      // Keep the rail usable if the fetch throws.
+    } finally {
+      setLoading(false)
+    }
   }, [user?.id])
 
   useEffect(() => {

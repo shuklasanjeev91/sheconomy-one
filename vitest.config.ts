@@ -5,6 +5,10 @@ export default defineConfig({
   test: {
     environment: 'node',
     include: ['tests/unit/**/*.{test,spec}.ts'],
+    setupFiles: ['tests/setup-unit.ts'],
+  },
+  define: {
+    __DEV__: 'true',
   },
   resolve: {
     alias: {
@@ -16,6 +20,9 @@ export default defineConfig({
       'react-native': path.resolve(__dirname, 'tests/mocks/react-native.ts'),
       one: path.resolve(__dirname, 'tests/mocks/one.ts'),
       'expo-web-browser': path.resolve(__dirname, 'tests/mocks/expo-web-browser.ts'),
+      'expo-constants': path.resolve(__dirname, 'tests/mocks/expo-constants.ts'),
+      'expo-asset': path.resolve(__dirname, 'tests/mocks/expo-asset.ts'),
+      'expo-image-manipulator': path.resolve(__dirname, 'tests/mocks/expo-image-manipulator.ts'),
     },
   },
 })

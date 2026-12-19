@@ -1,14 +1,14 @@
-import { forwardRef, useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { forwardRef, useCallback, useEffect, useMemo, useState } from 'react'
 import { Image as ExpoImage, type ImageContentFit } from 'expo-image'
 import { Platform, type StyleProp, type ImageStyle, type ImageSourcePropType } from 'react-native'
 import type { GetProps } from 'tamagui'
 import { Image as TamaguiImage } from 'tamagui'
 
-import { PUBLIC_SUPABASE_URL } from '~/config/supabase-public'
+import { normalizePublicMediaUrl } from '~/lib/media/cdn-url'
 import {
-  rewriteSupabasePublicUrlToCdn,
-  supabasePublicFallback,
-} from '~/lib/media/cdn-url'
+  originalUrlFromOptimized,
+  withDisplayImageSize,
+} from '~/lib/media/display-image-url'
 
 type TamaguiImageProps = GetProps<typeof TamaguiImage>
 
@@ -62,45 +62,6 @@ function uriFromSource(source: ImageSourcePropType | undefined): string | number
   return null
 }
 
-function supabaseOriginForFallback(): string {
-  const fromEnv = (process.env.EXPO_PUBLIC_SUPABASE_URL || '').replace(/\/$/, '')
-  return fromEnv || PUBLIC_SUPABASE_URL
-}
-
-let deferredImageObserver: IntersectionObserver | null = null
-const deferredImageCallbacks = new WeakMap<HTMLImageElement, () => void>()
-
-function observeDeferredImage(image: HTMLImageElement, onReveal: () => void) {
-  if (typeof IntersectionObserver === 'undefined') {
-    onReveal()
-    return () => {}
-  }
-
-  if (!deferredImageObserver) {
-    deferredImageObserver = new IntersectionObserver(
-      (entries) => {
-        for (const entry of entries) {
-          if (!entry.isIntersecting) continue
-          const target = entry.target as HTMLImageElement
-          const reveal = deferredImageCallbacks.get(target)
-          if (!reveal) continue
-          deferredImageObserver?.unobserve(target)
-          deferredImageCallbacks.delete(target)
-          reveal()
-        }
-      },
-      { rootMargin: '200px' },
-    )
-  }
-
-  deferredImageCallbacks.set(image, onReveal)
-  deferredImageObserver.observe(image)
-  return () => {
-    deferredImageCallbacks.delete(image)
-    deferredImageObserver?.unobserve(image)
-  }
-}
-
 /**
  * Cross-platform image.
  *
@@ -134,64 +95,51 @@ export const Image = forwardRef<any, AppImageProps>(function Image(
   const rawUri =
     (typeof src === 'string' && src.trim() ? src.trim() : undefined) ||
     (typeof fromSource === 'string' && fromSource.trim() ? fromSource.trim() : undefined)
-  const preferredUri = useMemo(
-    () => (typeof rawUri === 'string' ? rewriteSupabasePublicUrlToCdn(rawUri) : rawUri),
-    [rawUri],
-  )
+  const preferredUri = useMemo(() => {
+    if (typeof rawUri !== 'string') return rawUri
+    const cdn = normalizePublicMediaUrl(rawUri)
+    const w = numericDim(width)
+    const h = numericDim(height)
+    // Keep the display-size URL identical on the server and the first client paint.
+    const dpr = 2
+    const edge =
+      w || h
+        ? Math.round(Math.max(w ?? 0, h ?? 0) * dpr)
+        : fetchPriority === 'high'
+          ? 1280
+          : 640
+    return withDisplayImageSize(cdn, { width: edge, quality: fetchPriority === 'high' ? 76 : 72 })
+  }, [rawUri, width, height, fetchPriority])
   const [activeUri, setActiveUri] = useState<string | undefined>(
     typeof preferredUri === 'string' ? preferredUri : undefined,
   )
-  const [triedFallback, setTriedFallback] = useState(false)
 
   useEffect(() => {
     setActiveUri(typeof preferredUri === 'string' ? preferredUri : undefined)
-    setTriedFallback(false)
   }, [preferredUri])
 
   const uri = activeUri
-  const imageElementRef = useRef<HTMLImageElement | null>(null)
-  const [revealedUri, setRevealedUri] = useState<string | null>(null)
-  const shouldLoad = loading === 'eager' || revealedUri === uri
   const setWebImageRef = useCallback(
     (node: HTMLImageElement | null) => {
-      imageElementRef.current = node
       if (typeof ref === 'function') ref(node)
       else if (ref) ref.current = node
     },
     [ref],
   )
 
-  useEffect(() => {
-    if (
-      Platform.OS !== 'web' ||
-      loading === 'eager' ||
-      !uri ||
-      revealedUri === uri
-    ) {
-      return
-    }
-
-    const image = imageElementRef.current
-    if (!image) return
-
-    return observeDeferredImage(image, () => setRevealedUri(uri))
-  }, [loading, revealedUri, uri])
-
   const handleError = useCallback(
     (event?: unknown) => {
-      if (typeof activeUri === 'string' && !triedFallback) {
-        const fallback = supabasePublicFallback(activeUri, supabaseOriginForFallback())
-        if (fallback && fallback !== activeUri) {
-          setTriedFallback(true)
-          setActiveUri(fallback)
-          return
-        }
+      const original = originalUrlFromOptimized(typeof activeUri === 'string' ? activeUri : undefined)
+      if (original && original !== activeUri) {
+        setActiveUri((current) => (current === original ? current : original))
+        return
       }
+      // CloudFront-only delivery — do not fall back to Supabase Storage.
       if (typeof onError === 'function') {
         ;(onError as (event?: unknown) => void)(event)
       }
     },
-    [activeUri, triedFallback, onError],
+    [activeUri, onError],
   )
 
   const label = accessibilityLabel ?? alt
@@ -291,7 +239,7 @@ export const Image = forwardRef<any, AppImageProps>(function Image(
     <TamaguiImage
       ref={setWebImageRef}
       {...(_rest as object)}
-      src={shouldLoad ? uri : undefined}
+      src={uri}
       width={width}
       height={height}
       objectFit={objectFit}
@@ -303,10 +251,21 @@ export const Image = forwardRef<any, AppImageProps>(function Image(
       style={
         fillParentAxes
           ? ({
+              // Fill the nearest positioned ancestor. Callers must set
+              // position:relative + a definite height/aspect-ratio; percent
+              // height alone fails inside web ScrollViews and lets photos
+              // grow to their intrinsic size.
               position: 'absolute',
-              inset: 0,
+              top: 0,
+              right: 0,
+              bottom: 0,
+              left: 0,
               width: '100%',
               height: '100%',
+              display: 'block',
+              maxWidth: '100%',
+              maxHeight: '100%',
+              objectFit: objectFit ?? 'cover',
               ...(style && typeof style === 'object' ? style : null),
             } as object)
           : percentWidth

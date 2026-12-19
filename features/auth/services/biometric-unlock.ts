@@ -1,5 +1,6 @@
 import AsyncStorage from '@react-native-async-storage/async-storage'
 import { Platform } from 'react-native'
+import { toUserFacingError } from '~/lib/errors/user-facing'
 
 const FLAG_KEY = 'sheconomy.auth.biometric_unlock_enabled'
 const UNLOCKED_KEY = 'sheconomy.auth.biometric_session_unlocked'
@@ -117,7 +118,7 @@ export async function authenticateWithBiometrics(promptMessage?: string): Promis
   } catch (error) {
     return {
       success: false,
-      error: error instanceof Error ? error.message : 'Biometric unlock failed.',
+      error: toUserFacingError(error, 'Biometric unlock failed.'),
     }
   }
 }

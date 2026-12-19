@@ -10,7 +10,7 @@ const BRAND_TEXT = '#1a1a2e'
 const BRAND_MUTED = '#5c5c6e'
 const BRAND_FOOTER = '#9ca3af'
 const LOGO_URL =
-  'https://zsaqrrzwygzwrlzgymxk.supabase.co/storage/v1/object/public/sheconomy-logo/1024X1024.png'
+  'https://dfasp73o8frrg.cloudfront.net/sheconomy-logo/1024X1024.png'
 const SITE_URL = 'https://www.sheconomy.in'
 const SUPPORT_EMAIL = 'info@sheconomy.in'
 

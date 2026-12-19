@@ -29,6 +29,7 @@ import {
 import { copyToClipboard } from '~/lib/platform/clipboard'
 import { navigateApp } from '~/lib/platform/navigate'
 import { coWorkRoutes } from '~/lib/routes'
+import { toUserFacingError } from '~/lib/errors/user-facing'
 
 type MeetingCardOverflowMenuProps = {
   meeting: Meeting
@@ -116,7 +117,7 @@ export function MeetingCardOverflowMenu({
           toast.show('Meeting deleted', { tone: 'success' })
           onChanged?.()
         } catch (error) {
-          toast.show(error instanceof Error ? error.message : 'Could not delete meeting', {
+          toast.show(toUserFacingError(error, 'Could not delete meeting'), {
             tone: 'error',
           })
         }

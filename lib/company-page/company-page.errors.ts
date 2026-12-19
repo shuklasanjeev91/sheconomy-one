@@ -6,7 +6,8 @@
  * human, actionable message instead of a Postgres code.
  */
 
-import { isDeveloperErrorVisible } from '~/lib/errors/user-facing'
+import { toUserFacingError } from '~/lib/errors/user-facing'
+
 export const COMPANY_PAGE_ERROR_CODES = {
   NOT_AUTHENTICATED: 'company-page/not-authenticated',
   NOT_FOUND: 'company-page/not-found',
@@ -100,16 +101,12 @@ export function classifyCompanyPageError(error: unknown): CompanyPageErrorCode {
 }
 
 export function toFriendlyCompanyPageError(error: unknown, fallback?: string): string {
-  if (!isDeveloperErrorVisible()) return ''
-
   if (error instanceof CompanyPageError) return error.message
 
   const code = classifyCompanyPageError(error)
 
   if (code === COMPANY_PAGE_ERROR_CODES.UNKNOWN) {
-    if (isSupabaseLikeError(error) && error.message) return error.message
-    if (typeof error === 'string' && error.trim()) return error
-    return fallback ?? COMPANY_PAGE_ERROR_MESSAGES[COMPANY_PAGE_ERROR_CODES.UNKNOWN]
+    return toUserFacingError(error, fallback ?? COMPANY_PAGE_ERROR_MESSAGES[COMPANY_PAGE_ERROR_CODES.UNKNOWN])
   }
 
   return COMPANY_PAGE_ERROR_MESSAGES[code]

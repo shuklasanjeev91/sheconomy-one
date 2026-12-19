@@ -218,10 +218,16 @@ export function CheckoutGroupDetailScreen({ groupId }: Props) {
         return
       }
       if (!opts?.soft) setIsLoading(true)
-      const result = await fetchBuyerCheckoutGroupDetail(groupId, user.id)
-      setDetail(result.detail)
-      setError(result.error)
-      setIsLoading(false)
+      try {
+        const result = await fetchBuyerCheckoutGroupDetail(groupId, user.id)
+        setDetail(result.detail)
+        setError(result.error)
+      } catch {
+        setDetail(null)
+        setError('Could not load this checkout. Try again.')
+      } finally {
+        setIsLoading(false)
+      }
     },
     [groupId, user?.id],
   )

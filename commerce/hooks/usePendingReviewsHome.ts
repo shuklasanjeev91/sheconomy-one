@@ -19,10 +19,15 @@ export function usePendingReviewsHome(limit = 5) {
       setLoading(false)
       return
     }
-    setLoading(true)
-    const result = await fetchPendingReviewHomeCards(user.id, limit)
-    setCards(result.cards)
-    setLoading(false)
+    try {
+      setLoading(true)
+      const result = await fetchPendingReviewHomeCards(user.id, limit)
+      setCards(result.cards)
+    } catch {
+      // Keep the rail usable if the fetch throws.
+    } finally {
+      setLoading(false)
+    }
   }, [limit, user?.id])
 
   useEffect(() => {

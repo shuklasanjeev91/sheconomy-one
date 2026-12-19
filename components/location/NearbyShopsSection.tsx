@@ -45,18 +45,25 @@ export function NearbyShopsSection({
       }
 
       setLoading(true)
-      const result = await fetchNearbyShops(
-        { latitude, longitude },
-        { maxDistanceKm },
-      )
-      if (cancelled) return
-      setShops(result.shops)
-      setError(
-        result.error
-          ? toUserFacingError(result.error, 'We couldn’t load nearby shops right now.')
-          : null,
-      )
-      setLoading(false)
+      try {
+        const result = await fetchNearbyShops(
+          { latitude, longitude },
+          { maxDistanceKm },
+        )
+        if (cancelled) return
+        setShops(result.shops)
+        setError(
+          result.error
+            ? toUserFacingError(result.error, 'We couldn’t load nearby shops right now.')
+            : null,
+        )
+      } catch (error) {
+        if (cancelled) return
+        setShops([])
+        setError(toUserFacingError(error, 'We couldn’t load nearby shops right now.'))
+      } finally {
+        if (!cancelled) setLoading(false)
+      }
     })()
     return () => {
       cancelled = true

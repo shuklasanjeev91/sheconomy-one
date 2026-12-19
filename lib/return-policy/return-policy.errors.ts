@@ -6,7 +6,8 @@
  * always show actionable copy.
  */
 
-import { isDeveloperErrorVisible } from '~/lib/errors/user-facing'
+import { toUserFacingError } from '~/lib/errors/user-facing'
+
 export const RETURN_POLICY_ERROR_CODES = {
   NOT_AUTHENTICATED: 'return-policy/not-authenticated',
   SHOP_ACCESS_DENIED: 'return-policy/shop-access-denied',
@@ -135,16 +136,12 @@ export function classifyReturnPolicyError(error: unknown): ReturnPolicyErrorCode
 }
 
 export function toFriendlyReturnPolicyError(error: unknown, fallback?: string): string {
-  if (!isDeveloperErrorVisible()) return ''
-
   if (error instanceof ReturnPolicyError) return error.message
 
   const code = classifyReturnPolicyError(error)
 
   if (code === RETURN_POLICY_ERROR_CODES.UNKNOWN) {
-    if (isSupabaseLikeError(error) && error.message) return error.message
-    if (typeof error === 'string' && error.trim()) return error
-    return fallback ?? RETURN_POLICY_ERROR_MESSAGES[RETURN_POLICY_ERROR_CODES.UNKNOWN]
+    return toUserFacingError(error, fallback ?? RETURN_POLICY_ERROR_MESSAGES[RETURN_POLICY_ERROR_CODES.UNKNOWN])
   }
 
   return RETURN_POLICY_ERROR_MESSAGES[code]

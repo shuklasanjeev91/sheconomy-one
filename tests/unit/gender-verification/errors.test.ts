@@ -23,8 +23,8 @@ describe('server failures on the verification submit', () => {
     expect(code).toBe(GENDER_ERROR_CODES.UNKNOWN)
   })
 
-  it('surfaces the database message verbatim so it can be diagnosed', () => {
-    expect(toFriendlyGenderError(new Error(CONSTRAINT_VIOLATION))).toBe(CONSTRAINT_VIOLATION)
+  it('keeps database internals off the customer verification screen', () => {
+    expect(toFriendlyGenderError(new Error(CONSTRAINT_VIOLATION))).not.toBe(CONSTRAINT_VIOLATION)
     expect(toFriendlyGenderError(new Error(CONSTRAINT_VIOLATION))).not.toBe(
       GENDER_ERROR_MESSAGES[GENDER_ERROR_CODES.SESSION_FAILED],
     )

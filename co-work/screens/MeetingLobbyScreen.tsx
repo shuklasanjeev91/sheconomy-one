@@ -59,7 +59,7 @@ import {
 } from '~/co-work/lib/meeting-display-name'
 import { unlockWebAudioPlayback } from '~/co-work/lib/meeting-web'
 import { maximizeGlobalSession } from '~/lib/session/global-session'
-import { developerErrorText } from '~/lib/errors/user-facing'
+import { toUserFacingError } from '~/lib/errors/user-facing'
 import { useCoWorkTheme } from '~/co-work/lib/theme'
 import { controlGradientStyle } from '~/lib/platform/crossStyles'
 import type { Meeting } from '~/co-work/lib/types'
@@ -221,7 +221,7 @@ function MeetingLobbyScreenBody({ code }: MeetingLobbyScreenProps) {
           setVerified(false)
         }
       } catch (loadError) {
-        setError(loadError instanceof Error ? loadError.message : 'Failed to load meeting')
+        setError(toUserFacingError(loadError, 'Failed to load meeting'))
       } finally {
         setLoadingMeeting(false)
       }
@@ -527,7 +527,7 @@ function MeetingLobbyScreenBody({ code }: MeetingLobbyScreenProps) {
               backgroundColor="rgba(244,63,104,0.12)"
             >
               <Text color={coworkUi.danger} fontSize={13} fontWeight="600">
-                {developerErrorText(error)}
+                {toUserFacingError(error, 'Could not open this meeting. Please try again.')}
               </Text>
             </YStack>
           ) : null}

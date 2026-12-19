@@ -49,6 +49,35 @@ describe('storefront loaders', () => {
     expect(result.error).toBeTruthy()
   })
 
+  it('does not open a random listing for a wildcard slug', async () => {
+    const randomListing = {
+      id: '11111111-1111-1111-1111-111111111111',
+      slug: 'random-bracelet',
+      title: 'Random Bracelet',
+      listing_status: 'active',
+      is_active: true,
+    }
+    const maybeSingle = vi.fn().mockResolvedValue({ data: null, error: null })
+    const chain: Record<string, unknown> = {}
+    const self = () => chain
+    Object.assign(chain, {
+      eq: vi.fn(self),
+      ilike: vi.fn(self),
+      limit: vi.fn(() => ({
+        maybeSingle,
+        then: (resolve: (v: unknown) => void) => resolve({ data: [randomListing], error: null }),
+      })),
+      maybeSingle,
+    })
+    fromMock.mockReturnValue({
+      select: vi.fn(() => chain),
+    })
+
+    const result = await fetchListingDetail('%')
+    expect(result.data).toBeNull()
+    expect(result.error).toMatch(/not found/i)
+  })
+
   it('listing loader returns data on happy path', async () => {
     const listing = {
       id: '11111111-1111-1111-1111-111111111111',

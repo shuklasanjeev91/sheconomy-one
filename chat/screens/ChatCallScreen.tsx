@@ -30,6 +30,7 @@ import { chatRoutes } from '~/lib/routes'
 import { supportsMeetingVideo } from '~/lib/platform/capabilities'
 import { meetingViewportStyle } from '~/lib/platform/viewport'
 import { brandColors } from '~/config/brand-colors'
+import { toUserFacingError } from '~/lib/errors/user-facing'
 import { supabase } from '~/lib/supabase/client'
 import { minimizeGlobalSession, enterGlobalSessionPip } from '~/lib/session/global-session'
 import { useRegisterGlobalSession } from '~/lib/session/useRegisterGlobalSession'
@@ -142,7 +143,7 @@ export function ChatCallScreen({ code, callType, callId, needsAnswer = false }: 
         }
       } catch (loadError) {
         if (cancelled) return
-        setError(loadError instanceof Error ? loadError.message : 'Could not join the call.')
+        setError(toUserFacingError(loadError, 'Could not join the call.'))
       } finally {
         if (!cancelled) setLoading(false)
       }
@@ -169,7 +170,7 @@ export function ChatCallScreen({ code, callType, callId, needsAnswer = false }: 
         if (!cancelled) setJoined(true)
       } catch (joinError) {
         if (cancelled) return
-        setError(joinError instanceof Error ? joinError.message : 'Could not join the call.')
+        setError(toUserFacingError(joinError, 'Could not join the call.'))
       }
     }
     void join()

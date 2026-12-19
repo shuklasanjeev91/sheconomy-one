@@ -9,6 +9,7 @@ import type {
   UpdateServiceDeps,
   RemoteUpdateConfig,
 } from '~/lib/updates/types'
+import { toUserFacingError } from '~/lib/errors/user-facing'
 
 let inFlightCheck: Promise<UpdateCheckResult> | null = null
 
@@ -158,7 +159,7 @@ async function performUpdateCheck(
       critical,
     }
   } catch (error) {
-    const message = error instanceof Error ? error.message : 'Update check failed'
+    const message = toUserFacingError(error, 'Update check failed')
     deps.log('error', 'Update check/download failed', error)
     await deps.writeMetadata({
       lastFailureAt: now,
@@ -197,7 +198,7 @@ export async function applyDownloadedUpdate(
     deps.log('error', 'reloadAsync failed', error)
     await deps.writeMetadata({
       lastFailureAt: deps.now(),
-      lastFailureMessage: error instanceof Error ? error.message : 'reload failed',
+      lastFailureMessage: toUserFacingError(error, 'reload failed'),
     })
     return 'failed'
   }

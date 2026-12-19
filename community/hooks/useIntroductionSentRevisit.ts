@@ -20,10 +20,15 @@ export function useIntroductionSentRevisit(limit = 4) {
       setLoading(false)
       return
     }
-    setLoading(true)
-    const result = await fetchIntroductionSent(user.id)
-    setCards(buildIntroductionSentRevisitCards(result.items, limit))
-    setLoading(false)
+    try {
+      setLoading(true)
+      const result = await fetchIntroductionSent(user.id)
+      setCards(buildIntroductionSentRevisitCards(result.items, limit))
+    } catch {
+      // Keep the rail usable if the fetch throws.
+    } finally {
+      setLoading(false)
+    }
   }, [limit, user?.id])
 
   useEffect(() => {

@@ -16,18 +16,25 @@ const S3_BUCKET =
 const REGION = Deno.env.get('AWS_REGION') || 'ap-southeast-1'
 const CDN_HOST = 'dfasp73o8frrg.cloudfront.net'
 
+/** Every storage bucket may be mirrored — client delivery is CloudFront-only. */
 const PUBLIC_CDN_BUCKETS = new Set([
   'businesspage',
   'categories_media',
+  'chat-files',
   'cms-media',
+  'cms-private',
   'company-covers',
   'companypages-logos',
   'cs-cart',
   'digital-products',
+  'gender-verification-images',
   'group-images',
   'job-resumes',
+  'listing-compliance',
   'listing-images',
   'listing-review',
+  'meeting-backgrounds',
+  'meeting-recordings',
   'placeholders',
   'post-images',
   'post-media',
@@ -40,10 +47,14 @@ const PUBLIC_CDN_BUCKETS = new Set([
   'sale-event-banners',
   'sheconomy-banner',
   'sheconomy-logo',
+  'shop-gst-documents',
   'shop-images',
+  'shop-kyc-documents',
+  'shop-media',
   'social-media-icon',
   'status-media',
   'user-avatars',
+  'visual-previews',
 ])
 
 const cors = {

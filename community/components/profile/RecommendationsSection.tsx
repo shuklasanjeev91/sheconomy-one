@@ -54,15 +54,21 @@ export function RecommendationsSection({
 
   async function reload() {
     setLoading(true)
-    const [{ items: next }, incomingNext] = await Promise.all([
-      fetchProfileRecommendations(profileUserId),
-      isOwnProfile && user?.id
-        ? fetchIncomingRecommendationRequests(user.id)
-        : Promise.resolve({ items: [] as RecommendationRequest[], error: null }),
-    ])
-    setItems(next)
-    setIncoming(incomingNext.items)
-    setLoading(false)
+    try {
+      const [{ items: next }, incomingNext] = await Promise.all([
+        fetchProfileRecommendations(profileUserId),
+        isOwnProfile && user?.id
+          ? fetchIncomingRecommendationRequests(user.id)
+          : Promise.resolve({ items: [] as RecommendationRequest[], error: null }),
+      ])
+      setItems(next)
+      setIncoming(incomingNext.items)
+    } catch {
+      setItems([])
+      setIncoming([])
+    } finally {
+      setLoading(false)
+    }
   }
 
   useEffect(() => {

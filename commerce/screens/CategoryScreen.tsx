@@ -18,6 +18,7 @@ import { FullWidthLayout, PageSection } from '~/components/layout'
 import { useAppUi } from '~/lib/theme/useAppUi'
 import { usePageSeo } from '~/components/seo/RouteSeo'
 import { replaceApp } from '~/lib/platform/navigate'
+import { toUserFacingError } from '~/lib/errors/user-facing'
 
 export function CategoryScreen({
   filters: initialFilters = {},
@@ -35,7 +36,12 @@ export function CategoryScreen({
   const [isCategoryLoading, setIsCategoryLoading] = useState(!hasInitial)
 
   useEffect(() => {
-    if (!slug) return
+    if (!slug) {
+      setCategory(null)
+      setCategoryError('Category not found')
+      setIsCategoryLoading(false)
+      return
+    }
     if (initial?.category || initial?.error) {
       setCategory(initial.category)
       setCategoryError(initial.error)
@@ -45,12 +51,19 @@ export function CategoryScreen({
 
     let active = true
     setIsCategoryLoading(true)
-    fetchCategoryBySlug(slug).then(({ data, error }) => {
-      if (!active) return
-      setCategory(data)
-      setCategoryError(error)
-      setIsCategoryLoading(false)
-    })
+    fetchCategoryBySlug(slug)
+      .then(({ data, error }) => {
+        if (!active) return
+        setCategory(data)
+        setCategoryError(error)
+        setIsCategoryLoading(false)
+      })
+      .catch(() => {
+        if (!active) return
+        setCategory(null)
+        setCategoryError('Could not load this category')
+        setIsCategoryLoading(false)
+      })
 
     return () => {
       active = false
@@ -61,6 +74,18 @@ export function CategoryScreen({
     categoryId: category?.category_id,
     filters,
     enabled: !!category?.category_id,
+    initialData:
+      initial?.category?.category_id &&
+      category?.category_id === initial.category.category_id &&
+      initial.listings.length > 0
+        ? {
+            items: initial.listings,
+            page: 0,
+            pageSize: initial.listings.length,
+            hasMore: initial.hasMore,
+            error: initial.error,
+          }
+        : undefined,
   })
   const sponsored = useSponsoredCommerce({
     placement: 'commerce_browse',
@@ -76,7 +101,7 @@ export function CategoryScreen({
   usePageSeo(
     useMemo(() => {
       if (!category) return null
-      const name = category.seo_name || category.category
+      const name = category.category || category.seo_name
       return {
         title: name,
         description: `Shop ${name} from women-led businesses on SHEconomy.`,
@@ -93,17 +118,7 @@ export function CategoryScreen({
     replaceApp((search ? `${base}?${search}` : base) as never)
   }
 
-  if (isCategoryLoading) {
-    return (
-      <FullWidthLayout>
-        <PageSection paddingVertical="$10" alignItems="center">
-          <Spinner size="large" />
-        </PageSection>
-      </FullWidthLayout>
-    )
-  }
-
-  if (categoryError || !category) {
+  if (categoryError || (!category && !isCategoryLoading)) {
     return (
       <FullWidthLayout scroll>
         <PageSection paddingVertical="$8">
@@ -111,7 +126,25 @@ export function CategoryScreen({
             <Text fontWeight="500" fontSize={22} color={ui.text}>
               Category not found
             </Text>
-            <Text color={ui.textSecondary}>{categoryError ?? 'This category could not be loaded.'}</Text>
+            <Text color={ui.textSecondary}>
+              {categoryError
+                ? toUserFacingError(categoryError, 'This category could not be loaded.')
+                : 'This category could not be loaded.'}
+            </Text>
+          </YStack>
+        </PageSection>
+      </FullWidthLayout>
+    )
+  }
+
+  // Soft shell while category meta loads — never a blank full-page spinner.
+  if (!category) {
+    return (
+      <FullWidthLayout scroll>
+        <PageSection paddingTop="$4" gap="$4">
+          <CommercePageHeader title="Shop by category" subtitle="Loading…" />
+          <YStack alignItems="center" paddingVertical="$6">
+            <Spinner size="small" />
           </YStack>
         </PageSection>
       </FullWidthLayout>

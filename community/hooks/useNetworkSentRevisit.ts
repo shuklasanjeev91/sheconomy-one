@@ -20,10 +20,15 @@ export function useNetworkSentRevisit(limit = 4) {
       setLoading(false)
       return
     }
-    setLoading(true)
-    const summary = await fetchNetworkSummary(user.id)
-    setMembers(summary.pendingSent)
-    setLoading(false)
+    try {
+      setLoading(true)
+      const summary = await fetchNetworkSummary(user.id)
+      setMembers(summary.pendingSent)
+    } catch {
+      // Keep the rail usable if the fetch throws.
+    } finally {
+      setLoading(false)
+    }
   }, [user?.id])
 
   useEffect(() => {

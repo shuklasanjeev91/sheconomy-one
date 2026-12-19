@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState, type ReactNode } from 'react'
 import { useRouter } from 'one'
+import { toUserFacingError } from '~/lib/errors/user-facing'
 
 import {
   Badge,
@@ -168,7 +169,7 @@ function AdminCartManager() {
 
     const { data, count, error: loadError } = await query
     if (loadError) {
-      setError(loadError.message)
+      setError(toUserFacingError(loadError, 'Could not complete that admin action.'))
       setLoading(false)
       return
     }
@@ -191,7 +192,7 @@ function AdminCartManager() {
       .order('created_at', { ascending: true })
 
     if (itemsError) {
-      setError(itemsError.message)
+      setError(toUserFacingError(itemsError, 'Could not complete that admin action.'))
       return
     }
 
@@ -217,7 +218,7 @@ function AdminCartManager() {
 
     const firstError = profilesRes.error ?? listingsRes.error ?? imagesRes.error ?? shopsRes.error ?? variationsRes.error
     if (firstError) {
-      setError(firstError.message)
+      setError(toUserFacingError(firstError, 'Could not complete that admin action.'))
       return
     }
 
@@ -247,7 +248,7 @@ function AdminCartManager() {
   async function refreshCart(cartId: string) {
     const { data, error: cartError } = await supabase.from('carts').select('*').eq('id', cartId).maybeSingle()
     if (cartError) {
-      setError(cartError.message)
+      setError(toUserFacingError(cartError, 'Could not complete that admin action.'))
       return
     }
     if (!data) return
@@ -259,8 +260,8 @@ function AdminCartManager() {
   async function recalculateCart(cartId: string) {
     const { error: rpcError } = await supabase.rpc('update_cart_totals', { p_cart_id: cartId })
     if (rpcError) {
-      setError(rpcError.message)
-      toast.show('Unable to update totals', { tone: 'danger', message: rpcError.message })
+      setError(toUserFacingError(rpcError, 'Could not complete that admin action.'))
+      toast.show('Unable to update totals', { tone: 'danger', message: toUserFacingError(rpcError, 'Please try again.') })
       return false
     }
     await refreshCart(cartId)
@@ -307,8 +308,8 @@ function AdminCartManager() {
       .single()
 
     if (updateError) {
-      setError(updateError.message)
-      toast.show('Unable to update cart', { tone: 'danger', message: updateError.message })
+      setError(toUserFacingError(updateError, 'Could not complete that admin action.'))
+      toast.show('Unable to update cart', { tone: 'danger', message: toUserFacingError(updateError, 'Please try again.') })
     } else {
       const updated = data as CartRow
       setCarts((current) => current.map((cart) => (cart.id === updated.id ? updated : cart)))
@@ -331,7 +332,7 @@ function AdminCartManager() {
     ])
     const firstError = listingRes.error ?? imageRes.error ?? variationRes.error
     if (firstError) {
-      toast.show('Unable to load listing', { tone: 'danger', message: firstError.message })
+      toast.show('Unable to load listing', { tone: 'danger', message: toUserFacingError(firstError, 'Please try again.') })
       return
     }
     const listing = listingRes.data as ListingRow | null
@@ -341,7 +342,7 @@ function AdminCartManager() {
     }
     const shopRes = await supabase.from('shops').select('*').eq('id', listing.shop_id).maybeSingle()
     if (shopRes.error) {
-      toast.show('Unable to load shop', { tone: 'danger', message: shopRes.error.message })
+      toast.show('Unable to load shop', { tone: 'danger', message: toUserFacingError(shopRes.error, 'Please try again.') })
       return
     }
     const variation = variationRes.data as ListingVariationRow | null
@@ -376,8 +377,8 @@ function AdminCartManager() {
       : await supabase.from('cart_items').insert({ ...(payload as CartItemInsert), cart_id: selectedCart.id }).select('*').single()
 
     if (result.error) {
-      setError(result.error.message)
-      toast.show('Unable to save cart item', { tone: 'danger', message: result.error.message })
+      setError(toUserFacingError(result.error, 'Could not complete that admin action.'))
+      toast.show('Unable to save cart item', { tone: 'danger', message: toUserFacingError(result.error, 'Please try again.') })
       setSaving(false)
       return
     }
@@ -406,8 +407,8 @@ function AdminCartManager() {
       .eq('id', item.id)
 
     if (updateError) {
-      setError(updateError.message)
-      toast.show('Unable to update quantity', { tone: 'danger', message: updateError.message })
+      setError(toUserFacingError(updateError, 'Could not complete that admin action.'))
+      toast.show('Unable to update quantity', { tone: 'danger', message: toUserFacingError(updateError, 'Please try again.') })
     } else {
       await recalculateCart(selectedCart.id)
     }
@@ -419,8 +420,8 @@ function AdminCartManager() {
     setSaving(true)
     const { error: deleteError } = await supabase.from('cart_items').delete().eq('id', item.id).eq('cart_id', selectedCart.id)
     if (deleteError) {
-      setError(deleteError.message)
-      toast.show('Unable to remove item', { tone: 'danger', message: deleteError.message })
+      setError(toUserFacingError(deleteError, 'Could not complete that admin action.'))
+      toast.show('Unable to remove item', { tone: 'danger', message: toUserFacingError(deleteError, 'Please try again.') })
     } else {
       await recalculateCart(selectedCart.id)
       toast.show('Item removed', { tone: 'success' })
@@ -437,8 +438,8 @@ function AdminCartManager() {
       .select('*')
       .single()
     if (updateError) {
-      setError(updateError.message)
-      toast.show('Unable to update status', { tone: 'danger', message: updateError.message })
+      setError(toUserFacingError(updateError, 'Could not complete that admin action.'))
+      toast.show('Unable to update status', { tone: 'danger', message: toUserFacingError(updateError, 'Please try again.') })
     } else {
       const updated = data as CartRow
       setCarts((current) => current.map((row) => (row.id === updated.id ? updated : row)))
@@ -453,8 +454,8 @@ function AdminCartManager() {
     const { error: cartError } = itemsError ? { error: itemsError } : await supabase.from('carts').delete().eq('id', cart.id)
     const deleteError = itemsError ?? cartError
     if (deleteError) {
-      setError(deleteError.message)
-      toast.show('Unable to delete cart', { tone: 'danger', message: deleteError.message })
+      setError(toUserFacingError(deleteError, 'Could not complete that admin action.'))
+      toast.show('Unable to delete cart', { tone: 'danger', message: toUserFacingError(deleteError, 'Please try again.') })
     } else {
       setCarts((current) => current.filter((row) => row.id !== cart.id))
       setBundlesByCartId((current) => {

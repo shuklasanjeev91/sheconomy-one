@@ -4,7 +4,8 @@ import { AppLink } from '~/components/navigation/AppLink'
 import { ShopFiltersBar } from '~/commerce/components/ShopFiltersBar'
 import { ShopGrid } from '~/commerce/components/ShopGrid'
 import { useShopsBrowse } from '~/commerce/hooks/useShopsBrowse'
-import { Button, Spinner, Text, Theme, YStack, useMedia } from '~/components/ui'
+import { Button, Skeleton, Text, Theme, XStack, YStack } from '~/components/ui'
+import { useStableMedia } from '~/hooks/useStableMedia'
 import { BRAND_THEME, getShadowStyle, radius } from '~/config/tokens'
 import { toUserFacingError } from '~/lib/errors/user-facing'
 import { commerceRoutes } from '~/lib/routes'
@@ -17,7 +18,7 @@ import { BRAND_NAME } from '~/config/brand'
 
 export function ShopsBrowseScreen() {
   const ui = useAppUi()
-  const media = useMedia()
+  const media = useStableMedia()
   const {
     items,
     totalCount,
@@ -61,9 +62,14 @@ export function ShopsBrowseScreen() {
         ) : null}
 
         {isLoading && items.length === 0 ? (
-          <YStack alignItems="center" paddingVertical="$8">
-            <Spinner size="large" />
-          </YStack>
+          <XStack gap="$3" flexWrap="wrap" width="100%">
+            {Array.from({ length: gridColumns * 2 }).map((_, index) => (
+              <YStack key={index} flex={1} minWidth={140} gap="$2">
+                <Skeleton width="100%" height={160} borderRadius={16} />
+                <Skeleton width="70%" height={14} borderRadius={4} />
+              </YStack>
+            ))}
+          </XStack>
         ) : error ? (
           <YStack
             alignItems="center"

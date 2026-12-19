@@ -20,10 +20,15 @@ export function useJobApplicationsRevisit(limit = 5) {
       setLoading(false)
       return
     }
-    setLoading(true)
-    const result = await fetchMyJobApplications(user.id)
-    setCards(buildJobApplicationRevisitCards(result.items, limit))
-    setLoading(false)
+    try {
+      setLoading(true)
+      const result = await fetchMyJobApplications(user.id)
+      setCards(buildJobApplicationRevisitCards(result.items, limit))
+    } catch {
+      // Keep the rail usable if the fetch throws.
+    } finally {
+      setLoading(false)
+    }
   }, [limit, user?.id])
 
   useEffect(() => {

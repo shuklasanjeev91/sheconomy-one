@@ -9,6 +9,7 @@ import {
   type HashtagSuggestion,
   type ProfileSuggestion,
 } from '~/community/lib/network'
+import { toUserFacingError } from '~/lib/errors/user-facing'
 
 export type MentionHashtagSuggestionState =
   | { kind: 'mention'; items: ProfileSuggestion[] }
@@ -70,7 +71,7 @@ export function useMentionHashtagSuggestions({
         }
       } catch (fetchError) {
         if (id !== requestId.current) return
-        setError(fetchError instanceof Error ? fetchError.message : 'Could not load suggestions.')
+        setError(toUserFacingError(fetchError, 'Could not load suggestions.'))
         setResults(null)
         setHasMore(false)
       } finally {
@@ -107,7 +108,7 @@ export function useMentionHashtagSuggestions({
         setHasMore(items.length >= nextLimit)
       }
     } catch (fetchError) {
-      setError(fetchError instanceof Error ? fetchError.message : 'Could not load more.')
+      setError(toUserFacingError(fetchError, 'Could not load more.'))
     } finally {
       setLoadingMore(false)
     }

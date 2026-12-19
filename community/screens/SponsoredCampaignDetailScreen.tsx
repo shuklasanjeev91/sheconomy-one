@@ -29,13 +29,21 @@ export function SponsoredCampaignDetailScreen({ campaignId }: { campaignId: stri
     void Promise.all([
       fetchSponsoredCampaign(campaignId),
       fetchSponsoredMetrics(campaignId),
-    ]).then(([campaignResult, metricsResult]) => {
-      if (!active) return
-      setCampaign(campaignResult.data)
-      setMetrics(metricsResult.data ?? [])
-      setError(campaignResult.error ?? metricsResult.error)
-      setLoading(false)
-    })
+    ])
+      .then(([campaignResult, metricsResult]) => {
+        if (!active) return
+        setCampaign(campaignResult.data)
+        setMetrics(metricsResult.data ?? [])
+        setError(campaignResult.error ?? metricsResult.error)
+        setLoading(false)
+      })
+      .catch(() => {
+        if (!active) return
+        setCampaign(null)
+        setMetrics([])
+        setError('Could not load this campaign')
+        setLoading(false)
+      })
     return () => {
       active = false
     }

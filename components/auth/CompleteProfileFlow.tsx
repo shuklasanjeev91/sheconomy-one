@@ -19,6 +19,7 @@ import {
   useAppToast,
 } from '~/components/ui'
 import { OtpCodeInput } from '~/features/auth/components/OtpCodeInput'
+import { toUserFacingError } from '~/lib/errors/user-facing'
 import {
   isContactProfileSuggestSupported,
   suggestProfileFromContacts,
@@ -279,7 +280,7 @@ export function CompleteProfileFlow({ returnTo, isNewUser }: CompleteProfileFlow
     try {
       const { error } = await supabase.auth.updateUser({ phone: e164 })
       if (error) {
-        toast.show(error.message, { tone: 'danger' })
+        toast.show(toUserFacingError(error, 'Could not send the code. Please try again.'), { tone: 'danger' })
         return
       }
       setPhoneE164(e164)
@@ -288,7 +289,7 @@ export function CompleteProfileFlow({ returnTo, isNewUser }: CompleteProfileFlow
     } catch (error) {
       toast.show('Could not send code', {
         tone: 'danger',
-        message: error instanceof Error ? error.message : 'Please try again.',
+        message: toUserFacingError(error, 'Please try again.'),
       })
     } finally {
       setBusy(false)
@@ -317,7 +318,7 @@ export function CompleteProfileFlow({ returnTo, isNewUser }: CompleteProfileFlow
       })
       if (retry.error) {
         setBusy(false)
-        toast.show(error.message, { tone: 'danger' })
+        toast.show(toUserFacingError(error, 'Could not verify that code. Please try again.'), { tone: 'danger' })
         return
       }
     }

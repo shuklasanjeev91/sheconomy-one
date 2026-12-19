@@ -17,6 +17,7 @@ import { MediaDropZone } from '~/components/media/MediaDropZone'
 import { UploadProgressBar } from '~/components/media/UploadProgressBar'
 import { DictationMicButton } from '~/components/ai/DictationMicButton'
 import { Icons, Input, Spinner, Text, XStack, YStack, useAppToast } from '~/components/ui'
+import { toUserFacingError } from '~/lib/errors/user-facing'
 import { WritingSuggestionBar } from '~/components/writing/WritingSuggestionBar'
 import {
   cancelRecording,
@@ -177,7 +178,7 @@ export function MessageComposer({
       recordTimerRef.current = setInterval(() => setRecordSeconds((s) => s + 1), 1000)
     } catch (error) {
       toast.show('Could not start recording', {
-        message: error instanceof Error ? error.message : undefined,
+        message: toUserFacingError(error, 'Please try again.'),
         tone: 'danger',
       })
     }
@@ -198,7 +199,7 @@ export function MessageComposer({
       }
     } catch (error) {
       toast.show('Could not save recording', {
-        message: error instanceof Error ? error.message : undefined,
+        message: toUserFacingError(error, 'Please try again.'),
         tone: 'danger',
       })
     } finally {
@@ -265,7 +266,7 @@ export function MessageComposer({
       }
     } catch (error) {
       toast.show('Could not open the gallery', {
-        message: error instanceof Error ? error.message : undefined,
+        message: toUserFacingError(error, 'Please try again.'),
         tone: 'danger',
       })
     } finally {
@@ -283,7 +284,7 @@ export function MessageComposer({
       }
     } catch (error) {
       toast.show('Could not open the camera', {
-        message: error instanceof Error ? error.message : undefined,
+        message: toUserFacingError(error, 'Please try again.'),
         tone: 'danger',
       })
     } finally {
@@ -306,7 +307,7 @@ export function MessageComposer({
       }
     } catch (error) {
       toast.show('Could not open videos', {
-        message: error instanceof Error ? error.message : undefined,
+        message: toUserFacingError(error, 'Please try again.'),
         tone: 'danger',
       })
     } finally {
@@ -325,7 +326,7 @@ export function MessageComposer({
       }
     } catch (error) {
       toast.show('Could not open files', {
-        message: error instanceof Error ? error.message : undefined,
+        message: toUserFacingError(error, 'Please try again.'),
         tone: 'danger',
       })
     } finally {
@@ -348,7 +349,7 @@ export function MessageComposer({
       }
     } catch (error) {
       toast.show('Could not open documents', {
-        message: error instanceof Error ? error.message : undefined,
+        message: toUserFacingError(error, 'Please try again.'),
         tone: 'danger',
       })
     } finally {

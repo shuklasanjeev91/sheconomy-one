@@ -19,10 +19,15 @@ export function useOpenToServicesRevisit() {
       setLoading(false)
       return
     }
-    setLoading(true)
-    const result = await fetchOpenToServicesRevisitCard(profile.id, profile)
-    setCard(result.card)
-    setLoading(false)
+    try {
+      setLoading(true)
+      const result = await fetchOpenToServicesRevisitCard(profile.id, profile)
+      setCard(result.card)
+    } catch {
+      // Keep the rail usable if the fetch throws.
+    } finally {
+      setLoading(false)
+    }
   }, [profile])
 
   useEffect(() => {

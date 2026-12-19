@@ -9,8 +9,8 @@ type CategoryImageProps = {
   fallbackSrcs?: Array<string | null | undefined>
   /** Emoji glyph shown when there is no photo — most categories ship icon-only. */
   icon?: string | null
-  width: number
-  height: number
+  width: number | string
+  height: number | string
   alt: string
   priority?: boolean
 }
@@ -39,7 +39,9 @@ export function CategoryImage({
 
   if (!activeSrc) {
     const glyph = icon?.trim()
-    const scale = Math.min(width, height)
+    const numericW = typeof width === 'number' ? width : 120
+    const numericH = typeof height === 'number' ? height : 160
+    const scale = Math.min(numericW, numericH)
     return (
       <YStack
         width={width}

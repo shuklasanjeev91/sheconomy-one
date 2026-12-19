@@ -2,6 +2,7 @@ import { sendMessage } from '~/chat/lib/chats'
 import { createMeeting } from '~/co-work/lib/meetings'
 import { supabase } from '~/lib/supabase/client'
 import type { Database } from '~/lib/supabase/database.types'
+import { toUserFacingError } from '~/lib/errors/user-facing'
 
 type CallUpdate = Database['public']['Tables']['calls']['Update']
 
@@ -154,7 +155,7 @@ export async function startMultiPartyCall(input: {
   } catch (error) {
     return {
       call: null,
-      error: error instanceof Error ? error.message : 'Could not start the call.',
+      error: toUserFacingError(error, 'Could not start the call.'),
     }
   }
 }
@@ -263,7 +264,8 @@ export async function fetchCallHistory(
     .order('created_at', { ascending: false })
     .limit(limit)
 
-  if (error || !data) return []
+  if (error) throw new Error(error.message)
+  if (!data) return []
 
   const rows = data as CallRow[]
   const peerIds = Array.from(

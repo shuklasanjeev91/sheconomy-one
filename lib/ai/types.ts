@@ -1,4 +1,5 @@
 import type { AiAssistAction } from '~/lib/ai/assist-actions'
+import type { SherpaWorkflow } from '~/lib/ai/workflows'
 
 export type { AiAssistAction, AiAssistActionType } from '~/lib/ai/assist-actions'
 
@@ -45,6 +46,7 @@ export type AiAssistMessage = {
   deepLinks?: AiDeepLink[]
   listingIds?: string[]
   actions?: AiAssistAction[]
+  workflow?: SherpaWorkflow | null
 }
 
 export type AiRouteContext = {
@@ -74,6 +76,9 @@ export type SendAiMessageResult = {
   actions: AiAssistAction[]
   usedFallback: boolean
   product: AiProduct
+  agent?: string | null
+  intent?: string | null
+  humanHandoff?: boolean
 }
 
 export type AiFeedbackParams = {
@@ -213,6 +218,7 @@ export type ListingDraftFromImageResult = {
 export type AiSearchParams = {
   message: string
   location?: string | null
+  product?: AiProduct
 }
 
 export type AiSearchFilters = {

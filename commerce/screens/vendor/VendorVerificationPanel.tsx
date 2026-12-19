@@ -84,22 +84,27 @@ export function VendorVerificationPanel({ ui, shopId, isDesktop }: VendorVerific
 
   const loadKyc = useCallback(async () => {
     setLoading(true)
-    const { data, error } = await supabase
-      .from('shop_payu_kyc')
-      .select('*')
-      .eq('shop_id', shopId)
-      .maybeSingle()
-    setLoading(false)
-    if (error) {
-      toast.show('Could not load verification', {
-        tone: 'danger',
-        message: toFriendlyPaymentError(error),
-      })
-      return
+    try {
+      const { data, error } = await supabase
+        .from('shop_payu_kyc')
+        .select('*')
+        .eq('shop_id', shopId)
+        .maybeSingle()
+      if (error) {
+        toast.show('Could not load verification', {
+          tone: 'danger',
+          message: toFriendlyPaymentError(error),
+        })
+        return
+      }
+      const row = (data as ShopPayuKycRow | null) ?? null
+      setKycRow(row)
+      setShowForm(!row || row.status !== 'payu_verified')
+    } catch {
+      toast.show('Could not load verification', { tone: 'danger' })
+    } finally {
+      setLoading(false)
     }
-    const row = (data as ShopPayuKycRow | null) ?? null
-    setKycRow(row)
-    setShowForm(!row || row.status !== 'payu_verified')
   }, [shopId, toast])
 
   useEffect(() => {

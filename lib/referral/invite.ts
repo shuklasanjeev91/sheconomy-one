@@ -2,6 +2,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage'
 
 import { supabase } from '~/lib/supabase/client'
 import { buildAbsoluteUrl } from '~/lib/platform/url'
+import { escapeIlikePattern } from '~/lib/url/like'
 
 const PENDING_INVITE_KEY = 'sheconomy:pending-invite-code'
 
@@ -71,7 +72,7 @@ export async function applyPendingReferralForUser(userId: string): Promise<{
   const { data: referrer, error: referrerError } = await supabase
     .from('profiles')
     .select('id')
-    .ilike('referral_code', code)
+    .ilike('referral_code', escapeIlikePattern(code))
     .maybeSingle()
 
   if (referrerError) return { applied: false, error: referrerError.message }

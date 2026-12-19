@@ -20,10 +20,15 @@ export function useBuyerListingInquiriesHome(limit = 5) {
       setLoading(false)
       return
     }
-    setLoading(true)
-    const rows = await fetchBuyerListingInquiries(user.id)
-    setCards(buildBuyerListingInquiryCards(rows, limit))
-    setLoading(false)
+    try {
+      setLoading(true)
+      const rows = await fetchBuyerListingInquiries(user.id)
+      setCards(buildBuyerListingInquiryCards(rows, limit))
+    } catch {
+      // Keep the rail usable if the fetch throws.
+    } finally {
+      setLoading(false)
+    }
   }, [limit, user?.id])
 
   useEffect(() => {

@@ -1,6 +1,3 @@
-import { useState } from 'react'
-import type { LayoutChangeEvent } from 'react-native'
-
 import { Text, Skeleton, XStack, YStack } from '~/components/ui'
 import { AppLink } from '~/components/navigation/AppLink'
 import type { CategorySummary } from '~/lib/supabase/commerce'
@@ -44,25 +41,14 @@ export function CategoryChip({
 }: CategoryChipProps) {
   const ui = useAppUi()
   const discoverWidth = useDiscoverTileWidth(widthProp)
-  const [measuredWidth, setMeasuredWidth] = useState(0)
 
   const isFeatured = variant === 'featured'
-  const width = isFeatured
-    ? widthProp && widthProp > 0
-      ? widthProp
-      : measuredWidth
-    : discoverWidth
-  const height = width > 0 ? Math.round(width * PORTRAIT_RATIO) : 0
+  const width = isFeatured ? widthProp : discoverWidth
+  const height = width && width > 0 ? Math.round(width * PORTRAIT_RATIO) : 0
   const label =
     category.category.length > (isFeatured ? 40 : 28)
       ? `${category.category.slice(0, isFeatured ? 38 : 26)}…`
       : category.category
-
-  function handleLayout(event: LayoutChangeEvent) {
-    if (!isFeatured || widthProp) return
-    const next = Math.round(event.nativeEvent.layout.width)
-    if (next > 0 && next !== measuredWidth) setMeasuredWidth(next)
-  }
 
   return (
     <AppLink href={commerceRoutes.category(getCategorySlug(category))} asChild>
@@ -76,7 +62,6 @@ export function CategoryChip({
         animation="quick"
         hoverStyle={{ y: -4, opacity: 0.97 }}
         pressStyle={{ scale: 0.985, y: 0 }}
-        onLayout={handleLayout}
       >
         <YStack
           width="100%"
@@ -84,20 +69,19 @@ export function CategoryChip({
           aspectRatio={height ? undefined : 3 / 4}
           borderRadius={12}
           overflow="hidden"
+          position="relative"
           backgroundColor={ui.imagePlaceholder}
           alignItems="center"
           justifyContent="center"
         >
-          {width > 0 && height > 0 ? (
-            <CategoryImage
-              src={category.category_image_url}
-              icon={category.category_icon}
-              width={width}
-              height={height}
-              alt={category.category}
-              priority={priority}
-            />
-          ) : null}
+          <CategoryImage
+            src={category.category_image_url}
+            icon={category.category_icon}
+            width={isFeatured || !width ? '100%' : width}
+            height={isFeatured || !height ? '100%' : height}
+            alt={category.category}
+            priority={priority}
+          />
         </YStack>
         <Text
           fontSize={isFeatured ? 15 : 13}
@@ -146,6 +130,7 @@ export function CategoryPillChip({ category }: CategoryChipProps) {
           height={28}
           borderRadius={999}
           overflow="hidden"
+          position="relative"
           backgroundColor={ui.imagePlaceholder}
           flexShrink={0}
         >

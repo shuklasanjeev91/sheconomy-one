@@ -17,20 +17,18 @@ export const APP_FONT_FAMILY_WEB =
   'Figtree, ui-sans-serif, system-ui, -apple-system, "Segoe UI", Helvetica, Arial, sans-serif'
 
 const NATIVE_REGULAR = 'Figtree_400Regular'
-const NATIVE_MEDIUM = 'Figtree_500Medium'
 const NATIVE_SEMIBOLD = 'Figtree_600SemiBold'
 const NATIVE_BOLD = 'Figtree_700Bold'
-const NATIVE_EXTRABOLD = 'Figtree_800ExtraBold'
-const NATIVE_BLACK = 'Figtree_900Black'
 
+/** Core faces only — map 300/500/800/900 onto loaded weights for faster first paint. */
 const nativeFace = {
-  300: { normal: 'Figtree_300Light' },
+  300: { normal: NATIVE_REGULAR },
   400: { normal: NATIVE_REGULAR },
-  500: { normal: NATIVE_MEDIUM },
+  500: { normal: NATIVE_SEMIBOLD },
   600: { normal: NATIVE_SEMIBOLD },
   700: { normal: NATIVE_BOLD },
-  800: { normal: NATIVE_EXTRABOLD },
-  900: { normal: NATIVE_BLACK },
+  800: { normal: NATIVE_BOLD },
+  900: { normal: NATIVE_BOLD },
 } as const
 
 export function createAppFonts() {

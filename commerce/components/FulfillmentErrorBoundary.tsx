@@ -4,6 +4,7 @@ import { Platform } from 'react-native'
 import { toFriendlyOrderError } from '~/lib/orders/order.errors'
 import { DevOnlyErrorFallback } from '~/components/DevOnlyErrorFallback'
 import { logger } from '~/lib/api'
+import { toUserFacingError } from '~/lib/errors/user-facing'
 
 type Props = {
   children: ReactNode
@@ -35,7 +36,7 @@ export class FulfillmentErrorBoundary extends Component<Props, State> {
   componentDidCatch(error: Error, info: ErrorInfo) {
     logger.error('Unhandled fulfillment error', {
       scope: this.props.scope ?? 'fulfillment',
-      message: error.message,
+      message: toUserFacingError(error, 'Please try again.'),
       stack: error.stack,
       componentStack: info.componentStack,
       platform: Platform.OS,

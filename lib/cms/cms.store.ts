@@ -9,6 +9,7 @@
 import { createAsyncThunk, createSlice, type PayloadAction } from '@reduxjs/toolkit'
 
 import type { AppDispatch } from '~/lib/store'
+import { toUserFacingError } from '~/lib/errors/user-facing'
 
 import * as cmsService from '~/lib/cms/cms.service'
 import {
@@ -167,7 +168,9 @@ async function resolveResponse<T>(
 ): Promise<{ data: T; meta?: CmsPaginationMeta }> {
   const response = await promise
   if (!response.success || response.data === null) {
-    return rejectWithValue(response.error ?? 'Request failed.') as never
+    return rejectWithValue(
+      toUserFacingError(response.error ?? 'Request failed.', 'This content could not be loaded.'),
+    ) as never
   }
   return { data: response.data, meta: response.meta }
 }
@@ -207,7 +210,7 @@ export const loadContents = createAsyncThunk<
       append,
     }
   } catch (err) {
-    return rejectWithValue(err instanceof Error ? err.message : 'Failed to load content.')
+    return rejectWithValue(toUserFacingError(err, 'Failed to load content.'))
   }
 })
 
@@ -235,7 +238,7 @@ export const createContent = createAsyncThunk<CmsContentDetail, unknown, ThunkCo
       const result = await resolveResponse(cmsService.createContent(validated), rejectWithValue)
       return result.data
     } catch (err) {
-      return rejectWithValue(err instanceof Error ? err.message : 'Create failed.')
+      return rejectWithValue(toUserFacingError(err, 'Create failed.'))
     }
   },
 )
@@ -250,7 +253,7 @@ export const updateContent = createAsyncThunk<
     const result = await resolveResponse(cmsService.updateContent(id, validated), rejectWithValue)
     return result.data
   } catch (err) {
-    return rejectWithValue(err instanceof Error ? err.message : 'Update failed.')
+    return rejectWithValue(toUserFacingError(err, 'Update failed.'))
   }
 })
 
@@ -357,7 +360,7 @@ export const createCategory = createAsyncThunk<CmsCategory, unknown, ThunkConfig
       )
       return result.data
     } catch (err) {
-      return rejectWithValue(err instanceof Error ? err.message : 'Create failed.')
+      return rejectWithValue(toUserFacingError(err, 'Create failed.'))
     }
   },
 )
@@ -375,7 +378,7 @@ export const updateCategory = createAsyncThunk<
     )
     return result.data
   } catch (err) {
-    return rejectWithValue(err instanceof Error ? err.message : 'Update failed.')
+    return rejectWithValue(toUserFacingError(err, 'Update failed.'))
   }
 })
 
@@ -406,7 +409,7 @@ export const createTag = createAsyncThunk<CmsTag, unknown, ThunkConfig>(
       const result = await resolveResponse(cmsService.createTag(validated), rejectWithValue)
       return result.data
     } catch (err) {
-      return rejectWithValue(err instanceof Error ? err.message : 'Create failed.')
+      return rejectWithValue(toUserFacingError(err, 'Create failed.'))
     }
   },
 )
@@ -421,7 +424,7 @@ export const updateTag = createAsyncThunk<
     const result = await resolveResponse(cmsService.updateTag(id, validated), rejectWithValue)
     return result.data
   } catch (err) {
-    return rejectWithValue(err instanceof Error ? err.message : 'Update failed.')
+    return rejectWithValue(toUserFacingError(err, 'Update failed.'))
   }
 })
 
@@ -487,7 +490,7 @@ export const loadComments = createAsyncThunk<
       meta: result.meta ?? emptyMeta(validated.limit ?? 20),
     }
   } catch (err) {
-    return rejectWithValue(err instanceof Error ? err.message : 'Failed to load comments.')
+    return rejectWithValue(toUserFacingError(err, 'Failed to load comments.'))
   }
 })
 
@@ -499,7 +502,7 @@ export const createComment = createAsyncThunk<CmsCommentWithAuthor, unknown, Thu
       const result = await resolveResponse(cmsService.createComment(validated), rejectWithValue)
       return result.data
     } catch (err) {
-      return rejectWithValue(err instanceof Error ? err.message : 'Create failed.')
+      return rejectWithValue(toUserFacingError(err, 'Create failed.'))
     }
   },
 )
@@ -517,7 +520,7 @@ export const updateComment = createAsyncThunk<
     )
     return result.data
   } catch (err) {
-    return rejectWithValue(err instanceof Error ? err.message : 'Update failed.')
+    return rejectWithValue(toUserFacingError(err, 'Update failed.'))
   }
 })
 
@@ -534,7 +537,7 @@ export const moderateComment = createAsyncThunk<
     )
     return result.data
   } catch (err) {
-    return rejectWithValue(err instanceof Error ? err.message : 'Moderate failed.')
+    return rejectWithValue(toUserFacingError(err, 'Moderate failed.'))
   }
 })
 
@@ -645,7 +648,7 @@ export const upsertSeo = createAsyncThunk<CmsSeo, unknown, ThunkConfig>(
       )
       return result.data
     } catch (err) {
-      return rejectWithValue(err instanceof Error ? err.message : 'Upsert failed.')
+      return rejectWithValue(toUserFacingError(err, 'Upsert failed.'))
     }
   },
 )
@@ -663,7 +666,7 @@ export const updateSeo = createAsyncThunk<
     )
     return result.data
   } catch (err) {
-    return rejectWithValue(err instanceof Error ? err.message : 'Update failed.')
+    return rejectWithValue(toUserFacingError(err, 'Update failed.'))
   }
 })
 
@@ -704,7 +707,7 @@ export const createRedirect = createAsyncThunk<CmsRedirect, unknown, ThunkConfig
       const result = await resolveResponse(cmsService.createRedirect(validated), rejectWithValue)
       return result.data
     } catch (err) {
-      return rejectWithValue(err instanceof Error ? err.message : 'Create failed.')
+      return rejectWithValue(toUserFacingError(err, 'Create failed.'))
     }
   },
 )
@@ -722,7 +725,7 @@ export const updateRedirect = createAsyncThunk<
     )
     return result.data
   } catch (err) {
-    return rejectWithValue(err instanceof Error ? err.message : 'Update failed.')
+    return rejectWithValue(toUserFacingError(err, 'Update failed.'))
   }
 })
 

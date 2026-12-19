@@ -22,7 +22,7 @@ import { HorizontalScrollRow } from '~/components/layout'
 import { ScreenSearchField } from '~/components/search'
 import { Button, Icons, Spinner, Text, XStack, YStack, useAppToast } from '~/components/ui'
 import { filterBySearchQuery } from '~/lib/search'
-import { developerErrorText } from '~/lib/errors/user-facing'
+import { developerErrorText, toUserFacingError } from '~/lib/errors/user-facing'
 import { INVALIDATION_TOPICS } from '~/lib/cache/invalidation'
 import { useAutoRefresh } from '~/lib/cache/useAutoRefresh'
 import { BRAND_NAME } from '~/config/brand'
@@ -73,10 +73,20 @@ export function SavedPostsScreen() {
       return
     }
     if (!silent) setLoading(true)
-    const result = await fetchSavedCommunityPosts(user.id)
-    setItems(result.items)
-    setError(result.error)
-    setLoading(false)
+    try {
+      const result = await fetchSavedCommunityPosts(user.id)
+      setItems(result.items)
+      setError(
+        result.error
+          ? toUserFacingError(result.error, 'Could not load saved posts. Try again.')
+          : null,
+      )
+    } catch {
+      setItems([])
+      setError('Could not load saved posts. Try again.')
+    } finally {
+      setLoading(false)
+    }
   }
 
   useEffect(() => {
@@ -279,7 +289,12 @@ export function SavedPostsScreen() {
           </AppLink>
         </YStack>
       ) : error ? (
-        <Text color="$red10">{developerErrorText(error)}</Text>
+        <YStack gap="$3" paddingVertical="$6">
+          <Text color="$red10">{developerErrorText(error)}</Text>
+          <Button alignSelf="flex-start" tone="outline" borderRadius={999} onPress={() => void reload()}>
+            Try again
+          </Button>
+        </YStack>
       ) : items.length === 0 ? (
         <YStack gap="$3" paddingVertical="$6">
           <Icons.Bookmark size={28} color={ui.textMuted} />

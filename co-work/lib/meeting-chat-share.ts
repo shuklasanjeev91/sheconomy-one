@@ -1,4 +1,5 @@
 import { fetchActiveListingCards } from '~/commerce/lib/commerce'
+import { listingShopperPrice } from '~/lib/listing/product-catalog'
 import { supabase } from '~/lib/supabase/client'
 import { appRoutes, commerceRoutes } from '~/lib/routes'
 import type { MeetingParticipant } from '~/co-work/lib/types'
@@ -81,7 +82,7 @@ export async function fetchMeetingChatProductShares(userId: string): Promise<Mee
     imageUrl: listing.image_url ?? listing.image_urls[0] ?? null,
     href: String(commerceRoutes.listing(listing.slug ?? listing.id)),
     ownerUserId: listing.shop_owner_user_id ?? null,
-    price: listing.price,
+    price: listingShopperPrice(listing),
     currency: listing.currency,
   }))
 }

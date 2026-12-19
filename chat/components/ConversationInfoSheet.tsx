@@ -134,8 +134,13 @@ export function ConversationInfoSheet({
           }),
         )
       }
-      await Promise.all(tasks)
-      if (!cancelled) setLoading(false)
+      try {
+        await Promise.all(tasks)
+      } catch {
+        // Keep the sheet usable if media or profile fetch fails.
+      } finally {
+        if (!cancelled) setLoading(false)
+      }
     }
 
     void load()
@@ -680,11 +685,17 @@ function AddMembersView({
     let cancelled = false
     setLoading(true)
     const handle = setTimeout(() => {
-      fetchChatCandidates(currentUserId, search).then((result) => {
-        if (cancelled) return
-        setCandidates(result.items.filter((c) => !existingIds.has(c.id)))
-        setLoading(false)
-      })
+      fetchChatCandidates(currentUserId, search)
+        .then((result) => {
+          if (cancelled) return
+          setCandidates(result.items.filter((c) => !existingIds.has(c.id)))
+          setLoading(false)
+        })
+        .catch(() => {
+          if (cancelled) return
+          setCandidates([])
+          setLoading(false)
+        })
     }, 220)
     return () => {
       cancelled = true

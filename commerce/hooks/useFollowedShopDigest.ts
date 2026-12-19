@@ -6,6 +6,7 @@ import {
   loadFollowedShopDigest,
   type FollowedShopDigestResult,
 } from '~/commerce/lib/followed-shop-digest'
+import { toUserFacingError } from '~/lib/errors/user-facing'
 
 const EMPTY_RESULT: FollowedShopDigestResult = {
   sections: [],
@@ -44,7 +45,7 @@ export function useFollowedShopDigest() {
       setError(followedShops.error)
     } catch (loadError) {
       setResult(EMPTY_RESULT)
-      setError(loadError instanceof Error ? loadError.message : 'Could not load followed-shop activity.')
+      setError(toUserFacingError(loadError, 'Could not load followed-shop activity.'))
     } finally {
       setIsLoading(false)
     }

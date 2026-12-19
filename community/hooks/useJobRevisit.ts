@@ -17,10 +17,15 @@ export function useJobRevisit(limit = 6) {
       setLoading(false)
       return
     }
-    setLoading(true)
-    const result = await fetchSavedJobs(user.id)
-    setJobs(result.items)
-    setLoading(false)
+    try {
+      setLoading(true)
+      const result = await fetchSavedJobs(user.id)
+      setJobs(result.items)
+    } catch {
+      // Keep the rail usable if the fetch throws.
+    } finally {
+      setLoading(false)
+    }
   }, [user?.id])
 
   useEffect(() => {

@@ -3,6 +3,8 @@
  * Wire format: https://protoo.versatica.com/#message-format
  */
 
+import { toUserFacingError } from '~/lib/errors/user-facing'
+
 export type ProtooRequestHandler = (
   method: string,
   data: unknown,
@@ -187,7 +189,7 @@ export class ProtooPeer {
           id,
           ok: false,
           errorCode: 500,
-          errorReason: error instanceof Error ? error.message : String(error),
+          errorReason: toUserFacingError(error, 'Please try again.'),
         })
       }
     })()

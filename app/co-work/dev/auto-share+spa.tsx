@@ -9,6 +9,7 @@ import { useProfile } from '~/hooks/useProfile'
 import { useAppToast } from '~/components/ui'
 import { coWorkRoutes } from '~/lib/routes'
 import { navigateApp } from '~/lib/platform/navigate'
+import { toUserFacingError } from '~/lib/errors/user-facing'
 
 /**
  * Dev-only route: create a meeting, set a global dev flag and open instant session
@@ -49,7 +50,7 @@ export default function DevAutoScreenShareRoute() {
 
         openInstantMeetingSession({ code: meeting.meeting_code, meeting, autoJoin: true })
       } catch (err) {
-        toast.show('Dev auto-share failed', { tone: 'error', message: err instanceof Error ? err.message : String(err) })
+        toast.show('Dev auto-share failed', { tone: 'error', message: toUserFacingError(err, 'Please try again.') })
         navigateApp(coWorkRoutes.home)
       }
     })()

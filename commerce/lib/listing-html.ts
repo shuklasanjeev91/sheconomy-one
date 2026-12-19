@@ -1,11 +1,28 @@
+function stripPairedTag(html: string, tag: string): string {
+  const open = new RegExp(`<${tag}\\b[^>]*>`, 'i')
+  const close = new RegExp(`</${tag}\\s*>`, 'i')
+  let next = html
+  for (let i = 0; i < 50; i += 1) {
+    const start = next.search(open)
+    if (start < 0) break
+    const fromOpen = next.slice(start)
+    const endRel = fromOpen.search(close)
+    if (endRel < 0) {
+      next = next.slice(0, start)
+      break
+    }
+    const closeMatch = fromOpen.slice(endRel).match(close)
+    const end = start + endRel + (closeMatch?.[0].length ?? 0)
+    next = `${next.slice(0, start)}${next.slice(end)}`
+  }
+  return next
+}
+
 /** Strip unsafe tags/attributes while keeping basic formatting tags. */
 export function sanitizeListingHtml(html: string): string {
   if (!html?.trim()) return ''
 
-  return html
-    .replace(/<script[\s\S]*?>[\s\S]*?<\/script>/gi, '')
-    .replace(/<style[\s\S]*?>[\s\S]*?<\/style>/gi, '')
-    .replace(/<iframe[\s\S]*?>[\s\S]*?<\/iframe>/gi, '')
+  return stripPairedTag(stripPairedTag(stripPairedTag(html, 'script'), 'style'), 'iframe')
     .replace(/\son\w+="[^"]*"/gi, '')
     .replace(/\son\w+='[^']*'/gi, '')
     .replace(/javascript:/gi, '')

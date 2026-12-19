@@ -1,51 +1,31 @@
-# Public media CDN (Supabase → S3 → CloudFront)
+# Media CDN (CloudFront-only upload + delivery)
 
-Public Supabase Storage objects are mirrored to **S3** `s3://sheconomy/{bucket}/…`
-and served from **CloudFront** `https://dfasp73o8frrg.cloudfront.net/{bucket}/…`.
+**Uploads** go directly to **S3** via a short-lived presigned PUT from the
+`media-upload-url` edge function. **Delivery** is always CloudFront
+`https://dfasp73o8frrg.cloudfront.net/{bucket}/…`.
 
-Uploads still go to Supabase (auth, RLS, moderation). The app prefers CloudFront
-URLs and falls back to Supabase public object URLs on load errors.
+The app does **not** write or read media from Supabase Storage for new uploads.
+Supabase Auth still gates who may request a presigned URL.
 
-Private / sensitive buckets stay on Supabase signed URLs only:
-`chat-files`, `shop-kyc-documents`, `shop-gst-documents`, `meeting-recordings`,
-`meeting-backgrounds`, `listing-compliance`, `visual-previews`, `cms-private`,
-`gender-verification-images`.
+Display sizes: cards, avatars, and galleries request `/api/image?u=<cloudfront>&w=<edge>`
+so the browser/native client downloads a resized JPEG/PNG instead of the camera
+original. The optimizer only fetches `dfasp73o8frrg.cloudfront.net`. If resize
+fails it 302s back to the original CloudFront object. New image uploads are
+compressed toward a 1600px long edge before the S3 PUT.
 
-## Wiring
+## Flow
 
-| Layer | Detail |
-|---|---|
-| Upload | Client → Supabase Storage |
-| Public URL | [`getStoragePublicUrl`](../lib/supabase/storage-upload.ts) / [`rewriteSupabasePublicUrlToCdn`](../lib/media/cdn-url.ts) |
-| Image component | [`components/ui/Image.tsx`](../components/ui/Image.tsx) rewrites + one-shot Supabase fallback |
-| Mirror (new) | Edge function `mirror-storage-object` after each public upload |
-| Mirror (legacy) | `mirror-listing-image` still accepts `{ path }` for listing-images |
-| Mirror (bulk) | [`scripts/sync-supabase-storage-to-s3.mjs`](../scripts/sync-supabase-storage-to-s3.mjs) |
-| CDN | Distribution → origin `sheconomy.s3.ap-southeast-1.amazonaws.com` |
+1. Client (signed in) → `media-upload-url` `{ bucket, path, contentType }`
+2. Edge function validates JWT + path ownership → returns `{ uploadUrl, publicUrl }`
+3. Client `PUT`s bytes to S3 (`uploadUrl`) with progress on web
+4. Client stores / displays `publicUrl` (CloudFront)
 
-Allowlist of public buckets: `PUBLIC_CDN_BUCKETS` in [`lib/media/cdn-url.ts`](../lib/media/cdn-url.ts).
+Client helpers: [`lib/media/s3-direct-upload.ts`](../lib/media/s3-direct-upload.ts),
+[`uploadBlobWithProgress`](../lib/supabase/storage-upload-progress.ts).
 
 ## Ops
 
-### Bulk sync (production storage → shared S3)
-
-```bash
-SUPABASE_URL=https://zsaqrrzwygzwrlzgymxk.supabase.co \
-SUPABASE_SERVICE_ROLE_KEY=... \
-LIST_FROM_API=1 \
-CONCURRENCY=16 \
-node scripts/sync-supabase-storage-to-s3.mjs
-
-# Or a subset:
-BUCKETS=post-media,post-images,profile-avatars LIST_FROM_API=1 \
-  node scripts/sync-supabase-storage-to-s3.mjs
-```
-
-Resume state: `.tmp/storage-sync-{bucket}.json`.
-
-Legacy listing-only script still works: `scripts/sync-listing-images-to-s3.mjs`.
-
-### Edge secrets (dev → staging → production)
+### Edge secrets (develop → staging → production)
 
 ```bash
 npx supabase secrets set \
@@ -55,13 +35,18 @@ npx supabase secrets set \
   S3_MEDIA_BUCKET=sheconomy \
   --project-ref gltdpaejvweihkpvfozd
 
-npx supabase functions deploy mirror-storage-object --project-ref gltdpaejvweihkpvfozd
-# then staging + production refs
+npx supabase functions deploy media-upload-url --project-ref gltdpaejvweihkpvfozd
 ```
 
-IAM needs `s3:PutObject` / `s3:HeadObject` on `arn:aws:s3:::sheconomy/*`.
+IAM needs `s3:PutObject` (and optional `s3:DeleteObject`) on `arn:aws:s3:::sheconomy/*`.
 
-### App promote
+S3 bucket CORS must allow `PUT` from app origins (localhost + production domains)
+with `Content-Type` header.
 
-Follow develop → staging → main for URL/Image changes. S3/CloudFront is shared.
-See also [LISTING_IMAGES_CDN.md](./LISTING_IMAGES_CDN.md) (listing-images history).
+### Legacy bulk sync
+
+Existing objects still in Supabase can be copied once with
+[`scripts/sync-supabase-storage-to-s3.mjs`](../scripts/sync-supabase-storage-to-s3.mjs).
+New uploads do not need mirroring.
+
+Promote app changes develop → staging → main.

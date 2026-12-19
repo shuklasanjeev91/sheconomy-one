@@ -33,7 +33,6 @@ declare module 'one' {
         | `/addresses`
         | `/admin`
         | `/admin/`
-        | `/admin/StaffGuard`
         | `/admin/analytics`
         | `/admin/cart`
         | `/admin/categories`
@@ -45,36 +44,8 @@ declare module 'one' {
         | `/admin/cms/redirects`
         | `/admin/cms/tags`
         | `/admin/company-pages`
-        | `/admin/components/AdminAnalyticsManager`
-        | `/admin/components/AdminBlueTickQueue`
-        | `/admin/components/AdminCmsManager`
-        | `/admin/components/AdminCompanyPagesManager`
-        | `/admin/components/AdminGroupsManager`
-        | `/admin/components/AdminPayuHubSetup`
-        | `/admin/components/AdminPayuKycQueue`
-        | `/admin/components/AdminRewardsManager`
-        | `/admin/components/AdminSaleEventsManager`
-        | `/admin/components/AdminSettingsManager`
-        | `/admin/components/AdminShopPayuKycPanel`
-        | `/admin/components/AdminShopsManager`
-        | `/admin/components/AdminSponsoredAdsManager`
-        | `/admin/components/CmsCoverImage`
-        | `/admin/components/cms/AdminCmsCategoriesPage`
-        | `/admin/components/cms/AdminCmsCommentsPage`
-        | `/admin/components/cms/AdminCmsContentForm`
-        | `/admin/components/cms/AdminCmsContentList`
-        | `/admin/components/cms/AdminCmsMediaPage`
-        | `/admin/components/cms/AdminCmsRedirectsPage`
-        | `/admin/components/cms/AdminCmsTagsPage`
-        | `/admin/components/cms/CmsMarkdownEditor`
-        | `/admin/components/cms/CmsMediaPickerPanel`
-        | `/admin/components/cms/CmsPageShell`
-        | `/admin/components/cms/CmsSeoFields`
-        | `/admin/components/cms/CmsTagsInput`
-        | `/admin/components/cms/cmsNav`
         | `/admin/disputes`
         | `/admin/groups`
-        | `/admin/layout`
         | `/admin/ops-orders`
         | `/admin/orders`
         | `/admin/payments`
@@ -87,7 +58,6 @@ declare module 'one' {
         | `/admin/settings`
         | `/admin/shops`
         | `/admin/sponsored-ads`
-        | `/admin/staff-console`
         | `/admin/users`
         | `/auth`
         | `/auth/`
@@ -148,6 +118,11 @@ declare module 'one' {
         | `/community/saved`
         | `/community/stories`
         | `/community/stories/create`
+        | `/cowork`
+        | `/cowork/chat`
+        | `/cowork/join`
+        | `/cowork/meetings`
+        | `/cowork/schedule`
         | `/create-my-shop`
         | `/favorites`
         | `/following`

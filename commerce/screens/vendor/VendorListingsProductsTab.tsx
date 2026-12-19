@@ -45,6 +45,7 @@ import {
   listingStatusTone,
   listingTypeLabel,
 } from '~/commerce/screens/vendor/vendor-listings-shared'
+import { toUserFacingError } from '~/lib/errors/user-facing'
 
 const PAGE_SIZE = 10
 
@@ -118,7 +119,7 @@ export function VendorListingsProductsTab({
     } catch (error) {
       toast.show('Could not load products', {
         tone: 'danger',
-        message: error instanceof Error ? error.message : String(error),
+        message: toUserFacingError(error, 'Please try again.'),
       })
       setRows([])
       setHasMore(false)
@@ -206,7 +207,7 @@ export function VendorListingsProductsTab({
     } catch (error) {
       toast.show('Could not update status', {
         tone: 'danger',
-        message: error instanceof Error ? error.message : String(error),
+        message: toUserFacingError(error, 'Please try again.'),
       })
     }
   }
@@ -227,7 +228,7 @@ export function VendorListingsProductsTab({
     } catch (error) {
       toast.show('Could not delete product', {
         tone: 'danger',
-        message: error instanceof Error ? error.message : String(error),
+        message: toUserFacingError(error, 'Please try again.'),
       })
     } finally {
       setDeleting(false)

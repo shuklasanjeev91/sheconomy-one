@@ -1,8 +1,15 @@
 import { createDirectConversation, sendMessage } from '~/chat/lib/chats'
 import { refreshStories } from '~/community/lib/story-refresh'
 import { brandColors } from '~/config/brand-colors'
+import { normalizePublicMediaUrl } from '~/lib/media/cdn-url'
 import { STORAGE_BUCKETS } from '~/lib/supabase/storage-upload'
 import { supabase } from '~/lib/supabase/client'
+import { safeDecodeURIComponent } from '~/lib/url/safe-decode'
+
+function cdnMedia(url: string | null | undefined): string | null {
+  if (!url) return null
+  return normalizePublicMediaUrl(url) || url
+}
 
 const STORY_TTL_HOURS = 24
 
@@ -86,7 +93,7 @@ export async function fetchStoryRings(viewerId?: string): Promise<StoryRing[]> {
         user_id: row.user_id,
         full_name: row.user_name?.trim() || row.user_username || 'Member',
         username: row.user_username,
-        avatar_url: row.user_avatar,
+        avatar_url: cdnMedia(row.user_avatar),
         has_unseen: unseen,
         story_count: 1,
       })
@@ -110,7 +117,7 @@ export async function fetchUserStories(userId: string): Promise<StorySlide[]> {
       user_id: row.user_id,
       content: row.content,
       media_type: row.media_type,
-      media_url: row.media_url,
+      media_url: cdnMedia(row.media_url),
       background_color: row.background_color,
       text_color: row.text_color,
       created_at: row.created_at,
@@ -132,7 +139,11 @@ export async function fetchUserStories(userId: string): Promise<StorySlide[]> {
     .gt('expires_at', now)
     .order('created_at', { ascending: true })
 
-  return ((legacy ?? []) as StorySlide[]).map((row) => ({ ...row, user_viewed: false }))
+  return ((legacy ?? []) as StorySlide[]).map((row) => ({
+    ...row,
+    media_url: cdnMedia(row.media_url),
+    user_viewed: false,
+  }))
 }
 
 export async function createStory(
@@ -216,7 +227,7 @@ export async function fetchStoryViewers(storyId: string): Promise<{
       viewer_id: row.viewer_id,
       full_name: row.full_name,
       username: row.username,
-      avatar_url: row.avatar_url,
+      avatar_url: cdnMedia(row.avatar_url),
       viewed_at: row.viewed_at,
     })),
     error: null,
@@ -262,9 +273,20 @@ export async function replyToStory(input: {
 export async function deleteStoryMediaUrl(publicUrl: string | undefined | null): Promise<void> {
   if (!publicUrl) return
   const marker = `/object/public/${STORAGE_BUCKETS.postImages}/`
+  const cdnMarker = `cloudfront.net/${STORAGE_BUCKETS.postImages}/`
+  let path = ''
   const idx = publicUrl.indexOf(marker)
-  if (idx < 0) return
-  const path = decodeURIComponent(publicUrl.slice(idx + marker.length))
+  if (idx >= 0) {
+    path = safeDecodeURIComponent(publicUrl.slice(idx + marker.length), publicUrl.slice(idx + marker.length))
+  } else {
+    const cdnIdx = publicUrl.indexOf(cdnMarker)
+    if (cdnIdx >= 0) {
+      path = safeDecodeURIComponent(
+        publicUrl.slice(cdnIdx + cdnMarker.length).split('?')[0] ?? '',
+        publicUrl.slice(cdnIdx + cdnMarker.length).split('?')[0] ?? '',
+      )
+    }
+  }
   if (!path) return
   try {
     await supabase.storage.from(STORAGE_BUCKETS.postImages).remove([path])

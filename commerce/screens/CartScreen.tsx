@@ -56,7 +56,7 @@ import {
   shopCurrencyFor,
 } from '~/commerce/lib/checkout-display-pricing'
 import { useFormatCurrency } from '~/hooks/useFormatCurrency'
-import { developerErrorText } from '~/lib/errors/user-facing'
+import { toUserFacingError } from '~/lib/errors/user-facing'
 import { copyToClipboard } from '~/lib/platform/clipboard'
 import { commerceRoutes } from '~/lib/routes'
 import { useAppLayout } from '~/hooks/useAppLayout'
@@ -110,14 +110,18 @@ export function CartScreen() {
       fetchListingSlugMap(ids),
       fetchListingTypesByIds(ids),
       fetchListingStockByIds(ids),
-    ]).then(([slugs, types, stock]) => {
-      setListingSlugs(slugs)
-      setListingTypes(types)
-      setListingStock(stock)
-    })
+    ])
+      .then(([slugs, types, stock]) => {
+        setListingSlugs(slugs)
+        setListingTypes(types)
+        setListingStock(stock)
+      })
+      .catch(() => undefined)
   }, [items, savedItems])
 
-  const displayError = developerErrorText(error)
+  const displayError = error
+    ? toUserFacingError(error, 'Could not load your cart. Please try again.')
+    : null
 
   const sellerGroups = useMemo(() => groupCartItemsBySeller(items), [items])
 
@@ -618,14 +622,18 @@ export function CartScreen() {
                 <YStack alignItems="center" gap="$4" width="100%">
                   <Icons.ShoppingCart size={48} color={c.brand} />
                   <Text fontSize={22} fontWeight="800" color={c.text} textAlign="center">
-                    {savedItems.length > 0
-                      ? 'No items ready for checkout'
-                      : 'Your cart is empty'}
+                    {displayError
+                      ? 'Could not load your cart'
+                      : savedItems.length > 0
+                        ? 'No items ready for checkout'
+                        : 'Your cart is empty'}
                   </Text>
                   <Text fontSize={14} color={c.secondary} textAlign="center" maxWidth={420}>
-                    {savedItems.length > 0
-                      ? 'Move items from Saved for later into your cart when you’re ready.'
-                      : `Discover unique finds from ${BRAND_NAME} makers and shops.`}
+                    {displayError
+                      ? displayError
+                      : savedItems.length > 0
+                        ? 'Move items from Saved for later into your cart when you’re ready.'
+                        : `Discover unique finds from ${BRAND_NAME} makers and shops.`}
                   </Text>
                   <YStack width={hasSideRails ? 280 : '100%'}>
                     <MarketplacePrimaryButton onPress={() => navigateApp(commerceRoutes.home)}>

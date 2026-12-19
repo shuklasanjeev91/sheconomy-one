@@ -158,6 +158,7 @@ export function ListingBrowseView({
             listings={items}
             columns={gridColumns as 2 | 3 | 4 | 5 | 6}
             showQuickAdd={showQuickAdd}
+            priorityCount={2}
             sponsoredItems={sponsoredItems}
             onSponsoredEvent={onSponsoredEvent}
           />

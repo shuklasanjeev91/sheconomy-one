@@ -35,6 +35,8 @@ type PostMediaSlideProps = {
    * media aspect ratio within [minHeight, height] so photos aren't cropped.
    */
   responsive?: boolean
+  /** Above-the-fold / first visible slide — eager + high fetch priority. */
+  priority?: boolean
 }
 
 function aspectFromLoadEvent(event: unknown): number | null {
@@ -62,6 +64,7 @@ export function PostMediaSlide({
   posterUrl = null,
   autoplayInView = true,
   responsive,
+  priority = false,
 }: PostMediaSlideProps) {
   const frameWidth = fill || !width ? '100%' : width
   const [manualPlay, setManualPlay] = useState(false)
@@ -111,6 +114,7 @@ export function PostMediaSlide({
         <YStack
           width={frameWidth}
           height={frameHeight}
+          position="relative"
           alignItems="center"
           justifyContent="center"
           backgroundColor="#000"
@@ -191,8 +195,8 @@ export function PostMediaSlide({
       height={useResponsive ? '100%' : frameHeight}
       objectFit={fit}
       alt=""
-      loading="eager"
-      fetchPriority="high"
+      loading={priority ? 'eager' : 'lazy'}
+      fetchPriority={priority ? 'high' : 'auto'}
       onLoad={(event) => {
         const next = aspectFromLoadEvent(event)
         if (next && next !== aspect) setAspect(next)
@@ -205,6 +209,7 @@ export function PostMediaSlide({
       <YStack
         width={frameWidth}
         height={frameHeight}
+        position="relative"
         alignItems="center"
         justifyContent="center"
         overflow="hidden"

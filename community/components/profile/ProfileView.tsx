@@ -69,8 +69,8 @@ import {
   XStack,
   YStack,
   useAppToast,
-  useMedia,
 } from '~/components/ui'
+import { useStableMedia } from '~/hooks/useStableMedia'
 import { LocationPickerField } from '~/components/geo'
 import { SearchSelectField } from '~/components/forms/SearchSelectField'
 import { INDUSTRY_OPTIONS } from '~/lib/datasets/industries'
@@ -89,6 +89,7 @@ import { UploadProgressBar } from '~/components/media/UploadProgressBar'
 import { useUploadProgress } from '~/hooks/useUploadProgress'
 import { getShadowStyle, radius } from '~/config/tokens'
 import { useAppUi } from '~/lib/theme/useAppUi'
+import { toUserFacingError } from '~/lib/errors/user-facing'
 
 type ProfileHeaderActions =
   | ReactNode
@@ -107,7 +108,7 @@ export function ProfileView({
   headerActions,
   sidebarFooter,
 }: ProfileViewProps) {
-  const media = useMedia()
+  const media = useStableMedia()
   const isSideBySide = media.gtLg
   const { details, isLoading: detailsLoading, refresh } = useProfileDetails(profile.id)
   const [analytics, setAnalytics] = useState<ProfileAnalytics | null>(null)
@@ -539,7 +540,7 @@ function ProfileHero({
       setLocal(null)
       toast.show('Could not update photo', {
         tone: 'danger',
-        message: err instanceof Error ? err.message : undefined,
+        message: toUserFacingError(err),
       })
     } finally {
       setBusy(false)
@@ -1473,7 +1474,7 @@ function FounderShopCard({
   isOwnProfile: boolean
 }) {
   const ui = useAppUi()
-  const media = useMedia()
+  const media = useStableMedia()
   const isCompact = !media.gtSm
   const shopHref = shop.slug ? commerceRoutes.shop(shop.slug) : null
   const manageHref = isOwnProfile ? vendorRoutes.myShop : null

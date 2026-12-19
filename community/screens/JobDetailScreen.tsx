@@ -23,6 +23,7 @@ export function JobDetailScreen() {
   const [job, setJob] = useState<JobListing | null>(null)
   const [coverLetter, setCoverLetter] = useState('')
   const [isLoading, setIsLoading] = useState(true)
+  const [loadError, setLoadError] = useState<string | null>(null)
   const [isSaving, setIsSaving] = useState(false)
   const [applicants, setApplicants] = useState<JobApplicant[]>([])
   const isOwner = !!user && !!job && job.posted_by === user.id
@@ -41,12 +42,25 @@ export function JobDetailScreen() {
   )
 
   useEffect(() => {
-    if (!id) return
-    setIsLoading(true)
-    fetchJob(id, user?.id).then(({ data }) => {
-      setJob(data)
+    if (!id) {
+      setJob(null)
+      setLoadError('Job not found')
       setIsLoading(false)
-    })
+      return
+    }
+    setIsLoading(true)
+    setLoadError(null)
+    fetchJob(id, user?.id)
+      .then(({ data, error }) => {
+        setJob(data)
+        setLoadError(data ? null : error && error !== 'Job not found' ? 'Could not load this job' : null)
+        setIsLoading(false)
+      })
+      .catch(() => {
+        setJob(null)
+        setLoadError('Could not load this job')
+        setIsLoading(false)
+      })
   }, [id, user?.id])
 
   useEffect(() => {
@@ -54,9 +68,13 @@ export function JobDetailScreen() {
       setApplicants([])
       return
     }
-    void fetchJobApplicants(job.id).then((result) => {
-      setApplicants(result.items)
-    })
+    void fetchJobApplicants(job.id)
+      .then((result) => {
+        setApplicants(result.items)
+      })
+      .catch(() => {
+        setApplicants([])
+      })
   }, [job, user])
 
   async function handleApply() {
@@ -92,8 +110,35 @@ export function JobDetailScreen() {
   if (!job) {
     return (
       <CommunityShell wide>
-        <CommunityCard padding={24}>
-          <Text color={communityUi.textMuted}>Job not found.</Text>
+        <CommunityCard padding={24} gap={12}>
+          <Text color={communityUi.textMuted}>
+            {loadError && loadError !== 'Job not found' ? loadError : 'Job not found.'}
+          </Text>
+          {loadError && loadError !== 'Job not found' ? (
+            <Button
+              tone="outline"
+              onPress={() => {
+                if (!id) return
+                setIsLoading(true)
+                setLoadError(null)
+                void fetchJob(id, user?.id)
+                  .then(({ data, error }) => {
+                    setJob(data)
+                    setLoadError(
+                      data ? null : error && error !== 'Job not found' ? 'Could not load this job' : null,
+                    )
+                    setIsLoading(false)
+                  })
+                  .catch(() => {
+                    setJob(null)
+                    setLoadError('Could not load this job')
+                    setIsLoading(false)
+                  })
+              }}
+            >
+              Try again
+            </Button>
+          ) : null}
         </CommunityCard>
       </CommunityShell>
     )

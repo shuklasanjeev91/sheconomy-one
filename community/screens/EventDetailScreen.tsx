@@ -45,6 +45,8 @@ export function EventDetailScreen() {
   const [attendeeRows, setAttendeeRows] = useState<EventAttendee[]>([])
   const [tab, setTab] = useState<Tab>('about')
   const [isLoading, setIsLoading] = useState(true)
+  const [loadError, setLoadError] = useState<string | null>(null)
+  const [reloadKey, setReloadKey] = useState(0)
   const [isToggling, setIsToggling] = useState(false)
 
   useEffect(() => {
@@ -67,8 +69,14 @@ export function EventDetailScreen() {
   )
 
   useEffect(() => {
-    if (!id) return
+    if (!id) {
+      setEvent(null)
+      setLoadError('Event not found')
+      setIsLoading(false)
+      return
+    }
     setIsLoading(true)
+    setLoadError(null)
     Promise.all([
       fetchEvent(id),
       fetchEventAttendeeCount(id),
@@ -78,14 +86,21 @@ export function EventDetailScreen() {
             force: !hasEventRegistrationState(id),
           })
         : Promise.resolve({ isGoing: false }),
-    ]).then(([eventResult, count, attendeeList, reg]) => {
-      setEvent(eventResult.data)
-      setAttendees(count)
-      setAttendeeRows(attendeeList)
-      setIsRegistered(reg.isGoing)
-      setIsLoading(false)
-    })
-  }, [id, user])
+    ])
+      .then(([eventResult, count, attendeeList, reg]) => {
+        setEvent(eventResult.data)
+        setAttendees(count)
+        setAttendeeRows(attendeeList)
+        setIsRegistered(reg.isGoing)
+        setLoadError(eventResult.error ? 'Could not load this event' : null)
+        setIsLoading(false)
+      })
+      .catch(() => {
+        setEvent(null)
+        setLoadError('Could not load this event')
+        setIsLoading(false)
+      })
+  }, [id, user, reloadKey])
 
   async function toggleRsvp() {
     if (!user || !event) return
@@ -117,8 +132,15 @@ export function EventDetailScreen() {
   if (!event) {
     return (
       <CommunityShell wide>
-        <CommunityCard padding={24}>
-          <Text color={communityUi.textMuted}>Event not found.</Text>
+        <CommunityCard padding={24} gap={12}>
+          <Text color={communityUi.textMuted}>
+            {loadError && loadError !== 'Event not found' ? loadError : 'Event not found.'}
+          </Text>
+          {loadError && loadError !== 'Event not found' ? (
+            <Button tone="outline" onPress={() => setReloadKey((n) => n + 1)}>
+              Try again
+            </Button>
+          ) : null}
         </CommunityCard>
       </CommunityShell>
     )

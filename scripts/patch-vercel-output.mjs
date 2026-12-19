@@ -1,5 +1,6 @@
 import {
   copyFileSync,
+  cpSync,
   existsSync,
   mkdirSync,
   readdirSync,
@@ -476,6 +477,62 @@ function patchAggressiveSsrPreloads() {
   )
 }
 
+/**
+ * Vite leaves `jimp` external so local SSR can `require()` pako. Vercel then
+ * ships `/api/image` without that package and the function crashes. Copy the
+ * runtime tree into every function that still imports it.
+ */
+function collectPackageTree(name, seen = new Set()) {
+  if (seen.has(name)) return seen
+  seen.add(name)
+  const pkgPath = resolve(process.cwd(), 'node_modules', name, 'package.json')
+  if (!existsSync(pkgPath)) return seen
+  const pkg = JSON.parse(readFileSync(pkgPath, 'utf8'))
+  for (const dep of Object.keys({ ...pkg.dependencies, ...pkg.optionalDependencies })) {
+    collectPackageTree(dep, seen)
+  }
+  return seen
+}
+
+function copyJimpIntoServerlessFunctions() {
+  const functionsDir = resolve(process.cwd(), '.vercel/output/functions')
+  if (!existsSync(functionsDir)) return
+  if (!existsSync(resolve(process.cwd(), 'node_modules/jimp/package.json'))) {
+    console.warn('[patch-vercel-output] jimp is not installed — skip serverless copy')
+    return
+  }
+
+  const packages = [...collectPackageTree('jimp')]
+  let copiedFns = 0
+
+  const walk = (dir) => {
+    for (const entry of readdirSync(dir, { withFileTypes: true })) {
+      const full = join(dir, entry.name)
+      if (entry.isDirectory()) {
+        walk(full)
+        continue
+      }
+      if (entry.name !== 'index.js' || !dir.endsWith('/entrypoint')) continue
+      const source = readFileSync(full, 'utf8')
+      if (!source.includes('jimp')) continue
+
+      const funcRoot = dirname(dir)
+      for (const pkgName of packages) {
+        const from = resolve(process.cwd(), 'node_modules', pkgName)
+        if (!existsSync(from)) continue
+        const to = join(funcRoot, 'node_modules', pkgName)
+        mkdirSync(dirname(to), { recursive: true })
+        cpSync(from, to, { recursive: true, dereference: true })
+      }
+      copiedFns += 1
+    }
+  }
+  walk(functionsDir)
+  console.log(
+    `[patch-vercel-output] copied jimp runtime into ${copiedFns} serverless function(s) (${packages.length} packages)`,
+  )
+}
+
 patchVercelOutputConfig()
 consolidateSsrFunctions()
 patchAggressiveSsrPreloads()
@@ -484,3 +541,4 @@ patchInstantNavInRouterBundles()
 patchFunctionRuntimes()
 patchSsrCacheHeaders()
 patchStaticPrivacyPolicy()
+copyJimpIntoServerlessFunctions()

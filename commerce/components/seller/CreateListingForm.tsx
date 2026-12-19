@@ -30,6 +30,7 @@ import {
   resolveCountryCode,
 } from '~/lib/geo'
 import { useAppUi } from '~/lib/theme/useAppUi'
+import { toUserFacingError } from '~/lib/errors/user-facing'
 
 type ListingType = Database['public']['Enums']['listing_type_enum']
 
@@ -147,7 +148,7 @@ export function CreateListingForm({ shopId, onCreated, onCancel }: CreateListing
         setUploadProgress(null)
         toast.show('Photo upload failed', {
           tone: 'danger',
-          message: error instanceof Error ? error.message : 'Try again.',
+          message: toUserFacingError(error, 'Try again.'),
         })
         return
       }

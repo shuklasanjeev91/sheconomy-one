@@ -96,6 +96,7 @@ import {
 } from '~/lib/location'
 import { useAppLayout } from '~/hooks/useAppLayout'
 import { useAppUi } from '~/lib/theme/useAppUi'
+import { toUserFacingError } from '~/lib/errors/user-facing'
 import { resolveCheckoutContact } from '~/features/auth/services/account-contact'
 import { trackCommerceEvent } from '~/lib/analytics'
 import { navigateApp, replaceApp } from '~/lib/platform/navigate'
@@ -173,10 +174,15 @@ export function CheckoutScreen() {
       return
     }
     let active = true
-    void fetchPlatformWalletStatus('user', user.id).then((status) => {
-      if (!active) return
-      setWalletBalance(status?.balance ?? 0)
-    })
+    void fetchPlatformWalletStatus('user', user.id)
+      .then((status) => {
+        if (!active) return
+        setWalletBalance(status?.balance ?? 0)
+      })
+      .catch(() => {
+        if (!active) return
+        setWalletBalance(0)
+      })
     return () => {
       active = false
     }
@@ -384,12 +390,18 @@ export function CheckoutScreen() {
       setListingStock(new Map())
       return
     }
-    void fetchListingTypesByIds(ids).then(setListingTypes)
-    void fetchListingStockByIds(ids).then(setListingStock)
+    void fetchListingTypesByIds(ids)
+      .then(setListingTypes)
+      .catch(() => setListingTypes(new Map()))
+    void fetchListingStockByIds(ids)
+      .then(setListingStock)
+      .catch(() => setListingStock(new Map()))
   }, [items])
 
   useEffect(() => {
-    void readRecentAddresses().then(setRecentAddresses)
+    void readRecentAddresses()
+      .then(setRecentAddresses)
+      .catch(() => setRecentAddresses([]))
   }, [])
 
   const userId = user?.id ?? null
@@ -764,7 +776,9 @@ export function CheckoutScreen() {
 
         const usedAddressEarly = addresses.find((row) => row.id === shippingAddressId)
         if (usedAddressEarly) {
-          void rememberRecentAddress(usedAddressEarly).then(setRecentAddresses)
+          void rememberRecentAddress(usedAddressEarly)
+            .then(setRecentAddresses)
+            .catch(() => undefined)
         }
 
         const walletApply = useWallet
@@ -832,7 +846,7 @@ export function CheckoutScreen() {
       } catch (err) {
         toast.show('Checkout failed', {
           tone: 'danger',
-          message: err instanceof Error ? err.message : 'Please try again.',
+          message: toUserFacingError(err, 'Please try again.'),
         })
         return null
       }
@@ -992,7 +1006,9 @@ export function CheckoutScreen() {
 
       const usedAddress = addresses.find((row) => row.id === shippingAddressId)
       if (usedAddress) {
-        void rememberRecentAddress(usedAddress).then(setRecentAddresses)
+        void rememberRecentAddress(usedAddress)
+          .then(setRecentAddresses)
+          .catch(() => undefined)
       }
 
       const next = resolvePostCheckoutNext({

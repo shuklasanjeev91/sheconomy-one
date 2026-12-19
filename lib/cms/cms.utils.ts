@@ -5,6 +5,7 @@ import type {
   CmsPaginationMeta,
   CmsServiceResponse,
 } from '~/lib/cms/cms.type'
+import { normalizePublicMediaUrl, preferCdnPublicUrl } from '~/lib/media/cdn-url'
 
 // ============= SLUG =============
 
@@ -267,7 +268,8 @@ export function buildStorageUrl(
   storagePath: string | null | undefined,
 ): string {
   if (!supabaseUrl || !bucket || !storagePath) return ''
-  return `${supabaseUrl}/storage/v1/object/public/${bucket}/${storagePath}`
+  const supabasePublic = `${supabaseUrl.replace(/\/$/, '')}/storage/v1/object/public/${bucket}/${storagePath}`
+  return preferCdnPublicUrl(bucket, supabasePublic, storagePath)
 }
 
 /**
@@ -276,10 +278,11 @@ export function buildStorageUrl(
  */
 export function repairCmsMediaUrl(url: string | null | undefined): string {
   if (!url) return ''
-  return url.replace(
+  const repaired = url.replace(
     /\/([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})(?=[A-Za-z0-9_-])/i,
     '/$1/',
   )
+  return normalizePublicMediaUrl(repaired)
 }
 
 /** Cover join can arrive as an object or a one-element array depending on PostgREST. */

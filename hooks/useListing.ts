@@ -75,11 +75,18 @@ export function useListing(
     async function load() {
       setIsLoading(true)
       setError(null)
-      const result = await fetchListingDetail(listingRef!)
-      if (cancelled) return
-      setListing(result.data)
-      setError(result.error)
-      setIsLoading(false)
+      try {
+        const result = await fetchListingDetail(listingRef!)
+        if (cancelled) return
+        setListing(result.data)
+        setError(result.error)
+      } catch {
+        if (cancelled) return
+        setListing(null)
+        setError('This listing could not be loaded.')
+      } finally {
+        if (!cancelled) setIsLoading(false)
+      }
     }
 
     void load()
@@ -93,10 +100,12 @@ export function useListing(
   useEffect(() => {
     if (!listing?.id || !listing.shop_id) return
     let cancelled = false
-    void enrichListingShopShipping(listing).then((next) => {
-      if (cancelled || next === listing) return
-      setListing(next)
-    })
+    void enrichListingShopShipping(listing)
+      .then((next) => {
+        if (cancelled || next === listing) return
+        setListing(next)
+      })
+      .catch(() => undefined)
     return () => {
       cancelled = true
     }

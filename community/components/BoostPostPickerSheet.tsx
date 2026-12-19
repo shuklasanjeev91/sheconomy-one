@@ -65,10 +65,16 @@ export function BoostPostPickerSheet({
   const load = useCallback(async () => {
     if (!user?.id) return
     setIsLoading(true)
-    const result = await fetchBoostablePosts(user.id)
-    setPosts(result.data ?? [])
-    setError(result.error)
-    setIsLoading(false)
+    try {
+      const result = await fetchBoostablePosts(user.id)
+      setPosts(result.data ?? [])
+      setError(result.error)
+    } catch {
+      setPosts([])
+      setError('Could not load posts')
+    } finally {
+      setIsLoading(false)
+    }
   }, [user?.id])
 
   useEffect(() => {

@@ -32,13 +32,18 @@ export function useNetwork() {
     setIsLoading(true)
     setError(null)
 
-    const summary = await fetchNetworkSummaryCached(user.id)
-    setConnections(summary.connections)
-    setPendingReceived(summary.pendingReceived)
-    setPendingSent(summary.pendingSent)
-    setSuggestions(summary.suggestions)
-    setError(summary.error)
-    setIsLoading(false)
+    try {
+      const summary = await fetchNetworkSummaryCached(user.id)
+      setConnections(summary.connections)
+      setPendingReceived(summary.pendingReceived)
+      setPendingSent(summary.pendingSent)
+      setSuggestions(summary.suggestions)
+      setError(summary.error)
+    } catch {
+      setError('Could not load your network')
+    } finally {
+      setIsLoading(false)
+    }
   }, [user])
 
   useEffect(() => {
@@ -78,6 +83,10 @@ export function useNetwork() {
 
     setActionUserId(member.user_id)
     const result = await respondToConnection(member.connection_id, 'accepted')
+    if (!result.error && user?.id) {
+      const { ensureFollowing } = await import('~/community/lib/follow-connect-link')
+      await ensureFollowing(user.id, member.user_id)
+    }
     setActionUserId(null)
 
     if (!result.error) {

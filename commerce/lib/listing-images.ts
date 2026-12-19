@@ -1,3 +1,4 @@
+import { preferCdnPublicUrl, rewriteSupabasePublicUrlToCdn, toCdnPublicUrl } from '~/lib/media/cdn-url'
 import { supabaseConfig } from '~/lib/supabase/env'
 
 type ImageMetadata = {
@@ -19,16 +20,22 @@ function getSupabaseOrigin() {
 }
 
 function buildStoragePublicUrl(bucket: string, objectPath: string) {
-  const origin = getSupabaseOrigin()
-  if (!origin || !objectPath) return null
-
-  const normalizedPath = objectPath
-    .replace(/^\/+/, '')
-    .split('/')
-    .map((segment) => encodeURIComponent(segment))
-    .join('/')
-
-  return `${origin}/storage/v1/object/public/${bucket}/${normalizedPath}`
+  const cleanPath = objectPath.replace(/^\/+/, '')
+  if (!cleanPath) return null
+  // Prefer CloudFront for allowlisted public buckets (fallback path still builds
+  // a Supabase URL only when the bucket is private / unknown).
+  try {
+    return preferCdnPublicUrl(
+      bucket,
+      `${getSupabaseOrigin()}/storage/v1/object/public/${bucket}/${cleanPath
+        .split('/')
+        .map((segment) => encodeURIComponent(segment))
+        .join('/')}`,
+      cleanPath,
+    )
+  } catch {
+    return toCdnPublicUrl(bucket, cleanPath)
+  }
 }
 
 function guessBucketFromPath(path: string) {
@@ -94,14 +101,16 @@ export function normalizeListingImageUrl(
   if (/\/listing-images\/?$/.test(value)) return null
   if (/\/post-media\/listings\/?$/.test(value)) return null
 
-  if (/^https?:\/\//i.test(value)) return value
+  if (/^https?:\/\//i.test(value)) {
+    return rewriteSupabasePublicUrlToCdn(value) || value
+  }
 
   if (value.startsWith('//')) {
-    return `https:${value}`
+    return rewriteSupabasePublicUrlToCdn(`https:${value}`) || `https:${value}`
   }
 
   const resolvedPath = resolveStorageLikePath(value)
-  if (resolvedPath) return resolvedPath
+  if (resolvedPath) return rewriteSupabasePublicUrlToCdn(resolvedPath) || resolvedPath
 
   if (/\.(jpe?g|png|gif|webp|avif|mp4|webm|mov|m4v)(\?.*)?$/i.test(value)) {
     for (const bucket of LISTING_IMAGE_BUCKETS) {

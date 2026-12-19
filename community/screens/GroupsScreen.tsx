@@ -44,6 +44,8 @@ export function GroupsScreen() {
   const [hasMore, setHasMore] = useState(false)
   const [isLoading, setIsLoading] = useState(true)
   const [isLoadingMore, setIsLoadingMore] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+  const [reloadKey, setReloadKey] = useState(0)
 
   const [groupType, setGroupType] = useState('')
   const [location, setLocation] = useState('')
@@ -55,53 +57,83 @@ export function GroupsScreen() {
   const [activeSheet, setActiveSheet] = useState<ActiveSheet>(null)
 
   useEffect(() => {
-    fetchGroupFacets().then(setFacets)
+    fetchGroupFacets()
+      .then(setFacets)
+      .catch(() => {
+        setFacets({ locations: [], industries: [] })
+      })
   }, [])
 
   useEffect(() => {
     let cancelled = false
     async function load() {
       setIsLoading(true)
-      const [myGroups, pages] = await Promise.all([
-        user ? fetchMyGroups(user.id) : Promise.resolve([]),
-        fetchGroups(0, searchQuery, { groupType, location, industry }),
-      ])
-      if (cancelled) return
-      setMine(myGroups)
-      setDiscover(pages.items)
-      setPage(0)
-      setHasMore(pages.hasMore)
-      setIsLoading(false)
+      try {
+        const [myGroups, pages] = await Promise.all([
+          user ? fetchMyGroups(user.id) : Promise.resolve([]),
+          fetchGroups(0, searchQuery, { groupType, location, industry }),
+        ])
+        if (cancelled) return
+        if (pages.error) {
+          setMine(myGroups)
+          setDiscover([])
+          setHasMore(false)
+          setError('Could not load groups')
+          return
+        }
+        setError(null)
+        setMine(myGroups)
+        setDiscover(pages.items)
+        setPage(0)
+        setHasMore(pages.hasMore)
+      } catch {
+        if (cancelled) return
+        setMine([])
+        setDiscover([])
+        setHasMore(false)
+        setError('Could not load groups')
+      } finally {
+        if (!cancelled) setIsLoading(false)
+      }
     }
     void load()
     return () => {
       cancelled = true
     }
-  }, [groupType, industry, location, searchQuery, user])
+  }, [groupType, industry, location, reloadKey, searchQuery, user])
 
   // Newly created groups appear without a manual route reload.
   useAutoRefresh(INVALIDATION_TOPICS.communityGroups, () => {
     void (async () => {
-      const [myGroups, pages] = await Promise.all([
-        user ? fetchMyGroups(user.id) : Promise.resolve([]),
-        fetchGroups(0, searchQuery, { groupType, location, industry }),
-      ])
-      setMine(myGroups)
-      setDiscover(pages.items)
-      setPage(0)
-      setHasMore(pages.hasMore)
+      try {
+        const [myGroups, pages] = await Promise.all([
+          user ? fetchMyGroups(user.id) : Promise.resolve([]),
+          fetchGroups(0, searchQuery, { groupType, location, industry }),
+        ])
+        setMine(myGroups)
+        setDiscover(pages.items)
+        setPage(0)
+        setHasMore(pages.hasMore)
+      } catch {
+        // Keep the last successful list on refresh failure.
+      }
     })()
   })
 
   const loadMore = useCallback(async () => {
     if (isLoadingMore || !hasMore) return
     setIsLoadingMore(true)
-    const next = page + 1
-    const result = await fetchGroups(next, searchQuery, { groupType, location, industry })
-    setDiscover((current) => [...current, ...result.items])
-    setPage(next)
-    setHasMore(result.hasMore)
-    setIsLoadingMore(false)
+    try {
+      const next = page + 1
+      const result = await fetchGroups(next, searchQuery, { groupType, location, industry })
+      setDiscover((current) => [...current, ...result.items])
+      setPage(next)
+      setHasMore(result.hasMore)
+    } catch {
+      setHasMore(false)
+    } finally {
+      setIsLoadingMore(false)
+    }
   }, [groupType, hasMore, industry, isLoadingMore, location, page, searchQuery])
 
   const locationOptions = useMemo(() => toOptions(facets.locations), [facets.locations])
@@ -185,6 +217,15 @@ export function GroupsScreen() {
       {isLoading ? (
         <YStack alignItems="center" paddingVertical="$8">
           <Spinner size="large" color={communityUi.brand} />
+        </YStack>
+      ) : error ? (
+        <YStack alignItems="center" paddingVertical="$8" gap={12}>
+          <Text color={communityUi.textMuted} textAlign="center">
+            {error}
+          </Text>
+          <Button tone="outline" onPress={() => setReloadKey((n) => n + 1)}>
+            Try again
+          </Button>
         </YStack>
       ) : (
         <>

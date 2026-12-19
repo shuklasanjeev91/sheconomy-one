@@ -29,6 +29,7 @@ import { navigateApp } from '~/lib/platform/navigate'
 import { AI_NAME } from '~/config/brand'
 import { QA } from '~/lib/qa/test-ids'
 import { useAppUi } from '~/lib/theme/useAppUi'
+import { toUserFacingError } from '~/lib/errors/user-facing'
 
 type AppSearchFieldProps = {
   compact?: boolean
@@ -159,10 +160,16 @@ export function AppSearchField({ compact, initialQuery = '', scope: scopeProp }:
         latitude: userGeo.latitude,
         longitude: userGeo.longitude,
         memberLocation: profile?.location,
-      }).then((result) => {
-        setHits(result.hits)
-        setLoading(false)
       })
+        .then((result) => {
+          setHits(result.hits)
+        })
+        .catch(() => {
+          setHits([])
+        })
+        .finally(() => {
+          setLoading(false)
+        })
     }, 250)
 
     return () => {
@@ -232,7 +239,7 @@ export function AppSearchField({ compact, initialQuery = '', scope: scopeProp }:
     } catch (error) {
       toast.show('Image search', {
         tone: 'danger',
-        message: error instanceof Error ? error.message : 'Could not search from that photo.',
+        message: toUserFacingError(error, 'Could not search from that photo.'),
       })
     } finally {
       setImageBusy(false)

@@ -8,15 +8,24 @@ export function IdleMount({
   children,
   fallback = null,
   timeoutMs = Platform.OS === 'web' ? 800 : 120,
+  /** When false, keep fallback and do not schedule idle mount. */
+  enabled = true,
 }: {
   children: ReactNode
   fallback?: ReactNode
   timeoutMs?: number
+  enabled?: boolean
 }) {
   const [ready, setReady] = useState(false)
 
-  useEffect(() => scheduleIdle(() => setReady(true), timeoutMs), [timeoutMs])
+  useEffect(() => {
+    if (!enabled) {
+      setReady(false)
+      return
+    }
+    return scheduleIdle(() => setReady(true), timeoutMs)
+  }, [enabled, timeoutMs])
 
-  if (!ready) return <>{fallback}</>
+  if (!enabled || !ready) return <>{fallback}</>
   return <>{children}</>
 }

@@ -5,6 +5,7 @@ import { collectPostMedia } from '~/community/lib/post-media'
 import { fetchSavedCommunityPosts, type SavedCommunityPostEntry } from '~/community/lib/saved-posts'
 import { communityRoutes } from '~/lib/routes'
 import { supabase } from '~/lib/supabase/client'
+import { toUserFacingError } from '~/lib/errors/user-facing'
 
 export type EventRevisitSource = 'rsvp' | 'registration' | 'saved'
 
@@ -215,7 +216,7 @@ export async function fetchUserEventRevisitCards(
   } catch (error) {
     return {
       cards: [],
-      error: error instanceof Error ? error.message : 'Failed to load your events',
+      error: toUserFacingError(error, 'Failed to load your events'),
     }
   }
 }

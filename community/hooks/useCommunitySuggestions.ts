@@ -92,45 +92,50 @@ export function useCommunitySuggestions(perKindLimit = 4, options?: { deferUntil
 
       if (!suggestionsCache) setIsLoading(true)
 
-      const net = networkRef.current
-      const [extra, followedCompanyIds, managedCompanyIds, relatedGroupIds] = await Promise.all([
-        user ? fetchPersonalizationProfile(user.id) : Promise.resolve(null),
-        user ? fetchFollowedCompanyIds(user.id) : Promise.resolve([]),
-        user ? fetchManagedCompanyIds(user.id) : Promise.resolve(new Set<string>()),
-        user ? fetchJoinedOrPendingGroupIds(user.id) : Promise.resolve([]),
-      ])
-      const connectionIds = new Set(net.connections.map((member) => member.user_id))
-      const pendingIds = new Set([
-        ...net.pendingReceived.map((member) => member.user_id),
-        ...net.pendingSent.map((member) => member.user_id),
-      ])
+      try {
+        const net = networkRef.current
+        const [extra, followedCompanyIds, managedCompanyIds, relatedGroupIds] = await Promise.all([
+          user ? fetchPersonalizationProfile(user.id) : Promise.resolve(null),
+          user ? fetchFollowedCompanyIds(user.id) : Promise.resolve([]),
+          user ? fetchManagedCompanyIds(user.id) : Promise.resolve(new Set<string>()),
+          user ? fetchJoinedOrPendingGroupIds(user.id) : Promise.resolve([]),
+        ])
+        const connectionIds = new Set(net.connections.map((member) => member.user_id))
+        const pendingIds = new Set([
+          ...net.pendingReceived.map((member) => member.user_id),
+          ...net.pendingSent.map((member) => member.user_id),
+        ])
 
-      const result = await fetchCommunitySuggestions(
-        {
-          userId: user?.id,
-          industry: extra?.industry ?? profile?.industry ?? null,
-          occupation: extra?.occupation ?? profile?.occupation ?? null,
-          interests: extra?.interests ?? null,
-          location: extra?.location ?? profile?.location ?? null,
-          geo,
-          networkSuggestions: net.suggestions,
-          excludeUserIds: new Set([...connectionIds, ...pendingIds, ...(user ? [user.id] : [])]),
-          followedShopIds: followedShops.idSet,
-          excludeCompanyIds: new Set([...followedCompanyIds, ...managedCompanyIds]),
-          excludeGroupIds: new Set(relatedGroupIds),
-        },
-        { perKindLimit },
-      )
+        const result = await fetchCommunitySuggestions(
+          {
+            userId: user?.id,
+            industry: extra?.industry ?? profile?.industry ?? null,
+            occupation: extra?.occupation ?? profile?.occupation ?? null,
+            interests: extra?.interests ?? null,
+            location: extra?.location ?? profile?.location ?? null,
+            geo,
+            networkSuggestions: net.suggestions,
+            excludeUserIds: new Set([...connectionIds, ...pendingIds, ...(user ? [user.id] : [])]),
+            followedShopIds: followedShops.idSet,
+            excludeCompanyIds: new Set([...followedCompanyIds, ...managedCompanyIds]),
+            excludeGroupIds: new Set(relatedGroupIds),
+          },
+          { perKindLimit },
+        )
 
-      suggestionsCache = result.byKind
-      suggestionsCacheKey = cacheKey
-      followedShopListingsCache = result.followedShopListings
-      suggestionsCacheVersion = SUGGESTIONS_CACHE_VERSION
-      suggestionsFetchedAt = Date.now()
-      setByKind(result.byKind)
-      setFollowedShopListings(result.followedShopListings)
-      setError(result.error)
-      setIsLoading(false)
+        suggestionsCache = result.byKind
+        suggestionsCacheKey = cacheKey
+        followedShopListingsCache = result.followedShopListings
+        suggestionsCacheVersion = SUGGESTIONS_CACHE_VERSION
+        suggestionsFetchedAt = Date.now()
+        setByKind(result.byKind)
+        setFollowedShopListings(result.followedShopListings)
+        setError(result.error)
+      } catch {
+        setError('Could not load suggestions')
+      } finally {
+        setIsLoading(false)
+      }
     },
     [
       followedShops.idSet,

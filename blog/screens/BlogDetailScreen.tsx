@@ -10,7 +10,7 @@ import { BlogPostSkeleton } from '~/blog/components/BlogSkeletons'
 import { BlogShareButton } from '~/blog/components/BlogShareButton'
 import { estimateReadTime, formatBlogDate, formatCount } from '~/blog/lib/blog-utils'
 import { useBlogCoverSize } from '~/blog/lib/useBlogCoverSize'
-import { CmsCoverImage } from '~/app/admin/components/CmsCoverImage'
+import { CmsCoverImage } from '~/features/admin/components/CmsCoverImage'
 import { AppLink } from '~/components/navigation/AppLink'
 import { PageScroll } from '~/components/layout/PageScroll'
 import { usePageSeo } from '~/components/seo/RouteSeo'
@@ -37,6 +37,7 @@ import {
   type CmsContentDetail,
 } from '~/lib/cms'
 import { blogRoutes, commerceRoutes } from '~/lib/routes'
+import { stripSiteNameSuffix } from '~/lib/seo/seo'
 import { useAppDispatch, useAppSelector } from '~/lib/store/hooks'
 import { useAppUi } from '~/lib/theme/useAppUi'
 
@@ -108,16 +109,20 @@ export function BlogDetailScreen({ slug: slugProp }: { slug?: string }) {
         setRelated([])
         return
       }
-      const result = await listContents({
-        type: 'post',
-        status: 'published',
-        category_id: content.category_id,
-        limit: 4,
-        order_by: 'published_at',
-        ascending: false,
-      })
-      if (cancelled || !result.success || !result.data) return
-      setRelated(result.data.filter((p) => p.id !== content.id).slice(0, 3))
+      try {
+        const result = await listContents({
+          type: 'post',
+          status: 'published',
+          category_id: content.category_id,
+          limit: 4,
+          order_by: 'published_at',
+          ascending: false,
+        })
+        if (cancelled || !result.success || !result.data) return
+        setRelated(result.data.filter((p) => p.id !== content.id).slice(0, 3))
+      } catch {
+        if (!cancelled) setRelated([])
+      }
     }
     void loadRelated()
     return () => {
@@ -137,7 +142,7 @@ export function BlogDetailScreen({ slug: slugProp }: { slug?: string }) {
     useMemo(() => {
       if (!content) return null
       return {
-        title: content.seo_title || content.title,
+        title: stripSiteNameSuffix(content.seo_title || content.title),
         description: content.seo_description || teaser || undefined,
         image: cover || null,
         type: 'article' as const,
@@ -295,7 +300,7 @@ export function BlogDetailScreen({ slug: slugProp }: { slug?: string }) {
               letterSpacing={-0.5}
               lineHeight={isDesktop ? 48 : 36}
             >
-              {content.title}
+              {stripSiteNameSuffix(content.title)}
             </Text>
 
             {/* Teaser */}

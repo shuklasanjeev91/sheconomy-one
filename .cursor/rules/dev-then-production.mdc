@@ -29,10 +29,12 @@ a staging- or production-shaped smoke.
    developer data only.
 3. **Promote to staging.** PR `develop` → `staging`. Apply the same backend
    change to `sheconomy-staging`. Verify Vercel staging Preview + EAS preview.
-4. **Promote to production.** Only after staging is green (or the user
-   explicitly waives verification): PR `staging` → `main` (Sanjeev merge),
-   production Supabase, then **manual** Vercel Promote + **manual** production
-   OTA (`workflow_dispatch`). Merging `main` alone must not go live.
+4. **Promote to production.** Only after staging is green: PR `staging` → `main`
+   (Sanjeev merge). GitHub requires **Release gate** + **Production checks /
+   unit** + **Production checks / security** — no ruleset bypass, even for
+   Sanjeev. Then production Supabase, **manual** Vercel Promote + **manual**
+   production OTA. `develop`/`staging` are Vercel Preview only; only `main`
+   creates Production builds.
 5. **Never** start with production when a develop/staging path exists.
 6. **Never** open a PR into `main` except from `staging`. Do not `vercel --prod`
    from a laptop to skip the gate.

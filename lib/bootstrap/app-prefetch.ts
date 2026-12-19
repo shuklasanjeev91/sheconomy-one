@@ -39,10 +39,13 @@ export function startCoreTabPrefetch(): void {
   warmCriticalAppCaches()
 
   prefetchNativeLoader(CACHE_KEYS.home, homeLoader)
-  prefetchAppCache(CACHE_KEYS.categories, async () => {
-    const result = await fetchCategoriesPage(0, CATEGORY_RAIL_PAGE_SIZE)
-    return toPageSnapshot(result.items, 0, result.hasMore)
-  })
+  // Skip if home bootstrap already warmed categories (avoids a second cover crawl).
+  if (!peekAppCache(CACHE_KEYS.categories)) {
+    prefetchAppCache(CACHE_KEYS.categories, async () => {
+      const result = await fetchCategoriesPage(0, CATEGORY_RAIL_PAGE_SIZE)
+      return toPageSnapshot(result.items, 0, result.hasMore)
+    })
+  }
   prefetchAppCache(`${CACHE_KEYS.community}:recent`, async () => {
     const result = await fetchCommunityFeedPage(0)
     return toPageSnapshot(result.items, 0, result.hasMore)

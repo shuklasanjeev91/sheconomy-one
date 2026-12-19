@@ -11,6 +11,7 @@ import {
 } from '~/community/lib/notifications'
 import { Button, Icons, XStack, useAppToast } from '~/components/ui'
 import { admitParticipant, rejectParticipant } from '~/co-work/lib/meetings'
+import { toUserFacingError } from '~/lib/errors/user-facing'
 
 function contextIdFor(
   notification: AppNotification,
@@ -150,7 +151,7 @@ function MeetingAccessRequestActions({ notification }: { notification: AppNotifi
         tone: 'success',
       })
     } catch (error) {
-      toast.show(error instanceof Error ? error.message : 'Could not update request', {
+      toast.show(toUserFacingError(error, 'Could not update request'), {
         tone: 'error',
       })
     } finally {

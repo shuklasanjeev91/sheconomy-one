@@ -33,6 +33,7 @@ import {
 import type { CropShape } from '~/lib/media/crop-session'
 import type { CropStageHandle, CropTransform } from '~/lib/media/crop-stage'
 import type { PickedImage } from '~/lib/media/pick-image'
+import { toUserFacingError } from '~/lib/errors/user-facing'
 
 type ImageCropSheetProps = {
   open: boolean
@@ -239,7 +240,7 @@ export function ImageCropSheet({
       // The host closes this sheet and ImageUploadField then receives the new preview.
       onConfirm(result)
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Could not crop this image.')
+      setError(toUserFacingError(err, 'Could not crop this image.'))
       setBusy(false)
     }
   }, [aspect, busy, fitted, frame.height, frame.width, image, onConfirm, prepared, sourceSize])

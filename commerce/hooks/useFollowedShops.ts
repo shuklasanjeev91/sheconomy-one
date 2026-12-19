@@ -38,18 +38,23 @@ export function useFollowedShops(limit = 12) {
     // rendered recommendation rail after the first load instead of collapsing
     // it back to a loading placeholder.
     if (loadedForUserRef.current !== user.id) setIsLoading(true)
-    const [idsResult, shopsResult] = await Promise.all([
-      fetchFollowedShopIds(user.id),
-      fetchFollowedShops(user.id, limit),
-    ])
+    try {
+      const [idsResult, shopsResult] = await Promise.all([
+        fetchFollowedShopIds(user.id),
+        fetchFollowedShops(user.id, limit),
+      ])
 
-    setState({
-      ids: idsResult.ids,
-      items: shopsResult.items,
-      error: idsResult.error ?? shopsResult.error,
-    })
-    loadedForUserRef.current = user.id
-    setIsLoading(false)
+      setState({
+        ids: idsResult.ids,
+        items: shopsResult.items,
+        error: idsResult.error ?? shopsResult.error,
+      })
+      loadedForUserRef.current = user.id
+    } catch {
+      setState({ ids: [], items: [], error: 'Could not load followed shops' })
+    } finally {
+      setIsLoading(false)
+    }
   }, [limit, user])
 
   useEffect(() => {

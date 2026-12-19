@@ -1,4 +1,4 @@
-import { AdminRewardsManager } from '~/app/admin/components/AdminRewardsManager'
+import { AdminRewardsManager } from '~/features/admin/components/AdminRewardsManager'
 
 export default function AdminRewardsPage() {
   return <AdminRewardsManager />

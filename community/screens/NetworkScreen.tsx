@@ -33,6 +33,7 @@ import { communityRoutes, routes } from '~/lib/routes'
 import { getProfileShareUrl, shareViaSystem } from '~/lib/share'
 import { useSupabase } from '~/providers/SupabaseProvider'
 import { useAppUi } from '~/lib/theme/useAppUi'
+import { toUserFacingError } from '~/lib/errors/user-facing'
 
 import { BRAND_NAME } from '~/config/brand'
 
@@ -65,10 +66,15 @@ export function NetworkScreen() {
     if (user || authLoading) return
 
     setGuestLoading(true)
-    fetchDiscoverMembers().then((result) => {
-      setGuestSuggestions(result.items)
-      setGuestLoading(false)
-    })
+    fetchDiscoverMembers()
+      .then((result) => {
+        setGuestSuggestions(result.items)
+        setGuestLoading(false)
+      })
+      .catch(() => {
+        setGuestSuggestions([])
+        setGuestLoading(false)
+      })
   }, [user, authLoading])
 
   if (authLoading || (user && network.isLoading)) {
@@ -269,7 +275,7 @@ export function NetworkScreen() {
 
       {network.error ? (
         <CommunityCard padding={16}>
-          <Text color="$red10">{network.error}</Text>
+          <Text color="$red10">{toUserFacingError(network.error, 'Could not load your network.')}</Text>
         </CommunityCard>
       ) : null}
 
@@ -629,11 +635,17 @@ function IntroductionInbox({ userId }: { userId: string }) {
   useEffect(() => {
     let active = true
     setLoading(true)
-    void fetchIntroductionInbox(userId).then((result) => {
-      if (!active) return
-      setItems(result.items)
-      setLoading(false)
-    })
+    void fetchIntroductionInbox(userId)
+      .then((result) => {
+        if (!active) return
+        setItems(result.items)
+        setLoading(false)
+      })
+      .catch(() => {
+        if (!active) return
+        setItems([])
+        setLoading(false)
+      })
     return () => {
       active = false
     }

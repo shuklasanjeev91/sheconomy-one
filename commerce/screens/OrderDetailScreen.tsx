@@ -114,11 +114,17 @@ export function OrderDetailScreen({ orderId }: OrderDetailScreenProps) {
         return
       }
       if (!opts?.soft) setIsLoading(true)
-      const result = await fetchCustomerOrderDetail(orderId, user.id)
-      setOrder(result.order)
-      setError(result.error)
-      setIsLoading(false)
-      setRefreshing(false)
+      try {
+        const result = await fetchCustomerOrderDetail(orderId, user.id)
+        setOrder(result.order)
+        setError(result.error)
+      } catch {
+        setOrder(null)
+        setError('Could not load this order. Try again.')
+      } finally {
+        setIsLoading(false)
+        setRefreshing(false)
+      }
     },
     [orderId, user?.id],
   )

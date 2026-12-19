@@ -106,8 +106,23 @@ describe('meeting content share', () => {
     expect(stale.share?.page).toBe(4)
   })
 
-  it('only accepts files from this project’s storage', () => {
+  it('only accepts files from this project’s storage or CloudFront', () => {
     expect(isMeetingContentShare(share(), ORIGIN)).toBe(true)
+    expect(
+      isMeetingContentShare(
+        share({
+          items: [
+            {
+              url: 'https://dfasp73o8frrg.cloudfront.net/chat-files/meetings/m1/u1/deck.pdf',
+              fileName: 'deck.pdf',
+              mimeType: 'application/pdf',
+              kind: 'pdf',
+            },
+          ],
+        }),
+        ORIGIN,
+      ),
+    ).toBe(true)
     expect(
       isMeetingContentShare(
         share({ items: [{ url: 'https://evil.example/x.pdf', fileName: 'x', mimeType: '', kind: 'pdf' }] }),

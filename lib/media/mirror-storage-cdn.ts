@@ -1,20 +1,7 @@
-import { isPublicCdnBucket } from '~/lib/media/cdn-url'
-import { supabase } from '~/lib/supabase'
-
 /**
- * Fire-and-forget: mirror a public Supabase object to S3/CloudFront.
- * Failures are ignored — Supabase remains the source of truth.
+ * Legacy no-op. Uploads go directly to S3 / CloudFront via `media-upload-url`;
+ * there is nothing left to mirror from Supabase Storage.
  */
-export function scheduleStorageCdnMirror(bucket: string, path: string): void {
-  const cleanBucket = bucket.replace(/^\/+|\/+$/g, '')
-  const cleanPath = path.replace(/^\/+/, '')
-  if (!cleanBucket || !cleanPath || !isPublicCdnBucket(cleanBucket)) return
-
-  void supabase.functions
-    .invoke('mirror-storage-object', {
-      body: { bucket: cleanBucket, path: cleanPath },
-    })
-    .catch(() => {
-      // Non-blocking — CDN catch-up via bulk sync if needed.
-    })
+export function scheduleStorageCdnMirror(_bucket: string, _path: string): void {
+  // intentionally empty
 }

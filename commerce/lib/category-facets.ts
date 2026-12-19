@@ -3,6 +3,7 @@ import { isStorefrontCategoryVisible } from '~/commerce/lib/category-visibility'
 import { ACTIVE_LISTING_FILTER } from '~/commerce/lib/listing-visibility'
 import { getCategorySlug } from '~/commerce/lib/seo-urls'
 import { supabase } from '~/lib/supabase/client'
+import { toUserFacingError } from '~/lib/errors/user-facing'
 
 const ACTIVE = ACTIVE_LISTING_FILTER
 const FACET_LISTING_BATCH = 500
@@ -259,7 +260,7 @@ export async function fetchCategoryFilterFacets(categoryId: string): Promise<{
     ])
 
     if (subError) {
-      return { data: null, error: subError.message }
+      return { data: null, error: toUserFacingError(subError, 'Could not load filters') }
     }
 
     const listingIds = listingRows.map((row) => row.id)
@@ -400,7 +401,7 @@ export async function fetchCategoryFilterFacets(categoryId: string): Promise<{
   } catch (err) {
     return {
       data: null,
-      error: err instanceof Error ? err.message : 'Failed to load filters',
+      error: toUserFacingError(err, 'Failed to load filters'),
     }
   }
 }

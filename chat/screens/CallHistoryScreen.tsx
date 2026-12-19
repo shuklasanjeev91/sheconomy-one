@@ -76,13 +76,25 @@ export function CallHistoryScreen() {
 
   const [entries, setEntries] = useState<CallHistoryEntry[]>([])
   const [loading, setLoading] = useState(true)
+  const [error, setError] = useState<string | null>(null)
 
   const load = useCallback(async () => {
-    if (!currentUserId) return
+    if (!currentUserId) {
+      setEntries([])
+      setLoading(false)
+      return
+    }
     setLoading(true)
-    const rows = await fetchCallHistory(currentUserId)
-    setEntries(rows)
-    setLoading(false)
+    setError(null)
+    try {
+      const rows = await fetchCallHistory(currentUserId)
+      setEntries(rows)
+    } catch {
+      setEntries([])
+      setError('Could not load call history')
+    } finally {
+      setLoading(false)
+    }
   }, [currentUserId])
 
   useEffect(() => {
@@ -161,6 +173,15 @@ export function CallHistoryScreen() {
       {loading ? (
         <YStack flex={1} alignItems="center" justifyContent="center" paddingVertical="$8">
           <Spinner size="large" color={theme.brand} />
+        </YStack>
+      ) : error ? (
+        <YStack flex={1} alignItems="center" justifyContent="center" paddingHorizontal={32} gap={10}>
+          <Text fontSize={15} fontWeight="700" color={theme.text} textAlign="center">
+            {error}
+          </Text>
+          <Button tone="outline" onPress={() => void load()}>
+            Try again
+          </Button>
         </YStack>
       ) : entries.length === 0 ? (
         <YStack flex={1} alignItems="center" justifyContent="center" paddingHorizontal={32} gap={10}>

@@ -1,4 +1,5 @@
 import { supabase } from '~/lib/supabase/client'
+import { toUserFacingError } from '~/lib/errors/user-facing'
 
 export type NetworkInviteResult = {
   status: 'sent' | 'pending_signup' | string
@@ -25,7 +26,7 @@ export async function inviteNetworkByEmail(
   })
 
   if (error) {
-    return { status: 'error', error: error.message, message: error.message }
+    return { status: 'error', error: error.message, message: toUserFacingError(error, 'Please try again.') }
   }
 
   const payload = (data ?? {}) as NetworkInviteResult

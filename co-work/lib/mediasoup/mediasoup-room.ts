@@ -16,6 +16,7 @@ import {
 } from '~/co-work/lib/meeting-interpretation'
 import { mediasoupPeerUserId } from '~/co-work/lib/mediasoup/peer-identity'
 import { ProtooPeer, type ProtooWebSocketFactory } from '~/co-work/lib/mediasoup/protoo'
+import { toUserFacingError } from '~/lib/errors/user-facing'
 
 export type MediasoupConnectionState =
   | 'connecting'
@@ -1286,7 +1287,7 @@ export class MediasoupRoom {
   // ── snapshot ────────────────────────────────────────────────────────────
 
   reportError(error: unknown) {
-    this.update({ error: error instanceof Error ? error.message : String(error) })
+    this.update({ error: toUserFacingError(error, 'Please try again.') })
   }
 
   private emitPeers() {

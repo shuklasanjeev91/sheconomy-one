@@ -95,8 +95,11 @@ export function validateGroupImageFile(
 
 export function isGroupStorageUrl(url: string | null | undefined): boolean {
   if (!url) return false
+  const isPostImages =
+    url.includes('/storage/v1/object/public/post-images/') ||
+    url.includes('cloudfront.net/post-images/')
   return (
-    url.includes('/storage/v1/object/public/post-images/') &&
+    isPostImages &&
     (url.includes('/community-groups/') || url.includes('/group-avatars/') || url.includes('/group-covers/'))
   )
 }

@@ -70,8 +70,10 @@ describe('parseMeetingChatAttachmentMetadata', () => {
 })
 
 describe('sanitizeRemoteMeetingChatMessage', () => {
-  it('keeps a valid signed attachment', () => {
-    expect(sanitizeRemoteMeetingChatMessage(message(), ORIGIN).attachment?.url).toBe(SIGNED)
+  it('rewrites a valid signed attachment to CloudFront', () => {
+    expect(sanitizeRemoteMeetingChatMessage(message(), ORIGIN).attachment?.url).toBe(
+      `https://dfasp73o8frrg.cloudfront.net/chat-files/${PATH}`,
+    )
   })
 
   it('drops URLs that are not the signed URL for that file', () => {

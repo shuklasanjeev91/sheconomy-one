@@ -20,10 +20,15 @@ export function useRecommendationSentRevisit(limit = 4) {
       setLoading(false)
       return
     }
-    setLoading(true)
-    const result = await fetchOutgoingRecommendationRequests(user.id)
-    setCards(buildRecommendationSentRevisitCards(result.items, limit))
-    setLoading(false)
+    try {
+      setLoading(true)
+      const result = await fetchOutgoingRecommendationRequests(user.id)
+      setCards(buildRecommendationSentRevisitCards(result.items, limit))
+    } catch {
+      // Keep the rail usable if the fetch throws.
+    } finally {
+      setLoading(false)
+    }
   }, [limit, user?.id])
 
   useEffect(() => {

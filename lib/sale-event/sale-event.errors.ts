@@ -6,7 +6,8 @@
  * shows a human, actionable message instead of a Postgres code.
  */
 
-import { isDeveloperErrorVisible } from '~/lib/errors/user-facing'
+import { toUserFacingError } from '~/lib/errors/user-facing'
+
 /** Stable, translatable error keys for known sale failure modes. */
 export const SALE_ERROR_CODES = {
   NOT_AUTHENTICATED: 'sale/not-authenticated',
@@ -105,16 +106,12 @@ export function classifySaleError(error: unknown): SaleErrorCode {
  * Prefers a caller-supplied context prefix when the underlying error is generic.
  */
 export function toFriendlySaleError(error: unknown, fallback?: string): string {
-  if (!isDeveloperErrorVisible()) return ''
-
   if (error instanceof SaleError) return error.message
 
   const code = classifySaleError(error)
 
   if (code === SALE_ERROR_CODES.UNKNOWN) {
-    if (isSupabaseLikeError(error) && error.message) return error.message
-    if (typeof error === 'string' && error.trim()) return error
-    return fallback ?? SALE_ERROR_MESSAGES[SALE_ERROR_CODES.UNKNOWN]
+    return toUserFacingError(error, fallback ?? SALE_ERROR_MESSAGES[SALE_ERROR_CODES.UNKNOWN])
   }
 
   return SALE_ERROR_MESSAGES[code]

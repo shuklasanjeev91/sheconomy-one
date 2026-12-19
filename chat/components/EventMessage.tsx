@@ -49,12 +49,17 @@ export function EventMessage({ event, isOwn, currentUserId }: EventMessageProps)
         ? fetchEventRegistrationState(event.eventId, currentUserId)
         : Promise.resolve({ isRegistered: false }),
       fetchEventAttendeeCount(event.eventId),
-    ]).then(([state, count]) => {
-      if (cancelled) return
-      setIsRegistered(state.isRegistered)
-      setAttendees(count)
-      setLoading(false)
-    })
+    ])
+      .then(([state, count]) => {
+        if (cancelled) return
+        setIsRegistered(state.isRegistered)
+        setAttendees(count)
+        setLoading(false)
+      })
+      .catch(() => {
+        if (cancelled) return
+        setLoading(false)
+      })
     return () => {
       cancelled = true
     }

@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore
 import type { BuiltinHandlerName } from 'mediasoup-client/types'
 
 import { resolveCallAudioCapture } from '~/co-work/lib/call-audio-options'
+import { toUserFacingError } from '~/lib/errors/user-facing'
 import type {
   CameraFacing,
   MeetingDisconnectReason,
@@ -220,7 +221,7 @@ export function useMediasoupMeeting(input: {
   // ── audio quality (errors, connection banner, browser devices) ──────────
   const [error, setError] = useState<string | null>(null)
   const reportError = useCallback((cause: unknown) => {
-    setError(cause instanceof Error ? cause.message : String(cause ?? 'Something went wrong.'))
+    setError(toUserFacingError(cause, 'Something went wrong.'))
   }, [])
   const clearError = useCallback(() => setError(null), [])
   useEffect(() => {

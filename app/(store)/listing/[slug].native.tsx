@@ -5,6 +5,7 @@ import { ListingScreen } from '~/commerce/screens/ListingScreen'
 import { fetchListingDetail, fetchListingDetailById } from '~/commerce/lib/listing-loader'
 import { isUuid } from '~/commerce/lib/seo-urls'
 import { useNativeLoader } from '~/hooks/useNativeLoader'
+import { AppErrorBoundary } from '~/components/AppErrorBoundary'
 
 /**
  * Native listing detail — avoid One `useLoader` (empty/slow on device).
@@ -21,9 +22,11 @@ export default function ListingNativePage() {
   })
 
   return (
-    <ListingScreen
-      initial={data}
-      awaitingInitial={Boolean(slug) && loading && !data?.data && !data?.error}
-    />
+    <AppErrorBoundary scope="Listing">
+      <ListingScreen
+        initial={data}
+        awaitingInitial={Boolean(slug) && loading && !data?.data && !data?.error}
+      />
+    </AppErrorBoundary>
   )
 }

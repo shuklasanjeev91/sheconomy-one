@@ -93,7 +93,12 @@ export function VendorCustomersScreen() {
       return
     }
     setLoading(true)
-    void reload().finally(() => setLoading(false))
+    void reload()
+      .catch(() => {
+        setRows([])
+        setJourneys([])
+      })
+      .finally(() => setLoading(false))
   }, [shop?.id])
 
   useEffect(() => {

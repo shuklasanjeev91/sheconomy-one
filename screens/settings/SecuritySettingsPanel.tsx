@@ -85,28 +85,33 @@ export function SecuritySettingsPanel() {
 
   const refresh = useCallback(async () => {
     setLoading(true)
-    const [sessionResult, identityResult, passkeyResult] = await Promise.all([
-      listLoginSessions(),
-      listConnectedIdentities(),
-      passkeysSupported ? listPasskeys() : Promise.resolve({ passkeys: [], error: null }),
-    ])
-    if (sessionResult.error) {
-      toast.show('Could not load sessions', { tone: 'danger', message: sessionResult.error })
-    } else {
-      setSessions(sessionResult.sessions)
+    try {
+      const [sessionResult, identityResult, passkeyResult] = await Promise.all([
+        listLoginSessions(),
+        listConnectedIdentities(),
+        passkeysSupported ? listPasskeys() : Promise.resolve({ passkeys: [], error: null }),
+      ])
+      if (sessionResult.error) {
+        toast.show('Could not load sessions', { tone: 'danger', message: sessionResult.error })
+      } else {
+        setSessions(sessionResult.sessions)
+      }
+      if (identityResult.error) {
+        toast.show('Could not load connected accounts', {
+          tone: 'danger',
+          message: identityResult.error,
+        })
+      } else {
+        setIdentities(identityResult.identities)
+      }
+      if (!passkeyResult.error) {
+        setPasskeys(passkeyResult.passkeys)
+      }
+    } catch {
+      toast.show('Could not load security settings', { tone: 'danger' })
+    } finally {
+      setLoading(false)
     }
-    if (identityResult.error) {
-      toast.show('Could not load connected accounts', {
-        tone: 'danger',
-        message: identityResult.error,
-      })
-    } else {
-      setIdentities(identityResult.identities)
-    }
-    if (!passkeyResult.error) {
-      setPasskeys(passkeyResult.passkeys)
-    }
-    setLoading(false)
   }, [passkeysSupported, toast])
 
   useEffect(() => {

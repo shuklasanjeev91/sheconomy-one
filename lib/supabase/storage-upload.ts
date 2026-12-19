@@ -1,13 +1,11 @@
-import { preferCdnPublicUrl } from '~/lib/media/cdn-url'
+import { preferCdnPublicUrl, storagePathToCdnUrl, toCdnPublicUrl } from '~/lib/media/cdn-url'
 import { blockedImageMessage } from '~/lib/safety/content-screen'
-import { supabase } from '~/lib/supabase'
 
 import {
   uploadBlobWithProgress,
   uploadFilesWithAggregateProgress,
   type UploadProgressHandler,
 } from '~/lib/supabase/storage-upload-progress'
-import { scheduleStorageCdnMirror } from '~/lib/media/mirror-storage-cdn'
 
 export type { UploadProgressHandler }
 
@@ -77,9 +75,9 @@ async function blockMemberImage(
   return blockedImageMessage({ mimeType, body })
 }
 
+/** CloudFront URL for a storage object key (uploads land in S3 directly). */
 export function getStoragePublicUrl(bucket: string, path: string) {
-  const { data } = supabase.storage.from(bucket).getPublicUrl(path)
-  return preferCdnPublicUrl(bucket, data.publicUrl, path)
+  return preferCdnPublicUrl(bucket, toCdnPublicUrl(bucket, path), path)
 }
 
 export async function uploadStorageObject(
@@ -123,8 +121,6 @@ export async function uploadStorageObject(
   if (error) {
     return { data: null, error }
   }
-
-  scheduleStorageCdnMirror(bucket, path)
 
   return {
     data: {
@@ -603,25 +599,20 @@ export async function uploadShopKycDocument(
   return { data: { path, publicUrl: '' }, error: null }
 }
 
+/** CloudFront URL for a KYC document (replaces Supabase signed URLs). */
 export async function getKycDocumentSignedUrl(
   path: string,
-  expiresInSeconds = 3600,
+  _expiresInSeconds = 3600,
 ): Promise<string | null> {
-  const { data, error } = await supabase.storage
-    .from(KYC_DOC_BUCKET)
-    .createSignedUrl(path, expiresInSeconds)
-  if (error || !data?.signedUrl) return null
-  return data.signedUrl
+  if (!path?.trim()) return null
+  return storagePathToCdnUrl(KYC_DOC_BUCKET, path)
 }
 
+/** CloudFront URL for a GST document (replaces Supabase signed URLs). */
 export async function getGstDocumentSignedUrl(
   path: string,
-  expiresInSeconds = 3600,
+  _expiresInSeconds = 3600,
 ): Promise<string | null> {
-  const { data, error } = await supabase.storage
-    .from('shop-gst-documents')
-    .createSignedUrl(path, expiresInSeconds)
-
-  if (error || !data?.signedUrl) return null
-  return data.signedUrl
+  if (!path?.trim()) return null
+  return storagePathToCdnUrl('shop-gst-documents', path)
 }

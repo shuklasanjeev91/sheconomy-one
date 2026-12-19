@@ -1,7 +1,7 @@
 /** Shared cache keys for prefetch, SSR loaders, and client feed hooks. */
 export const CACHE_KEYS = {
   home: 'route:home',
-  categories: 'feed:categories:shop-by-v5',
+  categories: 'feed:categories:shop-by-v7',
   shops: 'feed:shops',
   listingFeed: (kind: string) => `feed:listings:${kind}`,
   categoryListings: (categoryId: string) => `feed:category:${categoryId}`,

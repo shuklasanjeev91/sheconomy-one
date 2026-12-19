@@ -1,4 +1,5 @@
 import { contactPickerService } from '~/lib/platform/contact-picker'
+import { toUserFacingError } from '~/lib/errors/user-facing'
 
 export type ContactProfileSuggestion = {
   fullName: string | null
@@ -44,7 +45,7 @@ export async function suggestProfileFromContacts(): Promise<{
   } catch (error) {
     return {
       suggestion: null,
-      error: error instanceof Error ? error.message : 'Could not read contacts.',
+      error: toUserFacingError(error, 'Could not read contacts.'),
     }
   }
 }

@@ -1,0 +1,15 @@
+---
+description: SHErpa sheet UI for previews, confirmation, and resume
+globs:
+  - components/ai/**
+  - providers/AiAssistProvider.tsx
+---
+
+# SHErpa frontend
+
+- Keep `AiAssistSheet` as the only assistant UI.
+- Shop and listing actions show preview cards, then Confirm / Cancel.
+- Auto-run navigation only. Cart, follow, message, and other writes need a tap
+  and confirmation.
+- Resume a waiting workflow when the sheet reopens.
+- Friendly errors only. Never show a blank sheet or raw backend text.

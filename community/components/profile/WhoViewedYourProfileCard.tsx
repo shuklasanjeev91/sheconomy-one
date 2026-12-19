@@ -23,9 +23,12 @@ import { communityRoutes } from '~/lib/routes'
 import { SHEET_SEARCH_MIN_ITEMS, filterBySearchQuery } from '~/lib/search'
 import { useAppUi } from '~/lib/theme/useAppUi'
 
-function formatViewedAt(value: string) {
+function formatViewedAt(value: string, nowMs: number | null) {
   const date = new Date(value)
-  const diff = Date.now() - date.getTime()
+  if (nowMs == null) {
+    return date.toLocaleDateString('en-IN', { month: 'short', day: 'numeric' })
+  }
+  const diff = nowMs - date.getTime()
   const minutes = Math.floor(diff / (1000 * 60))
   if (minutes < 60) return `${Math.max(minutes, 1)}m ago`
   const hours = Math.floor(minutes / 60)
@@ -50,6 +53,10 @@ export function WhoViewedYourProfileCard({
   const [loading, setLoading] = useState(false)
   const [viewers, setViewers] = useState<ProfileViewer[]>([])
   const [query, setQuery] = useState('')
+  const [nowMs, setNowMs] = useState<number | null>(null)
+  useEffect(() => {
+    setNowMs(Date.now())
+  }, [])
 
   const filteredViewers = useMemo(
     () =>
@@ -69,11 +76,17 @@ export function WhoViewedYourProfileCard({
     if (!open) return
     let active = true
     setLoading(true)
-    void fetchRecentProfileViewers(profileUserId).then((result) => {
-      if (!active) return
-      setViewers(result.items)
-      setLoading(false)
-    })
+    void fetchRecentProfileViewers(profileUserId)
+      .then((result) => {
+        if (!active) return
+        setViewers(result.items)
+        setLoading(false)
+      })
+      .catch(() => {
+        if (!active) return
+        setViewers([])
+        setLoading(false)
+      })
     return () => {
       active = false
     }
@@ -174,7 +187,7 @@ export function WhoViewedYourProfileCard({
                   ) : null}
                 </YStack>
                 <Text fontSize={12} color={ui.textMuted}>
-                  {formatViewedAt(viewer.viewedAt)}
+                  {formatViewedAt(viewer.viewedAt, nowMs)}
                 </Text>
               </XStack>
             ))}

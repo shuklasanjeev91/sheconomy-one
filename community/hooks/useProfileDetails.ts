@@ -21,11 +21,16 @@ export function useProfileDetails(userId: string | null | undefined) {
     setIsLoading(true)
     setError(null)
 
-    const { data, error: fetchError } = await fetchProfileDetails(userId)
-
-    setDetails(data)
-    setError(fetchError)
-    setIsLoading(false)
+    try {
+      const { data, error: fetchError } = await fetchProfileDetails(userId)
+      setDetails(data)
+      setError(fetchError)
+    } catch {
+      setDetails(null)
+      setError('Could not load profile details')
+    } finally {
+      setIsLoading(false)
+    }
   }, [userId])
 
   useEffect(() => {

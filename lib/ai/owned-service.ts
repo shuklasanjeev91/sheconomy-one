@@ -1,4 +1,5 @@
 import { withAiLanguage } from '~/lib/ai/language'
+import { toUserFacingError } from '~/lib/errors/user-facing'
 import { supabase } from '~/lib/supabase'
 
 export type OwnedRankKind =
@@ -19,7 +20,7 @@ const GUEST_RANK = new Set(['similar', 'frequently_bought_together'])
 
 export function readableAiError(message: string): string {
   if (/unauthorized/i.test(message)) return 'Sign in to ask about your own orders or shop.'
-  return message
+  return toUserFacingError(message, 'SHERPA is unavailable right now. Please try again.')
 }
 
 const OWNED_ACTIONS = new Set([

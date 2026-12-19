@@ -130,47 +130,52 @@ export function useSponsoredCommerce({
       return
     }
 
-    setLoading(true)
-    const result = await fetchAppAds({ placement, context: parsedContext, limit })
-    if (result.error || !result.data?.ads.length) {
-      setItems([])
-      setError(result.error)
+    try {
+      setLoading(true)
+      const result = await fetchAppAds({ placement, context: parsedContext, limit })
+      if (result.error || !result.data?.ads.length) {
+        setItems([])
+        setError(result.error)
+        setLoading(false)
+        return
+      }
+
+      const ads = result.data.ads
+      const listingIds = ads
+        .filter((ad) => ad.promoted_entity.type === 'listing')
+        .map((ad) => ad.promoted_entity.id)
+      const shopIds = ads
+        .filter((ad) => ad.promoted_entity.type === 'shop')
+        .map((ad) => ad.promoted_entity.id)
+
+      const [listings, shopsResult] = await Promise.all([
+        fetchListingsByIds(listingIds),
+        shopIds.length
+          ? getPublicShops({ shopIds }, { limit: shopIds.length })
+          : Promise.resolve({ data: { items: [] as ShopSummary[], count: 0, hasMore: false }, error: null }),
+      ])
+      const listingsById = new Map(listings.map((listing) => [listing.id, listing]))
+      const shopsById = new Map((shopsResult.data?.items ?? []).map((shop) => [shop.id, shop]))
+
+      setItems(
+        ads.flatMap((ad): SponsoredCommerceItem[] => {
+          if (ad.promoted_entity.type === 'listing') {
+            const listing = listingsById.get(ad.promoted_entity.id)
+            return listing ? [{ kind: 'listing', ad, entityId: ad.promoted_entity.id, listing }] : []
+          }
+          if (ad.promoted_entity.type === 'shop') {
+            const shop = shopsById.get(ad.promoted_entity.id)
+            return shop ? [{ kind: 'shop', ad, entityId: ad.promoted_entity.id, shop }] : []
+          }
+          return []
+        }),
+      )
+      setError(shopsResult.error)
+    } catch {
+      // Keep the rail usable if the fetch throws.
+    } finally {
       setLoading(false)
-      return
     }
-
-    const ads = result.data.ads
-    const listingIds = ads
-      .filter((ad) => ad.promoted_entity.type === 'listing')
-      .map((ad) => ad.promoted_entity.id)
-    const shopIds = ads
-      .filter((ad) => ad.promoted_entity.type === 'shop')
-      .map((ad) => ad.promoted_entity.id)
-
-    const [listings, shopsResult] = await Promise.all([
-      fetchListingsByIds(listingIds),
-      shopIds.length
-        ? getPublicShops({ shopIds }, { limit: shopIds.length })
-        : Promise.resolve({ data: { items: [] as ShopSummary[], count: 0, hasMore: false }, error: null }),
-    ])
-    const listingsById = new Map(listings.map((listing) => [listing.id, listing]))
-    const shopsById = new Map((shopsResult.data?.items ?? []).map((shop) => [shop.id, shop]))
-
-    setItems(
-      ads.flatMap((ad): SponsoredCommerceItem[] => {
-        if (ad.promoted_entity.type === 'listing') {
-          const listing = listingsById.get(ad.promoted_entity.id)
-          return listing ? [{ kind: 'listing', ad, entityId: ad.promoted_entity.id, listing }] : []
-        }
-        if (ad.promoted_entity.type === 'shop') {
-          const shop = shopsById.get(ad.promoted_entity.id)
-          return shop ? [{ kind: 'shop', ad, entityId: ad.promoted_entity.id, shop }] : []
-        }
-        return []
-      }),
-    )
-    setError(shopsResult.error)
-    setLoading(false)
   }, [contextKey, parsedContext, enabled, limit, placement])
 
   useEffect(() => {

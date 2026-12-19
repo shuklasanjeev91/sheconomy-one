@@ -20,9 +20,14 @@ export function useRecentMeetingRevisit(limit = 4) {
       return
     }
     setLoading(true)
-    const next = await fetchRecentMeetingRevisitCards(codes, limit)
-    setCards(next)
-    setLoading(false)
+    try {
+      const next = await fetchRecentMeetingRevisitCards(codes, limit)
+      setCards(next)
+    } catch {
+      setCards([])
+    } finally {
+      setLoading(false)
+    }
   }, [codes, limit])
 
   useEffect(() => {

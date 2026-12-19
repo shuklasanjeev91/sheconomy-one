@@ -27,6 +27,7 @@ import { captureImage, pickImages, type PickedImage } from '~/lib/media/pick-ima
 import { appRoutes } from '~/lib/routes'
 import { useAppUi } from '~/lib/theme/useAppUi'
 import { useSupabase } from '~/providers/SupabaseProvider'
+import { toUserFacingError } from '~/lib/errors/user-facing'
 
 type VisualPreviewSheetProps = {
   open: boolean
@@ -152,7 +153,7 @@ export function VisualPreviewSheet({
       toast.show(isTryOn ? 'Try-on ready' : 'Room preview ready', { tone: 'success' })
     } catch (error) {
       const message =
-        error instanceof Error ? error.message : 'Could not generate preview. Please try again.'
+        toUserFacingError(error, 'Could not generate preview. Please try again.')
       if (/paid Google AI Studio plan/i.test(message)) {
         setErrorMessage(null)
         setStatus(null)

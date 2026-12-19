@@ -8,7 +8,7 @@ describe('toFriendlyCheckoutError', () => {
   })
 
   it('keeps short human edge-function messages', () => {
-    expect(toFriendlyCheckoutError('Cart item unavailable')).toBe('Cart item unavailable')
+    expect(toFriendlyCheckoutError('Cart item unavailable')).toMatch(/no longer available/i)
   })
 
   it('maps network failures', () => {

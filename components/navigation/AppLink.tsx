@@ -66,7 +66,7 @@ function PressableLinkShell({
       cursor="pointer"
       onPress={onPress}
       role="link"
-      accessibilityRole="link"
+      {...(Platform.OS === 'web' ? null : { accessibilityRole: 'link' as const })}
       pressStyle={{ opacity: 0.85 }}
     >
       {children}
@@ -109,7 +109,9 @@ function renderAsChildPressable(
     },
     cursor: child.props.cursor ?? 'pointer',
     role: child.props.role ?? 'link',
-    accessibilityRole: child.props.accessibilityRole ?? 'link',
+    ...(Platform.OS === 'web'
+      ? null
+      : { accessibilityRole: child.props.accessibilityRole ?? 'link' }),
   } as Partial<typeof child.props>)
 }
 

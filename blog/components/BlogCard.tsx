@@ -1,4 +1,4 @@
-import { CmsCoverImage } from '~/app/admin/components/CmsCoverImage'
+import { CmsCoverImage } from '~/features/admin/components/CmsCoverImage'
 import { Badge, Icons, Text, XStack, YStack } from '~/components/ui'
 import { getShadowStyle, radius } from '~/config/tokens'
 import { getContentCoverUrl, getContentTeaser, type CmsContentDetail } from '~/lib/cms'

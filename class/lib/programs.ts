@@ -1,4 +1,6 @@
 import { supabase } from '~/lib/supabase/client'
+import { isUuid } from '~/commerce/lib/seo-urls'
+import { safeDecodeURIComponent } from '~/lib/url/safe-decode'
 
 import { BRAND_NAME } from '~/config/brand'
 
@@ -591,6 +593,7 @@ export async function fetchEnrolledPrograms(
 export async function fetchProgramBySlug(
   slug: string,
 ): Promise<{ program: Program | null; error: string | null }> {
+  slug = safeDecodeURIComponent(slug, slug)
   const bySlug = await supabase
     .from('programs')
     .select(PROGRAM_SELECT)
@@ -603,12 +606,14 @@ export async function fetchProgramBySlug(
     return { program: program ?? null, error: null }
   }
 
-  const byId = await supabase
-    .from('programs')
-    .select(PROGRAM_SELECT)
-    .eq('id', slug)
-    .not('published_at', 'is', null)
-    .maybeSingle()
+  const byId = isUuid(slug)
+    ? await supabase
+        .from('programs')
+        .select(PROGRAM_SELECT)
+        .eq('id', slug)
+        .not('published_at', 'is', null)
+        .maybeSingle()
+    : { data: null, error: null }
 
   if (byId.error) {
     return { program: null, error: byId.error.message }

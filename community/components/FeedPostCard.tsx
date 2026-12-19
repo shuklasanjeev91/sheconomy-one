@@ -60,10 +60,15 @@ import { CongratulateSheet } from '~/community/components/CongratulateSheet'
 
 import { BRAND_MEMBER_LABEL } from '~/config/brand'
 
-function formatPostTime(value: string | null) {
+function formatPostTime(value: string | null, nowMs: number | null) {
   if (!value) return ''
   const date = new Date(value)
-  const diff = Date.now() - date.getTime()
+  // First paint (SSR + hydration) uses a stable calendar date so timestamps
+  // don't drift between server HTML and the client clock.
+  if (nowMs == null) {
+    return date.toLocaleDateString('en-IN', { month: 'short', day: 'numeric' })
+  }
+  const diff = nowMs - date.getTime()
   const minutes = Math.floor(diff / (1000 * 60))
   if (minutes < 60) return `${Math.max(minutes, 1)}m`
   const hours = Math.floor(minutes / 60)
@@ -71,6 +76,14 @@ function formatPostTime(value: string | null) {
   const days = Math.floor(hours / 24)
   if (days < 7) return `${days}d`
   return date.toLocaleDateString('en-IN', { month: 'short', day: 'numeric' })
+}
+
+function useHydratedNow() {
+  const [nowMs, setNowMs] = useState<number | null>(null)
+  useEffect(() => {
+    setNowMs(Date.now())
+  }, [])
+  return nowMs
 }
 
 type FeedPostCardProps = {
@@ -114,6 +127,7 @@ export const FeedPostCard = memo(function FeedPostCard({
   const communityUi = useCommunityUi()
   const { user } = useSupabase()
   const themeName = useThemeName()
+  const nowMs = useHydratedNow()
   const [congratulateOpen, setCongratulateOpen] = useState(false)
   const postSurface = useMemo(
     () =>
@@ -341,12 +355,12 @@ export const FeedPostCard = memo(function FeedPostCard({
                     cursor="pointer"
                     hoverStyle={{ color: communityUi.brand, textDecorationLine: 'underline' }}
                   >
-                    {formatPostTime(post.created_at)}
+                    {formatPostTime(post.created_at, nowMs)}
                   </Text>
                 </AppLink>
               ) : (
                 <Text fontSize={12} color={communityUi.textSubtle}>
-                  {formatPostTime(post.created_at)}
+                  {formatPostTime(post.created_at, nowMs)}
                 </Text>
               )}
               <Text fontSize={12} color={communityUi.textSubtle}>
@@ -921,8 +935,9 @@ function PostActionButton({
   )
 }
 
-function pollTimeLeft(expiresAt: string): string {
-  const diff = new Date(expiresAt).getTime() - Date.now()
+function pollTimeLeft(expiresAt: string, nowMs: number | null): string {
+  if (nowMs == null) return 'Results pending'
+  const diff = new Date(expiresAt).getTime() - nowMs
   if (diff <= 0) return 'Final results'
   const days = Math.floor(diff / (1000 * 60 * 60 * 24))
   if (days >= 1) return `${days}d left`
@@ -942,6 +957,7 @@ function PollBlock({ poll, onRequireAuth }: { poll: CommunityPoll; onRequireAuth
   const communityUi = useCommunityUi()
   const { user } = useSupabase()
   const toast = useAppToast()
+  const nowMs = useHydratedNow()
   const [pending, setPending] = useState(false)
   const [state, setState] = useState<PollState>({
     options: poll.options.map((option) => ({ id: option.id, text: option.text, votes: option.votes })),
@@ -1049,7 +1065,7 @@ function PollBlock({ poll, onRequireAuth }: { poll: CommunityPoll; onRequireAuth
         })}
       </YStack>
       <Text fontSize={12} color={communityUi.textMuted}>
-        {state.totalVotes} {state.totalVotes === 1 ? 'vote' : 'votes'} · {pollTimeLeft(poll.expiresAt)}
+        {state.totalVotes} {state.totalVotes === 1 ? 'vote' : 'votes'} · {pollTimeLeft(poll.expiresAt, nowMs)}
       </Text>
     </YStack>
   )
@@ -1083,11 +1099,16 @@ function PostEventCard({
     let cancelled = false
     const soft = hasPostEventRsvpState(post.id)
     if (!soft) setIsLoading(true)
-    void ensurePostEventRsvpState(user.id, post.id).then((state) => {
-      if (cancelled) return
-      setIsRsvped(state.isGoing)
-      setIsLoading(false)
-    })
+    void ensurePostEventRsvpState(user.id, post.id)
+      .then((state) => {
+        if (cancelled) return
+        setIsRsvped(state.isGoing)
+        setIsLoading(false)
+      })
+      .catch(() => {
+        if (cancelled) return
+        setIsLoading(false)
+      })
     return () => {
       cancelled = true
     }
@@ -1191,6 +1212,7 @@ function OriginalPostEmbed({
   commerceSource: CommunityCommerceSource
 }) {
   const communityUi = useCommunityUi()
+  const nowMs = useHydratedNow()
   const originalHref = communityRoutes.post(original.id)
 
   return (
@@ -1226,7 +1248,7 @@ function OriginalPostEmbed({
               </Text>
             ) : null}
             <Text fontSize={12} color={communityUi.textSubtle}>
-              {formatPostTime(original.createdAt)}
+              {formatPostTime(original.createdAt, nowMs)}
             </Text>
           </YStack>
         </XStack>

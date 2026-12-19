@@ -35,6 +35,7 @@ import {
 } from '~/components/ui'
 import { useSupabase } from '~/providers/SupabaseProvider'
 import { useAppUi } from '~/lib/theme/useAppUi'
+import { toUserFacingError } from '~/lib/errors/user-facing'
 
 type ShopSettingsPanelProps = {
   shop: VendorShop
@@ -130,7 +131,7 @@ export function ShopSettingsPanel({ shop, onUpdated }: ShopSettingsPanelProps) {
         setIsSaving(false)
         toast.show('Logo upload failed', {
           tone: 'danger',
-          message: error instanceof Error ? error.message : 'Try again.',
+          message: toUserFacingError(error, 'Try again.'),
         })
         return
       }

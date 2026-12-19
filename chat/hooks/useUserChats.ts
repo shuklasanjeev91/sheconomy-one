@@ -46,10 +46,15 @@ export function useUserChats(userId: string | null | undefined) {
       if (mode === 'initial' && !hasChatsRef.current) setIsLoading(true)
       else if (mode === 'refresh') setIsRefreshing(true)
 
-      const result = await loadChatListCached(userId, { force: force || mode === 'initial' })
-      applyCache(result)
-      setIsLoading(false)
-      setIsRefreshing(false)
+      try {
+        const result = await loadChatListCached(userId, { force: force || mode === 'initial' })
+        applyCache(result)
+      } catch {
+        setError('Could not load chats')
+      } finally {
+        setIsLoading(false)
+        setIsRefreshing(false)
+      }
     },
     [applyCache, cacheKey, userId],
   )

@@ -349,6 +349,116 @@ function detectIntent(product: AiProduct, message: string): Intent {
   return 'general'
 }
 
+type SherpaAgent =
+  | 'customer_support'
+  | 'shopping'
+  | 'vendor_support'
+  | 'vendor_growth'
+  | 'community'
+  | 'chat_cowork'
+
+const SHERPA_AGENT_META: Record<SherpaAgent, { label: string; focus: string }> = {
+  customer_support: { label: 'Customer Support', focus: 'Orders, refunds, payments' },
+  shopping: { label: 'Shopping Agent', focus: 'Search, discovery, recommendations' },
+  vendor_support: { label: 'Vendor Support', focus: 'Shop, listings, KYC, payouts' },
+  vendor_growth: { label: 'Vendor Growth', focus: 'Sales, marketing, pricing' },
+  community: { label: 'Community Agent', focus: 'Posts, jobs, events, network' },
+  chat_cowork: { label: 'Chat & Co-Work', focus: 'Messages, meetings, classes' },
+}
+
+function wantsHumanHandoff(message: string): boolean {
+  return /\b(human|real person|live agent|talk to (?:a )?(?:person|human|agent|someone|support)|customer care|support ticket|contact support|human support|speak to (?:support|someone)|need a person)\b/i.test(
+    message,
+  )
+}
+
+function isSherpaAgent(value: unknown): value is SherpaAgent {
+  return (
+    value === 'customer_support' ||
+    value === 'shopping' ||
+    value === 'vendor_support' ||
+    value === 'vendor_growth' ||
+    value === 'community' ||
+    value === 'chat_cowork'
+  )
+}
+
+function routeSherpaAgent(intent: Intent, product: AiProduct, message: string): SherpaAgent {
+  const lower = message.toLowerCase()
+  if (
+    (intent === 'seller' || product === 'shop') &&
+    /\b(ads?|advertis|marketing|promo(?:te|tion)?|discount|coupon|pricing|boost sales|grow|conversion)\b/.test(
+      lower,
+    )
+  ) {
+    return 'vendor_growth'
+  }
+  if (intent === 'seller') return 'vendor_support'
+  return routeSherpaAgentFromIntent(intent, product)
+}
+
+function routeSherpaAgentFromIntent(intent: Intent, product: AiProduct): SherpaAgent {
+  if (
+    intent === 'orders' ||
+    intent === 'returns' ||
+    intent === 'cart' ||
+    intent === 'favorites' ||
+    intent === 'addresses' ||
+    intent === 'wallet_buyer' ||
+    intent === 'payment_failed'
+  ) {
+    return 'customer_support'
+  }
+  if (
+    intent === 'shop_buy' ||
+    intent === 'product_info' ||
+    intent === 'following_shops' ||
+    intent === 'group_order' ||
+    intent === 'try_on'
+  ) {
+    return 'shopping'
+  }
+  if (intent === 'seller') return 'vendor_support'
+  if (
+    intent === 'community_network' ||
+    intent === 'community_jobs' ||
+    intent === 'community_post' ||
+    intent === 'community_events' ||
+    intent === 'community_groups' ||
+    intent === 'community_pages' ||
+    intent === 'community_stories' ||
+    intent === 'community_analytics' ||
+    intent === 'community_articles'
+  ) {
+    return 'community'
+  }
+  if (
+    intent === 'chat' ||
+    intent === 'chat_calls' ||
+    intent === 'class' ||
+    intent === 'class_media' ||
+    intent === 'cowork'
+  ) {
+    return 'chat_cowork'
+  }
+  if (product === 'shop') return 'vendor_support'
+  if (product === 'community') return 'community'
+  if (product === 'chat' || product === 'class' || product === 'cowork') return 'chat_cowork'
+  if (product === 'account') return 'customer_support'
+  return 'shopping'
+}
+
+function listingIdsFromFacts(facts: string[]): string[] {
+  const matchFact = facts.find((f) => f.startsWith('Matching marketplace listings:'))
+  if (!matchFact) return []
+  const ids: string[] = []
+  for (const part of matchFact.replace(/^Matching marketplace listings:\s*/, '').split(';')) {
+    const id = part.match(/\bid[=:]?\s*([0-9a-f-]{8,})/i)?.[1]
+    if (id) ids.push(id)
+  }
+  return ids.slice(0, 4)
+}
+
 function resolveEffectiveProduct(product: AiProduct, intent: Intent, shoppingQuery: string | null): AiProduct {
   if (
     shoppingQuery ||
@@ -589,6 +699,47 @@ function expandSearchTerms(query: string): string[] {
   return [...terms].filter(Boolean).slice(0, 8)
 }
 
+type ListingSearchRow = {
+  id: string
+  title: string
+  slug: string
+  price: number | string | null
+  currency?: string | null
+  listing_metadata?: unknown
+}
+
+function listingSellingPrice(row: {
+  price?: number | string | null
+  listing_metadata?: unknown
+}): number | null {
+  const price = Number(row.price)
+  if (!Number.isFinite(price)) return null
+  const meta =
+    row.listing_metadata && typeof row.listing_metadata === 'object'
+      ? (row.listing_metadata as Record<string, unknown>)
+      : {}
+  const sale = Number(meta.sale_price)
+  const startsAt = String(meta.sale_start_at ?? '').trim()
+  const endsAt = String(meta.sale_end_at ?? '').trim()
+  if (!Number.isFinite(sale) || sale < 0 || sale >= price) return price
+  const now = Date.now()
+  const start = startsAt ? Date.parse(startsAt) : null
+  const end = endsAt ? Date.parse(endsAt) : null
+  if (start != null && Number.isNaN(start)) return price
+  if (end != null && Number.isNaN(end)) return price
+  if (start == null && end == null) return price
+  if (start != null && now < start) return price
+  if (end != null && now > end) return price
+  return sale
+}
+
+function listingPriceFact(row: ListingSearchRow): string {
+  const amount = listingSellingPrice(row)
+  const currency = (row.currency || 'INR').toUpperCase()
+  if (amount == null) return 'price —'
+  return `${currency} ${amount}`
+}
+
 async function searchListingsForQuery(
   service: SupabaseClient,
   query: string,
@@ -598,7 +749,7 @@ async function searchListingsForQuery(
     maxPrice?: number | null
     listingType?: string | null
   },
-): Promise<Array<{ id: string; title: string; slug: string; price: number | string | null }>> {
+): Promise<ListingSearchRow[]> {
   const trimmed = query.trim()
   if (!trimmed) return []
   const limit = options?.limit ?? 8
@@ -619,15 +770,13 @@ async function searchListingsForQuery(
     if (ids.length) {
       const { data: listings } = await service
         .from('listings')
-        .select('id, title, slug, price')
+        .select('id, title, slug, price, currency, listing_metadata')
         .in('id', ids)
         .eq('is_active', true)
       const byId = new Map((listings ?? []).map((row) => [row.id, row]))
       return ids
         .map((id) => byId.get(id))
-        .filter((row): row is { id: string; title: string; slug: string; price: number | string | null } =>
-          Boolean(row?.slug && row?.title),
-        )
+        .filter((row): row is ListingSearchRow => Boolean(row?.slug && row?.title))
     }
   }
 
@@ -638,7 +787,7 @@ async function searchListingsForQuery(
   const orFilter = terms.map((t) => `title.ilike.%${t.replace(/[%_,]/g, '')}%`).join(',')
   const { data, error } = await service
     .from('listings')
-    .select('id, title, slug, price')
+    .select('id, title, slug, price, currency, listing_metadata')
     .eq('is_active', true)
     .or(orFilter)
     .order('created_at', { ascending: false })
@@ -660,6 +809,16 @@ async function buildGrounding(
 ) {
   const facts: string[] = [`Caller product context: ${product}`]
   if (context.listing_id) facts.push(`Current listing id: ${String(context.listing_id)}`)
+  if (context.listing_title) facts.push(`Current listing title: ${String(context.listing_title)}`)
+  const listingPriceLabel =
+    typeof context.listing_price_label === 'string' ? context.listing_price_label.trim() : ''
+  if (listingPriceLabel) {
+    facts.push(`Current listing price shown to the shopper: ${listingPriceLabel}`)
+  } else if (context.listing_price != null && context.listing_price !== '') {
+    facts.push(
+      `Current listing price shown to the shopper: ${String(context.listing_price)} ${String(context.listing_currency ?? 'INR')}`,
+    )
+  }
   if (context.shop_id) facts.push(`Current shop id: ${String(context.shop_id)}`)
   if (context.meeting_id) facts.push(`Current meeting id: ${String(context.meeting_id)}`)
   if (context.route) facts.push(`Route: ${String(context.route)}`)
@@ -673,7 +832,7 @@ async function buildGrounding(
         `Matching marketplace listings: ${matches
           .map(
             (l) =>
-              `${l.title} (₹${l.price ?? '—'}) → /listing/${l.slug}`,
+              `${l.title} (${listingPriceFact(l)}) id=${l.id} → /listing/${l.slug}`,
           )
           .join('; ')}`,
       )
@@ -688,23 +847,23 @@ async function buildGrounding(
   if (context.listing_id) {
     const { data: listing } = await service
       .from('listings')
-      .select('id, title, stock, price, shop_id, is_active')
+      .select('id, title, stock, price, currency, listing_metadata, shop_id, is_active')
       .eq('id', String(context.listing_id))
       .maybeSingle()
     if (listing) {
       facts.push(
-        `Listing: ${listing.title} (stock ${listing.stock ?? 'n/a'}, price ${listing.price}, active ${listing.is_active})`,
+        `Listing: ${listing.title} (stock ${listing.stock ?? 'n/a'}, price ${listingPriceFact(listing)}, active ${listing.is_active})`,
       )
     }
   } else if (context.listing_slug) {
     const { data: listing } = await service
       .from('listings')
-      .select('id, title, stock, price, shop_id, is_active')
+      .select('id, title, stock, price, currency, listing_metadata, shop_id, is_active')
       .eq('slug', String(context.listing_slug))
       .maybeSingle()
     if (listing) {
       facts.push(
-        `Listing: ${listing.title} (id ${listing.id}, stock ${listing.stock ?? 'n/a'}, price ${listing.price})`,
+        `Listing: ${listing.title} (id ${listing.id}, stock ${listing.stock ?? 'n/a'}, price ${listingPriceFact(listing)})`,
       )
     }
   }
@@ -730,14 +889,17 @@ async function buildGrounding(
   if (product === 'commerce') {
     const { data: trending } = await service
       .from('listings')
-      .select('title, slug, price')
+      .select('title, slug, price, listing_metadata')
       .eq('is_active', true)
       .order('created_at', { ascending: false })
       .limit(4)
     if (trending?.length) {
       facts.push(
         `Fresh marketplace picks: ${trending
-          .map((l) => `${l.title} (₹${l.price ?? '—'}) → /listing/${l.slug}`)
+          .map((l) => {
+            const amount = listingSellingPrice(l)
+            return `${l.title} (₹${amount ?? l.price ?? '—'}) → /listing/${l.slug}`
+          })
           .join('; ')}`,
       )
     }
@@ -960,7 +1122,9 @@ function fallbackReply(product: AiProduct, message: string, facts: string[]): st
     if (matchFact) {
       return [
         `Great — here are live marketplace picks for “${shoppingQuery}”:`,
-        matchFact.replace(/^Matching marketplace listings:\s*/, ''),
+        matchFact
+          .replace(/^Matching marketplace listings:\s*/, '')
+          .replace(/\s+id=[0-9a-f-]+/gi, ''),
         'Open Search to see all matches, then checkout from Cart.',
       ].join(' ')
     }
@@ -2761,6 +2925,9 @@ Deno.serve(async (req) => {
       let sessionId = typeof body.sessionId === 'string' ? body.sessionId : null
       const shoppingQuery = extractShoppingQuery(message)
       const intent = detectIntent(product, message)
+      const requestedAgent = isSherpaAgent(context.sherpa_agent) ? context.sherpa_agent : null
+      const agent = requestedAgent ?? routeSherpaAgent(intent, product, message)
+      const humanHandoff = wantsHumanHandoff(message) || context.human_handoff === true
       const effectiveProduct = resolveEffectiveProduct(product, intent, shoppingQuery)
       const scheduleRequested = wantsScheduleMeeting(message)
       const timeZone =
@@ -2801,7 +2968,11 @@ Deno.serve(async (req) => {
       const scheduleHref = meetingDraft
         ? `/co-work/schedule?prompt=${encodeURIComponent(message.slice(0, 240))}`
         : '/co-work/schedule'
+      const listingIds = listingIdsFromFacts(facts)
       const deepLinks = [
+        ...(humanHandoff
+          ? [{ label: 'Talk to support', href: helpHref(product === 'shop' ? 'shop' : effectiveProduct) }]
+          : []),
         ...listingLinks,
         ...(meetingDraft
           ? [{ label: 'Create this meeting', href: scheduleHref }]
@@ -2812,7 +2983,9 @@ Deno.serve(async (req) => {
           arr.findIndex((other) => other.href === link.href && other.label === link.label) === index,
       )
       const systemPrompt = [
-        'You are SHERPA — a warm shopping and product guide inside SHEconomy (Marketplace, Community, Manage Shop, Chat, Class, and Co-Work).',
+        'You are SHERPA — one unified assistant for SHEconomy. Keep one conversation, shared identity, and shared context.',
+        `Orchestrator routed this turn to the ${SHERPA_AGENT_META[agent].label} agent (${SHERPA_AGENT_META[agent].focus}). Answer in that specialty while staying helpful across Marketplace, Community, Manage Shop, Chat, Class, and Co-Work.`,
+        'Use the shared SHEconomy services behind the scenes: permissions, search, commerce, notifications, analytics, and human handoff.',
         'Sound helpful and human: short plain sentences, everyday words, no jargon or URL dumps.',
         'Answer in 2–5 short sentences. Lead with the useful answer, then one clear next step.',
         'Name screens the way members see them (Orders, Cart, Favorites, Manage shop, Community, Chat, Class, Co-Work). Deep links already carry the paths — do not paste raw URLs.',
@@ -2820,11 +2993,15 @@ Deno.serve(async (req) => {
         'Use grounding facts for personalization. Never invent order numbers, stock, prices, meetings, or listings not in the facts.',
         'On a listing, stay on that product unless the user clearly asks to leave it.',
         'Prefer concrete next steps. Never ask for passwords or full payment card numbers.',
+        humanHandoff
+          ? 'The user asked for a human. Acknowledge that, keep helping with what you can, and send them to Help & Support so a person can take over.'
+          : '',
         languageDirective(context, body),
         scheduleRequested
           ? 'The user wants to SCHEDULE a Co-Work meeting. Use the Suggested meeting draft fact. Tell them the drafted title/time and send them to Co-Work → Schedule (Create with AI). Do not reply that there are no upcoming meetings as the only answer.'
           : '',
         `Detected intent: ${intent}.`,
+        `Routed agent: ${agent}.`,
         `Product focus: ${effectiveProduct}.`,
         productPlaybook(effectiveProduct),
         `Grounding facts:\n- ${facts.join('\n- ')}`,
@@ -2865,7 +3042,7 @@ Deno.serve(async (req) => {
         session_id: sessionId,
         role: 'user',
         content: message,
-        metadata: { product: effectiveProduct, shoppingQuery, intent, scheduleRequested, context },
+        metadata: { product: effectiveProduct, shoppingQuery, intent, agent, humanHandoff, scheduleRequested, context },
       })
 
       const { data: history } = await supabase
@@ -2915,6 +3092,9 @@ Deno.serve(async (req) => {
           product: effectiveProduct,
           shoppingQuery,
           intent,
+          agent,
+          humanHandoff,
+          listingIds,
           scheduleRequested,
           meetingDraft,
           usedFallback,
@@ -2938,11 +3118,15 @@ Deno.serve(async (req) => {
         sessionId,
         answer,
         deepLinks,
+        listingIds,
         usedFallback,
         fallbackReason,
         geminiError: usedFallback ? completion.error : null,
         meetingDraft,
         product: effectiveProduct,
+        agent,
+        intent,
+        humanHandoff,
       })
     }
 

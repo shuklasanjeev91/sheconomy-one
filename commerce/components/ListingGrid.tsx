@@ -19,6 +19,11 @@ type ListingGridProps = {
   compact?: boolean
   personalize?: boolean
   showQuickAdd?: boolean
+  /**
+   * How many organic cards (from the start) get LCP-priority images.
+   * Keep low (0–2) so grids don't drown the page LCP candidate.
+   */
+  priorityCount?: number
   /** Forwarded to each organic card (e.g. close SHERPA then navigate). */
   onOpenListing?: (listing: ListingSummary) => void
   sponsoredItems?: SponsoredCommerceItem[]
@@ -70,6 +75,7 @@ export function ListingGrid({
   compact,
   personalize = true,
   showQuickAdd,
+  priorityCount = 0,
   onOpenListing,
   sponsoredItems = [],
   onSponsoredEvent,
@@ -104,6 +110,17 @@ export function ListingGrid({
     [sponsoredItems, visibleListings],
   )
 
+  const priorityByKey = useMemo(() => {
+    const flags = new Map<string, boolean>()
+    let organicIndex = 0
+    for (const entry of mixedListings) {
+      if (entry.kind !== 'organic') continue
+      flags.set(entry.key, organicIndex < priorityCount)
+      organicIndex += 1
+    }
+    return flags
+  }, [mixedListings, priorityCount])
+
   if (Platform.OS === 'web') {
     const gridStyle: CSSProperties = {
       display: 'grid',
@@ -121,6 +138,7 @@ export function ListingGrid({
                 listing={entry.item}
                 compact={compact}
                 showQuickAdd={showQuickAdd}
+                priority={priorityByKey.get(entry.key) === true}
                 onOpen={onOpenListing}
               />
             ) : (
@@ -151,6 +169,7 @@ export function ListingGrid({
               listing={entry.item}
               compact={compact}
               showQuickAdd={showQuickAdd}
+              priority={priorityByKey.get(entry.key) === true}
               onOpen={onOpenListing}
             />
           ) : (

@@ -82,10 +82,15 @@ export function EventPickerSheet({ open, onOpenChange, currentUserId, onPick }: 
     setMode('pick')
     setQuery('')
     setLoading(true)
-    fetchUpcomingEvents(0).then((result) => {
-      setEvents(result.items)
-      setLoading(false)
-    })
+    fetchUpcomingEvents(0)
+      .then((result) => {
+        setEvents(result.items)
+        setLoading(false)
+      })
+      .catch(() => {
+        setEvents([])
+        setLoading(false)
+      })
   }, [open])
 
   function resetCreate() {

@@ -16,6 +16,7 @@ import {
   type CalendarProvider,
 } from '~/lib/calendar/connections'
 import { openExternalUrl } from '~/lib/platform/openUrl'
+import { toUserFacingError } from '~/lib/errors/user-facing'
 
 const PROVIDERS: CalendarProvider[] = ['google', 'microsoft']
 
@@ -87,7 +88,7 @@ export function CalendarConnectionsPanel({
         message: 'Authorize access, then return here. New meetings sync automatically.',
       })
     } catch (error) {
-      const message = error instanceof Error ? error.message : 'Try again later.'
+      const message = toUserFacingError(error, 'Try again later.')
       if (/not configured/i.test(message)) {
         const opened = await openExternalUrl(calendarConnectFallbackUrl(provider, event))
         if (opened) {
@@ -124,7 +125,7 @@ export function CalendarConnectionsPanel({
     } catch (error) {
       toast.show(`Could not disconnect ${calendarProviderLabel(provider)}`, {
         tone: 'danger',
-        message: error instanceof Error ? error.message : 'Try again later.',
+        message: toUserFacingError(error, 'Try again later.'),
       })
     } finally {
       setBusyProvider(null)

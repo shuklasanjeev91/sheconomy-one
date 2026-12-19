@@ -3,7 +3,7 @@ import { Platform, StyleSheet, Text as RNText, View } from 'react-native'
 import { RnPressable as Pressable } from '~/co-work/components/RnPressable'
 
 import { logger } from '~/lib/api'
-import { isDeveloperErrorVisible } from '~/lib/errors/user-facing'
+import { isDeveloperErrorVisible, toUserFacingError } from '~/lib/errors/user-facing'
 import { appRoutes } from '~/lib/routes'
 import { replaceApp } from '~/lib/platform/navigate'
 
@@ -195,6 +195,7 @@ export class AppErrorBoundary extends Component<Props, State> {
       logger.warn('Recovered from benign DOM mutation error', {
         scope: this.props.scope,
         message: error.message,
+        userMessage: toUserFacingError(error, 'Please try again.'),
         componentStack: info.componentStack,
         platform: Platform.OS,
       })
@@ -212,6 +213,7 @@ export class AppErrorBoundary extends Component<Props, State> {
       scope: this.props.scope,
       supportRef,
       message: error.message,
+      userMessage: toUserFacingError(error, 'Please try again.'),
       stack: error.stack,
       componentStack: info.componentStack,
       platform: Platform.OS,

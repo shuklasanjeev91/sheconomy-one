@@ -4,6 +4,7 @@ import { logAdminClientAction } from '~/lib/admin/ops'
 import { supabase } from '~/lib/supabase/client'
 import { Button, Spinner, Text, XStack, YStack, useAppToast } from '~/components/ui'
 import { useAppUi } from '~/lib/theme/useAppUi'
+import { toUserFacingError } from '~/lib/errors/user-facing'
 
 type DisputeRow = {
   id: string
@@ -40,21 +41,26 @@ export default function AdminDisputesPage() {
 
   const load = useCallback(async () => {
     setLoading(true)
-    const { data, error } = await supabase
-      .from('order_issues')
-      .select(
-        'id, order_id, issue_type, issue_title, issue_priority, status, created_at, sla_due_at, first_response_at, orders(order_number)',
-      )
-      .is('closed_at', null)
-      .order('sla_due_at', { ascending: true, nullsFirst: false })
-      .limit(100)
-    setLoading(false)
-    if (error) {
-      toast.show('Could not load disputes', { tone: 'danger', message: error.message })
-      return
+    try {
+      const { data, error } = await supabase
+        .from('order_issues')
+        .select(
+          'id, order_id, issue_type, issue_title, issue_priority, status, created_at, sla_due_at, first_response_at, orders(order_number)',
+        )
+        .is('closed_at', null)
+        .order('sla_due_at', { ascending: true, nullsFirst: false })
+        .limit(100)
+      if (error) {
+        toast.show('Could not load disputes', { tone: 'danger', message: toUserFacingError(error, 'Please try again.') })
+        return
+      }
+      setRows((data as DisputeRow[]) ?? [])
+      void logAdminClientAction('admin.view_disputes_queue', { count: data?.length ?? 0 })
+    } catch (error) {
+      toast.show('Could not load disputes', { tone: 'danger', message: toUserFacingError(error, 'Please try again.') })
+    } finally {
+      setLoading(false)
     }
-    setRows((data as DisputeRow[]) ?? [])
-    void logAdminClientAction('admin.view_disputes_queue', { count: data?.length ?? 0 })
   }, [toast])
 
   useEffect(() => {

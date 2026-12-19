@@ -12,6 +12,7 @@ import {
   YStack,
 } from '~/components/ui'
 import { DictationMicButton } from '~/components/ai/DictationMicButton'
+import { SherpaWorkflowCard } from '~/components/ai/SherpaWorkflowCard'
 import { HorizontalScrollRow } from '~/components/layout'
 import { AI_NAME } from '~/config/brand'
 import { useDictationOptional } from '~/providers/dictation-context'
@@ -19,17 +20,26 @@ import { radius } from '~/config/tokens'
 import { ListingGrid } from '~/commerce/components/ListingGrid'
 import { fetchListingsByIds, type ListingSummary } from '~/commerce/lib/commerce'
 import { getListingSlug } from '~/lib/supabase/commerce'
-import { developerErrorText } from '~/lib/errors/user-facing'
+import { developerErrorText, toUserFacingError } from '~/lib/errors/user-facing'
 import {
   aiProductLabel,
+  cancelSherpaTurn,
+  confirmAndExecuteSherpaWorkflow,
+  editSherpaTurnPreview,
   fetchAiSuggestions,
+  prepareSherpaTurn,
+  resumeSherpaWorkflow,
+  routeSherpaAgent,
   sendAiMessage,
   sendAiSuggestionFeedback,
   type AiAssistAction,
   type AiAssistMessage,
   type AiProduct,
   type AiSuggestion,
+  type SherpaPreview,
+  type SherpaWorkflow,
 } from '~/lib/ai'
+import { isWriteAssistAction } from '~/lib/ai/planner'
 import { helpHref } from '~/lib/help/types'
 import { productQuestionChips } from '~/lib/listing/product-questions'
 import { useOptionalRegionPreferences } from '~/lib/locale'
@@ -49,6 +59,33 @@ function newLocalId() {
   return `local-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`
 }
 
+function formatAssistListingPrice(price: unknown, currency: unknown): string | null {
+  const amount = typeof price === 'number' ? price : Number(price)
+  if (!Number.isFinite(amount) || amount <= 0) return null
+  const code = typeof currency === 'string' && currency.trim() ? currency.trim() : 'INR'
+  try {
+    return new Intl.NumberFormat('en-IN', {
+      style: 'currency',
+      currency: code,
+      maximumFractionDigits: 2,
+    }).format(amount)
+  } catch {
+    return `${code} ${amount}`
+  }
+}
+
+function alignListingAnswerPrice(answer: string, context: Record<string, unknown>): string {
+  const labeled =
+    typeof context.listing_price_label === 'string' ? context.listing_price_label.trim() : ''
+  const formatted = labeled || formatAssistListingPrice(context.listing_price, context.listing_currency)
+  if (!formatted) return answer
+  if (answer.includes(formatted)) return answer
+  if (/[₹$€£]\s?\d[\d,]*(?:\.\d+)?/.test(answer)) {
+    return answer.replace(/[₹$€£]\s?\d[\d,]*(?:\.\d+)?/, formatted)
+  }
+  return `${answer} Listed price: ${formatted}.`
+}
+
 function RelatedListingCards({
   ids,
   onOpenListing,
@@ -60,13 +97,17 @@ function RelatedListingCards({
 
   useEffect(() => {
     let cancelled = false
-    void fetchListingsByIds(ids).then((listings) => {
-      if (cancelled) return
-      const order = new Map(ids.map((id, index) => [id, index]))
-      setRows(
-        [...listings].sort((left, right) => (order.get(left.id) ?? 0) - (order.get(right.id) ?? 0)),
-      )
-    })
+    void fetchListingsByIds(ids)
+      .then((listings) => {
+        if (cancelled) return
+        const order = new Map(ids.map((id, index) => [id, index]))
+        setRows(
+          [...listings].sort((left, right) => (order.get(left.id) ?? 0) - (order.get(right.id) ?? 0)),
+        )
+      })
+      .catch(() => {
+        if (!cancelled) setRows([])
+      })
     return () => {
       cancelled = true
     }
@@ -161,6 +202,10 @@ function AiAssistSheetBody({
   const [sending, setSending] = useState(false)
   const [actingId, setActingId] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
+  const [activeAgent, setActiveAgent] = useState(() =>
+    routeSherpaAgent('', product, contextPage),
+  )
+  const [workflowBusy, setWorkflowBusy] = useState(false)
   const sessionIdRef = useRef<string | null>(null)
   const sendingRef = useRef(false)
   const autoSentRef = useRef<string | null>(null)
@@ -269,6 +314,17 @@ function AiAssistSheetBody({
       setInput('')
       setMessages((prev) => [...prev, { id: newLocalId(), role: 'user', content: text }])
 
+      let workflow: SherpaWorkflow | null = null
+      try {
+        workflow = await prepareSherpaTurn({
+          message: text,
+          sessionId: sessionIdRef.current,
+          context: { ...context, product },
+        })
+      } catch {
+        workflow = null
+      }
+
       try {
         const result = await sendAiMessage({
           product,
@@ -279,6 +335,11 @@ function AiAssistSheetBody({
         })
         sessionIdRef.current = result.sessionId
         setSessionId(result.sessionId)
+        const localRoute = routeSherpaAgent(text, product, contextPage)
+        setActiveAgent({
+          ...localRoute,
+          humanHandoff: Boolean(result.humanHandoff) || localRoute.humanHandoff,
+        })
         const assistantId = newLocalId()
         const actions = result.actions ?? []
         setMessages((prev) => [
@@ -286,26 +347,35 @@ function AiAssistSheetBody({
           {
             id: assistantId,
             role: 'assistant',
-            content: result.answer,
+            content: onListing ? alignListingAnswerPrice(result.answer, context) : result.answer,
             deepLinks: result.deepLinks,
             listingIds: result.listingIds,
             actions,
+            workflow,
           },
         ])
-        const auto = actions.find((action) => action.autoExecute)
+        const auto = actions.find(
+          (action) =>
+            action.autoExecute &&
+            !isWriteAssistAction(action.type) &&
+            (action.type === 'navigate' || action.type === 'open_shop' || action.type === 'open_cart'),
+        )
         if (auto && !autoRanRef.current.has(assistantId)) {
           autoRanRef.current.add(assistantId)
           void runAssistAction(auto, assistantId)
         }
       } catch (err) {
-        setError(err instanceof Error ? err.message : 'Something went wrong.')
+        setError(toUserFacingError(err, 'Something went wrong.'))
         setMessages((prev) => [
           ...prev,
           {
             id: newLocalId(),
             role: 'assistant',
-            content: `I couldn’t reach ${AI_NAME} just now. Try again, or open Help & Support.`,
+            content: workflow
+              ? 'I prepared this action. Confirm below, or try the chat again in a moment.'
+              : `I couldn’t reach ${AI_NAME} just now. Try again, or open Help & Support.`,
             deepLinks: [{ label: 'Help Center', href: helpHref(product === 'account' ? '' : product) }],
+            workflow,
           },
         ])
       } finally {
@@ -313,7 +383,7 @@ function AiAssistSheetBody({
         setSending(false)
       }
     },
-    [context, contextPage, input, product, runAssistAction],
+    [context, contextPage, input, onListing, product, runAssistAction],
   )
 
   useEffect(() => {
@@ -325,11 +395,37 @@ function AiAssistSheetBody({
   }, [open])
 
   useEffect(() => {
+    setActiveAgent(routeSherpaAgent('', product, contextPage))
+  }, [product, contextPage])
+
+  useEffect(() => {
     if (!open) return
     setError(null)
     void fetchAiSuggestions({ product, contextPage })
       .then(setSuggestions)
       .catch(() => setSuggestions([]))
+    void resumeSherpaWorkflow()
+      .then((workflow) => {
+        if (
+          !workflow ||
+          (workflow.state !== 'WAITING_FOR_APPROVAL' && workflow.state !== 'WAITING_FOR_INPUT')
+        ) {
+          return
+        }
+        setMessages((prev) => {
+          if (prev.some((message) => message.workflow?.id === workflow.id)) return prev
+          return [
+            ...prev,
+            {
+              id: newLocalId(),
+              role: 'assistant',
+              content: 'You still have an action waiting for confirmation.',
+              workflow,
+            },
+          ]
+        })
+      })
+      .catch(() => {})
   }, [open, product, contextPage])
 
   useEffect(() => {
@@ -345,6 +441,52 @@ function AiAssistSheetBody({
     clearDraft()
     void handleSend(prompt)
   }, [open, draftPrompt, autoSendPrompt, clearDraft, handleSend])
+
+  const updateWorkflowMessage = useCallback((workflow: SherpaWorkflow) => {
+    setMessages((prev) =>
+      prev.map((message) =>
+        message.workflow?.id === workflow.id ? { ...message, workflow } : message,
+      ),
+    )
+  }, [])
+
+  const confirmWorkflow = useCallback(
+    async (workflow: SherpaWorkflow) => {
+      if (!workflow.approval?.id || workflowBusy) return
+      setWorkflowBusy(true)
+      try {
+        const next = await confirmAndExecuteSherpaWorkflow({
+          workflowId: workflow.id,
+          approvalId: workflow.approval.id,
+        })
+        updateWorkflowMessage(next)
+        if (next.state === 'COMPLETED') {
+          toast.show('Saved and checked', { tone: 'success' })
+        } else {
+          toast.show(next.error || 'Could not finish that action', { tone: 'danger' })
+        }
+      } catch (err) {
+        toast.show(toUserFacingError(err, 'Could not finish that action.'), { tone: 'danger' })
+      } finally {
+        setWorkflowBusy(false)
+      }
+    },
+    [toast, updateWorkflowMessage, workflowBusy],
+  )
+
+  const cancelWorkflow = useCallback(
+    (workflow: SherpaWorkflow) => {
+      void cancelSherpaTurn(workflow.id).then(updateWorkflowMessage)
+    },
+    [updateWorkflowMessage],
+  )
+
+  const editWorkflowPreview = useCallback(
+    (workflow: SherpaWorkflow, preview: SherpaPreview) => {
+      void editSherpaTurnPreview(workflow.id, preview).then(updateWorkflowMessage)
+    },
+    [updateWorkflowMessage],
+  )
 
   function onChip(suggestion: AiSuggestion) {
     void sendAiSuggestionFeedback({ suggestionId: suggestion.id, helpful: true }).catch(() => {})
@@ -429,11 +571,24 @@ function AiAssistSheetBody({
       footer={footer}
     >
       <YStack gap="$4" paddingHorizontal="$4" paddingTop="$2" paddingBottom="$4">
-        {onListing ? null : (
-          <Text fontSize={13} color={ui.textMuted}>
-            {`Context: ${aiProductLabel(product)}${contextPage ? ` · ${contextPage}` : ''} · ${languageName}`}
+        <YStack gap={4}>
+          <Text fontSize={13} fontWeight="700" color={ui.text}>
+            One assistant for SHEconomy
           </Text>
-        )}
+          <Text fontSize={13} color={ui.textMuted}>
+            {`${activeAgent.label} · ${activeAgent.focus}`}
+          </Text>
+          {activeAgent.humanHandoff ? (
+            <Text fontSize={12} color={ui.textMuted}>
+              A person from Help & Support can take this conversation from here.
+            </Text>
+          ) : null}
+          {onListing ? null : (
+            <Text fontSize={12} color={ui.textMuted}>
+              {`Context: ${aiProductLabel(product)}${contextPage ? ` · ${contextPage}` : ''} · ${languageName}`}
+            </Text>
+          )}
+        </YStack>
 
         {onListing && productQuestions.length > 0 ? (
           <HorizontalScrollRow gap="$2">
@@ -497,7 +652,7 @@ function AiAssistSheetBody({
               {onListing
                 ? 'Answers come from this listing.'
                 : languageCode === 'en'
-                  ? 'AI support for Marketplace, Community, Chat, Classes, Co-Work, and your shop — including scheduling meetings, tracking orders, and seller tips.'
+                  ? 'One conversation for shopping, orders, your shop, community, chat, classes, and co-work. Ask in your own words — SHERPA routes it to the right help, including a human handoff when you need one.'
                   : `${AI_NAME} replies in ${languageName}. Change language anytime in Region preferences.`}
             </Text>
           </YStack>
@@ -574,6 +729,17 @@ function AiAssistSheetBody({
               ) : null}
               {message.listingIds?.length ? (
                 <RelatedListingCards ids={message.listingIds} onOpenListing={openRelatedListing} />
+              ) : null}
+              {message.workflow ? (
+                <SherpaWorkflowCard
+                  workflow={message.workflow}
+                  busy={workflowBusy}
+                  onConfirm={() => void confirmWorkflow(message.workflow as SherpaWorkflow)}
+                  onCancel={() => cancelWorkflow(message.workflow as SherpaWorkflow)}
+                  onPreviewChange={(preview) =>
+                    editWorkflowPreview(message.workflow as SherpaWorkflow, preview)
+                  }
+                />
               ) : null}
             </YStack>
           )

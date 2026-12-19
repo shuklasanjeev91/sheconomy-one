@@ -76,6 +76,7 @@ export function GroupScreen() {
   const [page, setPage] = useState(0)
   const [hasMore, setHasMore] = useState(false)
   const [isLoading, setIsLoading] = useState(true)
+  const [loadError, setLoadError] = useState<string | null>(null)
   const [isLoadingMore, setIsLoadingMore] = useState(false)
   const [isEditing, setIsEditing] = useState(false)
   const membership = useGroupMembership(id, group?.group_type)
@@ -111,10 +112,18 @@ export function GroupScreen() {
   )
 
   const reload = useCallback(async () => {
-    if (!id) return
+    if (!id) {
+      setGroup(null)
+      setLoadError('Group not found')
+      setIsLoading(false)
+      return
+    }
     setIsLoading(true)
-    const { data } = await fetchGroup(id)
+    setLoadError(null)
+    try {
+    const { data, error } = await fetchGroup(id)
     setGroup(data)
+    if (error && !data) setLoadError('Could not load this group')
     if (data) {
       const [postResult, memberRows, membershipState, adminIds] = await Promise.all([
         fetchGroupPostsPage(data.id, 0),
@@ -173,7 +182,12 @@ export function GroupScreen() {
       const events = await fetchEventsByOrganizers(adminIds)
       setGroupEvents(events)
     }
-    setIsLoading(false)
+    } catch {
+      setGroup(null)
+      setLoadError('Could not load this group')
+    } finally {
+      setIsLoading(false)
+    }
   }, [id, refreshMembership])
 
   useEffect(() => {
@@ -183,12 +197,17 @@ export function GroupScreen() {
   const loadMore = useCallback(async () => {
     if (!group || isLoadingMore || !hasMore) return
     setIsLoadingMore(true)
-    const next = page + 1
-    const result = await fetchGroupPostsPage(group.id, next)
-    setPosts((current) => [...current, ...result.items])
-    setPage(next)
-    setHasMore(result.hasMore)
-    setIsLoadingMore(false)
+    try {
+      const next = page + 1
+      const result = await fetchGroupPostsPage(group.id, next)
+      setPosts((current) => [...current, ...result.items])
+      setPage(next)
+      setHasMore(result.hasMore)
+    } catch {
+      setHasMore(false)
+    } finally {
+      setIsLoadingMore(false)
+    }
   }, [group, hasMore, isLoadingMore, page])
 
   const meta = useMemo(() => {
@@ -266,8 +285,15 @@ export function GroupScreen() {
   if (!group) {
     return (
       <CommunityShell wide>
-        <CommunityCard padding={24}>
-          <Text color={communityUi.textMuted}>Group not found.</Text>
+        <CommunityCard padding={24} gap={12}>
+          <Text color={communityUi.textMuted}>
+            {loadError && loadError !== 'Group not found' ? loadError : 'Group not found.'}
+          </Text>
+          {loadError && loadError !== 'Group not found' ? (
+            <Button tone="outline" onPress={() => void reload()}>
+              Try again
+            </Button>
+          ) : null}
         </CommunityCard>
       </CommunityShell>
     )

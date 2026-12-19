@@ -14,9 +14,11 @@ import {
   type MeetingChatShare,
 } from '~/co-work/lib/meeting-chat-share'
 import { MEETING_CONTENT_SIGNED_URL_TTL_SEC } from '~/co-work/lib/meeting-content-share'
+import { storagePathToCdnUrl } from '~/lib/media/cdn-url'
 import { normalizeMeetingDisplayName } from '~/co-work/lib/meeting-display-name'
 import { parseMeetingStudio } from '~/co-work/lib/meeting-studio'
 import { mapMeetingSecurityJoinError } from '~/co-work/lib/meeting-security'
+import { safeDecodeURIComponent } from '~/lib/url/safe-decode'
 import type {
   CreateMeetingInput,
   Meeting,
@@ -441,7 +443,7 @@ export function normalizeMeetingCode(code: string): string {
 export function meetingCodeFromInput(input: string): string {
   const trimmed = input.trim()
   const fromLink = trimmed.match(/\/co-?work\/meeting\/([^/?#\s]+)/i)?.[1]
-  return normalizeMeetingCode(fromLink ? decodeURIComponent(fromLink) : trimmed)
+  return normalizeMeetingCode(fromLink ? safeDecodeURIComponent(fromLink, fromLink) : trimmed)
 }
 
 /**
@@ -1148,13 +1150,10 @@ async function signMeetingChatAttachmentPaths(paths: string[]): Promise<Map<stri
     else missing.push(path)
   }
   if (missing.length === 0) return out
-  const { data } = await supabase.storage
-    .from(MEETING_CHAT_ATTACHMENT_BUCKET)
-    .createSignedUrls(missing, MEETING_CONTENT_SIGNED_URL_TTL_SEC)
-  for (const row of data ?? []) {
-    if (!row.path || !row.signedUrl || row.error) continue
-    rememberMeetingChatAttachmentUrl(row.path, row.signedUrl)
-    out.set(row.path, row.signedUrl)
+  for (const path of missing) {
+    const url = storagePathToCdnUrl(MEETING_CHAT_ATTACHMENT_BUCKET, path)
+    rememberMeetingChatAttachmentUrl(path, url)
+    out.set(path, url)
   }
   return out
 }

@@ -1,3 +1,4 @@
+import { useEffect, useState } from 'react'
 import { Platform } from 'react-native'
 
 import { Avatar, Button, Icons, Image, Text, XStack, YStack } from '~/components/ui'
@@ -11,6 +12,7 @@ import { ShareButton, WhatsAppShareButton } from '~/components/share'
 import { useAppLayout } from '~/hooks/useAppLayout'
 import { getShopShareUrl } from '~/lib/share'
 import { commerceRoutes } from '~/lib/routes'
+import { isGoogleDriveMediaUrl } from '~/lib/media/cdn-url'
 import { useAppUi } from '~/lib/theme/useAppUi'
 
 type ShopHeroProps = {
@@ -23,7 +25,7 @@ type ShopHeroProps = {
   ownerBlueVerified?: boolean | null
   reviewSummary?: ReviewSummary
   hasReviews: boolean
-  listingsCount: number
+  listingsCount: number | null
   country?: string | null
   websiteUrl?: string | null
   ownerUserId?: string | null
@@ -58,6 +60,22 @@ export function ShopHero({
   const logoOverlap = Math.round(logoSize / 2)
   const rating = Number(reviewSummary?.averageRating ?? 0)
   const reviewCount = reviewSummary?.totalReviews ?? 0
+  const [logoFailed, setLogoFailed] = useState(false)
+  const [logoLoaded, setLogoLoaded] = useState(false)
+  const showLogo = Boolean(logoUrl) && !logoFailed && !isGoogleDriveMediaUrl(logoUrl)
+
+  useEffect(() => {
+    setLogoFailed(false)
+    setLogoLoaded(false)
+    if (!logoUrl) return
+    const timer = setTimeout(() => {
+      setLogoLoaded((loaded) => {
+        if (!loaded) setLogoFailed(true)
+        return loaded
+      })
+    }, 3500)
+    return () => clearTimeout(timer)
+  }, [logoUrl])
 
   return (
     <YStack
@@ -92,8 +110,15 @@ export function ShopHero({
         backgroundColor={ui.imagePlaceholder}
         position="relative"
       >
-        {logoUrl ? (
-          <Image src={logoUrl} width="100%" height="100%" objectFit="cover" />
+        {showLogo ? (
+          <Image
+            src={logoUrl}
+            width="100%"
+            height="100%"
+            objectFit="cover"
+            onError={() => setLogoFailed(true)}
+            onLoad={() => setLogoLoaded(true)}
+          />
         ) : (
           <YStack
             width="100%"
@@ -148,8 +173,15 @@ export function ShopHero({
               : undefined
           }
         >
-          {logoUrl ? (
-            <Image src={logoUrl} width="100%" height="100%" objectFit="cover" />
+          {showLogo ? (
+            <Image
+              src={logoUrl}
+              width="100%"
+              height="100%"
+              objectFit="cover"
+              onError={() => setLogoFailed(true)}
+              onLoad={() => setLogoLoaded(true)}
+            />
           ) : (
             <YStack flex={1} alignItems="center" justifyContent="center" backgroundColor={ui.surfaceMuted}>
               <Avatar name={shopName} size={isDesktop ? '$5' : '$4'} />
@@ -196,8 +228,9 @@ export function ShopHero({
             )}
             <MetaDot />
             <Text fontSize={13} color={ui.textSecondary} fontWeight="500">
-              {listingsCount}
-              {listingsCount === 1 ? ' product' : ' products'}
+              {listingsCount == null
+                ? 'Loading products'
+                : `${listingsCount}${listingsCount === 1 ? ' product' : ' products'}`}
             </Text>
             {country ? (
               <>

@@ -1,6 +1,7 @@
 import { fetchHashtagFeedPage } from '~/community/lib/community'
 import { communityRoutes } from '~/lib/routes'
 import { supabase } from '~/lib/supabase/client'
+import { toUserFacingError } from '~/lib/errors/user-facing'
 
 export type HashtagRevisitCard = {
   key: string
@@ -62,7 +63,7 @@ export async function fetchHashtagRevisitCards(
   } catch (error) {
     return {
       cards: [],
-      error: error instanceof Error ? error.message : 'Failed to load hashtag posts',
+      error: toUserFacingError(error, 'Failed to load hashtag posts'),
     }
   }
 }

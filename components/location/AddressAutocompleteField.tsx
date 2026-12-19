@@ -47,17 +47,22 @@ export function AddressAutocompleteField({
     debounceRef.current = setTimeout(() => {
       void (async () => {
         setLoading(true)
-        const result = await autocompletePlaces(query, {
-          country,
-          sessionToken: sessionToken.current,
-        })
-        setLoading(false)
-        if (result.unavailable) {
-          setHidden(true)
+        try {
+          const result = await autocompletePlaces(query, {
+            country,
+            sessionToken: sessionToken.current,
+          })
+          if (result.unavailable) {
+            setHidden(true)
+            setSuggestions([])
+            return
+          }
+          setSuggestions(result.data ?? [])
+        } catch {
           setSuggestions([])
-          return
+        } finally {
+          setLoading(false)
         }
-        setSuggestions(result.data ?? [])
       })()
     }, 280)
 

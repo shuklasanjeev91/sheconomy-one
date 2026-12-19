@@ -1,5 +1,6 @@
 import { htmlToPlainText } from '~/community/lib/post-text'
-import { searchListingsPage, type ListingSummary } from '~/commerce/lib/commerce'
+import { fetchListingsByIds, searchListingsPage, type ListingSummary } from '~/commerce/lib/commerce'
+import { listingSellingPrice } from '~/lib/listing/product-catalog'
 import { searchJobs } from '~/community/lib/jobs'
 import { searchProfiles, searchProfilesForIntent } from '~/community/lib/network'
 import { fetchCompanies } from '~/community/lib/companies'
@@ -49,7 +50,7 @@ function listingToHit(listing: ListingSummary): ListingHit {
     subtitle: listing.shop_name,
     imageUrl: listing.image_url ?? listing.image_urls?.[0] ?? null,
     href: String(commerceRoutes.listing(slug)),
-    price: listing.price ?? null,
+    price: listingSellingPrice(listing) ?? listing.price ?? null,
     currency: listing.currency ?? null,
     slug: listing.slug,
   }
@@ -113,25 +114,30 @@ async function searchPersonalizedListings(
     })
     if (error || !data?.length) return null
 
-    return (
-      data as Array<{
-        id: string
-        title: string
-        shop_name: string
-        price: number
-        category: string
-      }>
-    ).map((row) => ({
-      kind: 'listing' as const,
-      id: row.id,
-      title: row.title,
-      subtitle: row.shop_name || row.category || null,
-      imageUrl: null,
-      href: String(commerceRoutes.listing(row.id)),
-      price: row.price ?? null,
-      currency: null,
-      slug: null,
-    }))
+    const rows = data as Array<{
+      id: string
+      title: string
+      shop_name: string
+      price: number
+      category: string
+    }>
+    const listings = await fetchListingsByIds(rows.map((row) => row.id))
+    const byId = new Map(listings.map((listing) => [listing.id, listing]))
+
+    return rows.map((row) => {
+      const listing = byId.get(row.id)
+      return {
+        kind: 'listing' as const,
+        id: row.id,
+        title: listing?.card_title || listing?.title || row.title,
+        subtitle: listing?.shop_name || row.shop_name || row.category || null,
+        imageUrl: listing?.image_url ?? listing?.image_urls?.[0] ?? null,
+        href: String(commerceRoutes.listing(listing?.slug?.trim() || row.id)),
+        price: listing ? listingSellingPrice(listing) : (row.price ?? null),
+        currency: listing?.currency ?? null,
+        slug: listing?.slug ?? null,
+      }
+    })
   } catch {
     return null
   }

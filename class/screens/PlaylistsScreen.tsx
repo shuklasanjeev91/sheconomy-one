@@ -27,6 +27,7 @@ export function PlaylistsScreen() {
   const { isAuthenticated, isLoading: authLoading, signIn } = useAuth()
   const [playlists, setPlaylists] = useState<ProgramPlaylist[]>([])
   const [loading, setLoading] = useState(true)
+  const [error, setError] = useState<string | null>(null)
   const [newTitle, setNewTitle] = useState('')
   const [creating, setCreating] = useState(false)
   const [renamingId, setRenamingId] = useState<string | null>(null)
@@ -39,9 +40,17 @@ export function PlaylistsScreen() {
       return
     }
     setLoading(true)
-    const result = await fetchMyPlaylists()
-    setPlaylists(result.playlists)
-    setLoading(false)
+    setError(null)
+    try {
+      const result = await fetchMyPlaylists()
+      setPlaylists(result.playlists)
+      if (result.error) setError('Could not load playlists')
+    } catch {
+      setPlaylists([])
+      setError('Could not load playlists')
+    } finally {
+      setLoading(false)
+    }
   }, [isAuthenticated])
 
   useEffect(() => {
@@ -142,7 +151,16 @@ export function PlaylistsScreen() {
               </Button>
             </XStack>
 
-            {playlists.length === 0 ? (
+            {error ? (
+              <YStack gap="$3" alignItems="flex-start">
+                <Text fontSize={14} color={ui.textMuted}>
+                  {error}
+                </Text>
+                <Button size="$3" tone="outline" onPress={() => void load()}>
+                  Try again
+                </Button>
+              </YStack>
+            ) : playlists.length === 0 ? (
               <Text fontSize={14} color={ui.textMuted}>
                 No playlists yet. Create one, then save programs from any program page.
               </Text>

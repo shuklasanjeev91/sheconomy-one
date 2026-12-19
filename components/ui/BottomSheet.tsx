@@ -183,9 +183,9 @@ export function BottomSheetHeader({ title, onClose }: BottomSheetHeaderProps) {
         justifyContent="center"
         borderRadius={radius.pill}
         cursor="pointer"
-        aria-label="Close"
-        accessibilityLabel="Close"
-        accessibilityRole="button"
+        {...(Platform.OS === 'web'
+          ? { 'aria-label': 'Close', role: 'button' as const }
+          : { accessibilityLabel: 'Close', accessibilityRole: 'button' as const })}
         hitSlop={8}
         hoverStyle={{ backgroundColor: ui.surfaceHover }}
         pressStyle={{ opacity: 0.75, scale: 0.96 }}

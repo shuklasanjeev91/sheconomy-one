@@ -18,20 +18,20 @@ describe('vendor exchange issue actions', () => {
     expect(actions.map((a) => a.key)).toEqual(['accept', 'reject'])
   })
 
-  it('labels approve as "book pickup" for returns and exchanges', () => {
+  it('labels approve clearly for returns and exchanges', () => {
     const returnAccept = getVendorIssueActions({
       issue_type: ORDER_ISSUE_TYPE.RETURN_REQUEST,
       status: 'open',
       order_item_id: 'item-1',
     }).find((a) => a.key === 'accept')
-    expect(returnAccept?.label).toMatch(/book pickup/i)
+    expect(returnAccept?.label).toMatch(/approve return/i)
 
     const exchangeAccept = getVendorIssueActions({
       issue_type: ORDER_ISSUE_TYPE.EXCHANGE_REQUEST,
       status: 'open',
       order_item_id: 'item-1',
     }).find((a) => a.key === 'accept')
-    expect(exchangeAccept?.label).toMatch(/book pickup/i)
+    expect(exchangeAccept?.label).toMatch(/approve exchange/i)
   })
 
   it('hides the manual pickup fallback once an AWB exists (auto-booked)', () => {

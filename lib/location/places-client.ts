@@ -2,6 +2,7 @@ import { supabase } from '~/lib/supabase/client'
 import { reverseGeocodeNominatim } from '~/lib/location/nominatim'
 
 import type { LatLng, PlaceSuggestion, ResolvedAddress } from '~/lib/location/types'
+import { toUserFacingError } from '~/lib/errors/user-facing'
 
 type PlacesAction = 'autocomplete' | 'details' | 'geocode' | 'reverse'
 
@@ -41,7 +42,7 @@ async function invokePlaces<T>(
   } catch (error) {
     return {
       data: null,
-      error: error instanceof Error ? error.message : 'Places service unavailable.',
+      error: toUserFacingError(error, 'Places service unavailable.'),
       unavailable: true,
     }
   }

@@ -1,14 +1,15 @@
 import {
-  createContext,
   useContext,
   useEffect,
   useMemo,
   useState,
   type ReactNode,
 } from 'react'
+import { Platform } from 'react-native'
 import { usePathname } from 'one'
 
 import { useCart } from '~/commerce/hooks/useCart'
+import { scheduleIdle } from '~/lib/schedule-idle'
 import { useFavorites } from '~/commerce/hooks/useFavorites'
 import { useUserGeo } from '~/commerce/hooks/useUserGeo'
 import {
@@ -23,6 +24,7 @@ import {
 import { useProfile } from '~/hooks/useProfile'
 import { useQueryParam } from '~/hooks/useQueryParams'
 import { useOptionalRegionPreferences } from '~/lib/locale'
+import { createSharedContext } from '~/lib/react/shared-context'
 
 type MarketplacePersonalizationValue = {
   signals: MarketplaceSignals
@@ -36,7 +38,28 @@ type MarketplacePersonalizationValue = {
 }
 
 const MarketplacePersonalizationContext =
-  createContext<MarketplacePersonalizationValue | null>(null)
+  createSharedContext<MarketplacePersonalizationValue | null>(
+    '__sheconomyMarketplacePersonalizationContext',
+    null,
+  )
+
+const FALLBACK_PERSONALIZATION: MarketplacePersonalizationValue = {
+  signals: {
+    userGeo: {},
+    searchQuery: '',
+    cartListingIds: new Set(),
+    favoriteListingIds: new Set(),
+    trendingIds: new Set(),
+    bestsellerRank: new Map(),
+    orderCounts: new Map(),
+    interests: [],
+    memberIntents: [],
+  },
+  isReady: false,
+  getBadge: () => null,
+  scoreListing: () => 0,
+  personalizeListings: (listings) => listings,
+}
 
 function readSearchQuery(pathname: string, qParam: string | null) {
   if (pathname !== '/search') return ''
@@ -59,17 +82,20 @@ export function MarketplacePersonalizationProvider({ children }: { children: Rea
 
   useEffect(() => {
     let active = true
-
-    fetchMarketplaceDemandSignals().then((result) => {
-      if (!active) return
-      setTrendingIds(result.trendingIds)
-      setBestsellerRank(result.bestsellerRank)
-      setOrderCounts(result.orderCounts)
-      setIsReady(true)
-    })
+    // Defer demand RPCs so they don't compete with home LCP / category covers.
+    const cancel = scheduleIdle(() => {
+      void fetchMarketplaceDemandSignals().then((result) => {
+        if (!active) return
+        setTrendingIds(result.trendingIds)
+        setBestsellerRank(result.bestsellerRank)
+        setOrderCounts(result.orderCounts)
+        setIsReady(true)
+      })
+    }, Platform.OS === 'web' ? 1600 : 400)
 
     return () => {
       active = false
+      cancel()
     }
   }, [])
 
@@ -126,11 +152,7 @@ export function MarketplacePersonalizationProvider({ children }: { children: Rea
 }
 
 export function useMarketplacePersonalization() {
-  const context = useContext(MarketplacePersonalizationContext)
-  if (!context) {
-    throw new Error('useMarketplacePersonalization must be used within MarketplacePersonalizationProvider')
-  }
-  return context
+  return useContext(MarketplacePersonalizationContext) ?? FALLBACK_PERSONALIZATION
 }
 
 export function useOptionalMarketplacePersonalization() {

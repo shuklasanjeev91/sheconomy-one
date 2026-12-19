@@ -79,11 +79,16 @@ export function CommerceSettingsPanel() {
     }
     let active = true
     setLoading(true)
-    void fetchCommerceNotificationPrefs(user.id).then((next) => {
-      if (!active) return
-      setPrefs(next)
-      setLoading(false)
-    })
+    void fetchCommerceNotificationPrefs(user.id)
+      .then((next) => {
+        if (!active) return
+        setPrefs(next)
+        setLoading(false)
+      })
+      .catch(() => {
+        if (!active) return
+        setLoading(false)
+      })
     return () => {
       active = false
     }

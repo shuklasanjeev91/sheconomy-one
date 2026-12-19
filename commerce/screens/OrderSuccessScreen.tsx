@@ -80,46 +80,51 @@ export function OrderSuccessScreen() {
     setIsLoading(true)
     setError(null)
 
-    let ids = parseIdsFromSearch()
-    const pending = await loadPendingOrderSuccess()
-    if (!ids.length && pending?.orderIds?.length) {
-      ids = pending.orderIds
-    }
-    setCheckoutGroupId(pending?.checkoutGroupId ?? null)
-    setCheckoutUrl(pending?.checkoutUrl ?? null)
-
-    if (!ids.length) {
-      setOrders([])
-      setError(null)
-      setIsLoading(false)
-      return
-    }
-
-    const result = await fetchCustomerOrdersByIds(ids, user.id)
-    setOrders(result.orders)
-    setError(result.error)
-    setIsLoading(false)
-
-    const paymentSettled =
-      result.orders.length > 0 && result.orders.every((order) => isOrderPaymentSettled(order))
-
-    if (paymentSettled) {
-      await clearPendingOrderSuccess()
-      if (!purchaseTracked.current) {
-        purchaseTracked.current = true
-        const primary = result.orders[0]
-        trackCommerceEvent('purchase', {
-          currency: primary?.currency ?? 'INR',
-          value: result.orders.reduce((sum, row) => sum + (row.total_amount ?? 0), 0),
-          transactionId: primary?.order_number ?? primary?.id,
-          items: result.orders.map((row) => ({
-            id: row.id,
-            name: row.order_number ?? row.id,
-            price: row.total_amount ?? undefined,
-            quantity: row.item_count ?? 1,
-          })),
-        })
+    try {
+      let ids = parseIdsFromSearch()
+      const pending = await loadPendingOrderSuccess()
+      if (!ids.length && pending?.orderIds?.length) {
+        ids = pending.orderIds
       }
+      setCheckoutGroupId(pending?.checkoutGroupId ?? null)
+      setCheckoutUrl(pending?.checkoutUrl ?? null)
+
+      if (!ids.length) {
+        setOrders([])
+        setError(null)
+        return
+      }
+
+      const result = await fetchCustomerOrdersByIds(ids, user.id)
+      setOrders(result.orders)
+      setError(result.error)
+
+      const paymentSettled =
+        result.orders.length > 0 && result.orders.every((order) => isOrderPaymentSettled(order))
+
+      if (paymentSettled) {
+        await clearPendingOrderSuccess()
+        if (!purchaseTracked.current) {
+          purchaseTracked.current = true
+          const primary = result.orders[0]
+          trackCommerceEvent('purchase', {
+            currency: primary?.currency ?? 'INR',
+            value: result.orders.reduce((sum, row) => sum + (row.total_amount ?? 0), 0),
+            transactionId: primary?.order_number ?? primary?.id,
+            items: result.orders.map((row) => ({
+              id: row.id,
+              name: row.order_number ?? row.id,
+              price: row.total_amount ?? undefined,
+              quantity: row.item_count ?? 1,
+            })),
+          })
+        }
+      }
+    } catch {
+      setOrders([])
+      setError('Could not load this order. Try again.')
+    } finally {
+      setIsLoading(false)
     }
   }, [user?.id])
 

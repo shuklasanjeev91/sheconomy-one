@@ -14,6 +14,7 @@ import {
   type CalendarOnboardingProvider,
 } from '~/co-work/lib/meeting-calendar-onboarding'
 import { meetingFeatureFlags } from '~/co-work/lib/meeting-feature-flags'
+import { toUserFacingError } from '~/lib/errors/user-facing'
 import { connectCalendarProvider } from '~/lib/calendar/connections'
 import { MeetingCardOverflowMenu } from '~/co-work/components/MeetingCardOverflowMenu'
 import {
@@ -133,7 +134,7 @@ export function CoWorkMeetingsScreen() {
       setMeetings(rows.filter((meeting) => isUpcomingMeeting(meeting, now)))
     } catch (loadError) {
       if (!opts?.silent) {
-        setError(loadError instanceof Error ? loadError.message : 'Failed to load meetings')
+        setError(toUserFacingError(loadError, 'Failed to load meetings'))
       }
     } finally {
       if (!opts?.silent) setLoading(false)

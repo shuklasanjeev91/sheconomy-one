@@ -6,6 +6,7 @@ import {
 import type { SellerListingRow } from '~/commerce/lib/seller-dashboard'
 import { fetchWishlistListingIds } from '~/commerce/lib/wishlist'
 import type { PostProduct } from '~/community/lib/community'
+import { listingShopperPrice } from '~/lib/listing/product-catalog'
 
 export const MAX_ATTACHED_PRODUCTS = 3
 
@@ -16,7 +17,7 @@ export function listingSummaryToPostProduct(listing: ListingSummary): PostProduc
   return {
     listingId: listing.id,
     title: listing.title,
-    price: listing.price,
+    price: listingShopperPrice(listing),
     currency: listing.currency ?? null,
     imageUrl: listing.image_url ?? listing.image_urls[0] ?? null,
     slug: listing.slug,

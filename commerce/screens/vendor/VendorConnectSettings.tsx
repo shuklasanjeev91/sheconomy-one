@@ -30,6 +30,7 @@ import {
   SettingsSectionTitle,
   type IconType,
 } from '~/commerce/screens/vendor/vendor-settings-shared'
+import { toUserFacingError } from '~/lib/errors/user-facing'
 
 /** Social platforms editable on the Connect page, with display metadata. */
 const SOCIAL_PLATFORM_FIELDS: readonly {
@@ -255,7 +256,7 @@ export function VendorConnectSettings({ ui, shop, isDesktop, safeBottom }: Vendo
     } catch (error) {
       toast.show('Could not save changes', {
         tone: 'danger',
-        message: error instanceof Error ? error.message : String(error),
+        message: toUserFacingError(error, 'Please try again.'),
       })
     }
   }

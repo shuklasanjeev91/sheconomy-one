@@ -24,6 +24,7 @@ import { authViewportStyle } from '~/components/auth/auth-layout'
 import { appShellStyle, lockedAppShellStyle, meetingViewportStyle } from '~/lib/platform/viewport'
 import { useAppUi } from '~/lib/theme/useAppUi'
 
+import { AiAssistFab } from '~/components/ai/AiAssistFab'
 import { ChatActionsHost } from '~/chat/components/ChatActionsHost'
 import { IncomingCallHost } from '~/chat/components/IncomingCallHost'
 import { CommunityComposerHost } from '~/community/components/CommunityComposerHost'
@@ -314,6 +315,7 @@ export function AppShell({ children }: AppShellProps) {
           <BindRecentMeetingCodes />
           <InstantMeetingHost />
           <GlobalSessionHost />
+          <AiAssistFab />
           {/* Mount last so crop sits above InstantMeetingHost (z 96k) during live meetings. */}
           <ImageCropHost />
         </YStack>

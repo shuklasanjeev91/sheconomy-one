@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
+import { toUserFacingError } from '~/lib/errors/user-facing'
 import { AppState, NativeModules, Platform } from 'react-native'
 
 import MeetingVideoEffectsNative, { type NativeBackgroundConfiguration } from '~/modules/meeting-video-effects'
@@ -241,7 +242,7 @@ export function useMeetingVideoEffects({
         appliedKeyRef.current = 'off'
         userAppliedRef.current = false
         pendingSelectionRef.current = null
-        setError(cause instanceof Error ? cause.message : 'Could not apply background effect.')
+        setError(toUserFacingError(cause, 'Could not apply background effect.'))
         selectionRef.current = OFF_BACKGROUND
         setSelection(OFF_BACKGROUND)
         setStatus('error')

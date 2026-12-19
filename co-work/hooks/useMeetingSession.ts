@@ -1,4 +1,5 @@
 import type { RealtimeChannel } from '@supabase/supabase-js'
+import { toUserFacingError } from '~/lib/errors/user-facing'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Platform } from 'react-native'
 
@@ -205,7 +206,7 @@ export function useMeetingSession({
       }
     } catch (connectError) {
       if (generation === connectGenerationRef.current) {
-        setError(connectError instanceof Error ? connectError.message : 'Failed to join meeting')
+        setError(toUserFacingError(connectError, 'Failed to join meeting'))
       }
     } finally {
       if (generation === connectGenerationRef.current) {

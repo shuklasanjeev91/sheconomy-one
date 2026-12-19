@@ -48,13 +48,21 @@ export function useUserActivity(userId?: string) {
     setIsLoading(true)
     setError(null)
 
-    fetchPage(filter, 0).then((page) => {
-      if (cancelled) return
-      setItems(page.items)
-      setHasMore(page.hasMore)
-      setError(page.error)
-      setIsLoading(false)
-    })
+    fetchPage(filter, 0)
+      .then((page) => {
+        if (cancelled) return
+        setItems(page.items)
+        setHasMore(page.hasMore)
+        setError(page.error)
+        setIsLoading(false)
+      })
+      .catch(() => {
+        if (cancelled) return
+        setItems([])
+        setHasMore(false)
+        setError('Could not load activity')
+        setIsLoading(false)
+      })
 
     return () => {
       cancelled = true
@@ -64,21 +72,30 @@ export function useUserActivity(userId?: string) {
   // Creating/editing/deleting a post refreshes profile activity in place.
   useAutoRefresh([INVALIDATION_TOPICS.userActivity, INVALIDATION_TOPICS.communityPosts], () => {
     if (!userId) return
-    void fetchPage(filter, 0).then((page) => {
-      setItems(page.items)
-      setHasMore(page.hasMore)
-      setError(page.error)
-    })
+    void fetchPage(filter, 0)
+      .then((page) => {
+        setItems(page.items)
+        setHasMore(page.hasMore)
+        setError(page.error)
+      })
+      .catch(() => {
+        setError('Could not load activity')
+      })
   })
 
   const loadMore = useCallback(async () => {
     if (isLoading || isLoadingMore || !hasMore) return
     setIsLoadingMore(true)
-    const page = await fetchPage(filter, items.length)
-    setItems((current) => [...current, ...page.items])
-    setHasMore(page.hasMore)
-    setError(page.error)
-    setIsLoadingMore(false)
+    try {
+      const page = await fetchPage(filter, items.length)
+      setItems((current) => [...current, ...page.items])
+      setHasMore(page.hasMore)
+      setError(page.error)
+    } catch {
+      setError('Could not load more activity')
+    } finally {
+      setIsLoadingMore(false)
+    }
   }, [fetchPage, filter, hasMore, isLoading, isLoadingMore, items.length])
 
   return {

@@ -11,7 +11,8 @@ import {
   getStaffWorkspace,
   readStaffRole,
   type StaffNavId,
-} from '~/app/admin/staff-console'
+} from '~/features/admin/staff-console'
+import { toUserFacingError } from '~/lib/errors/user-facing'
 import { supabase, type Tables } from '~/lib/supabase'
 
 type ProfileRow = Tables<'profiles'>
@@ -175,6 +176,7 @@ function AdminDashboard() {
     setRefreshing(true)
     if (!lastUpdated) setLoading(true)
 
+    try {
     const now = new Date()
     const today = new Date(now)
     today.setHours(0, 0, 0, 0)
@@ -249,9 +251,7 @@ function AdminDashboard() {
       presenceRes.error
 
     if (firstError) {
-      setError(firstError.message)
-      setLoading(false)
-      setRefreshing(false)
+      setError(toUserFacingError(firstError, 'Could not load the admin dashboard.'))
       return
     }
 
@@ -319,8 +319,12 @@ function AdminDashboard() {
       },
     })
     setLastUpdated(new Date().toLocaleString())
-    setLoading(false)
-    setRefreshing(false)
+    } catch (error) {
+      setError(toUserFacingError(error, 'Could not load the admin dashboard.'))
+    } finally {
+      setLoading(false)
+      setRefreshing(false)
+    }
   }
 
   const healthCards = useMemo(

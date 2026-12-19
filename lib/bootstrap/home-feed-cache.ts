@@ -1,4 +1,5 @@
 import { writeAppCache } from '~/lib/cache/app-cache'
+import { markFeedFresh } from '~/lib/cache/feed-freshness'
 import { CACHE_KEYS } from '~/lib/bootstrap/cache-keys'
 import type {
   CategorySummary,
@@ -43,5 +44,19 @@ export function seedHomeFeedCaches(input: {
   }
   if (!input.categories.error) {
     void writeAppCache(CACHE_KEYS.categories, toSnapshot(input.categories))
+    // Stop useCategoriesFeed from re-running the cover crawl right after bootstrap.
+    markFeedFresh(CACHE_KEYS.categories)
+  }
+  if (!input.shops.error && input.shops.items.length > 0) {
+    markFeedFresh(CACHE_KEYS.shops)
+  }
+  if (!input.physical.error && input.physical.items.length > 0) {
+    markFeedFresh(CACHE_KEYS.listingFeed('physical'))
+  }
+  if (!input.digital.error && input.digital.items.length > 0) {
+    markFeedFresh(CACHE_KEYS.listingFeed('digital'))
+  }
+  if (!input.trending.error && input.trending.items.length > 0) {
+    markFeedFresh(CACHE_KEYS.listingFeed('trending'))
   }
 }

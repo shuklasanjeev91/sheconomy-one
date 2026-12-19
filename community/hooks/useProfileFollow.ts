@@ -43,11 +43,16 @@ export function useProfileFollow(targetUserId?: string | null) {
 
       const soft = hasProfileFollowState(targetUserId) && !options?.force
       if (!soft) setIsLoading(true)
-      const next = await ensureProfileFollowState(user.id, targetUserId, {
-        force: options?.force,
-      })
-      setState(next)
-      setIsLoading(false)
+      try {
+        const next = await ensureProfileFollowState(user.id, targetUserId, {
+          force: options?.force,
+        })
+        setState(next)
+      } catch {
+        setState(EMPTY)
+      } finally {
+        setIsLoading(false)
+      }
     },
     [targetUserId, user],
   )

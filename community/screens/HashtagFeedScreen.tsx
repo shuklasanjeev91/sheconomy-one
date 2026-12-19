@@ -15,6 +15,7 @@ import { Button, Spinner, Text, XStack, YStack, useAppToast } from '~/components
 import { ShareButton } from '~/components/share'
 import { buildSignInUrl } from '~/lib/auth/redirect'
 import { developerErrorText } from '~/lib/errors/user-facing'
+import { safeDecodeURIComponent } from '~/lib/url/safe-decode'
 import { APP_LAYOUT } from '~/lib/layout/constants'
 import { communityRoutes } from '~/lib/routes'
 import { getHashtagShareUrl } from '~/lib/share'
@@ -28,7 +29,7 @@ export function HashtagFeedScreen() {
   const router = useRouter()
   const toast = useAppToast()
   const { tag } = useParams<{ tag: string }>()
-  const normalizedTag = decodeURIComponent(tag ?? '').replace(/^#/, '')
+  const normalizedTag = safeDecodeURIComponent(tag ?? '', tag ?? '').replace(/^#/, '')
   const shoppableParam = useQueryParam('shoppable')
   const [shoppableOnly, setShoppableOnly] = useState(false)
   const follow = useHashtagFollow(normalizedTag)
@@ -54,7 +55,7 @@ export function HashtagFeedScreen() {
     [normalizedTag, shoppableOnly],
   )
 
-  const { items, isLoading, isLoadingMore, hasMore, error, loadMore } =
+  const { items, isLoading, isLoadingMore, hasMore, error, loadMore, refresh } =
     usePaginatedFeed<CommunityPost>({
       fetchPage,
       enabled: !!normalizedTag,
@@ -191,8 +192,11 @@ export function HashtagFeedScreen() {
         ) : error ? (
           <YStack gap="$3">
             {listHeader}
-            <YStack padding="$4" borderRadius={10} backgroundColor={ui.surface}>
+            <YStack padding="$4" borderRadius={10} backgroundColor={ui.surface} gap="$3">
               <Text color={ui.textMuted}>{developerErrorText(error)}</Text>
+              <Button tone="outline" onPress={refresh} alignSelf="flex-start">
+                Try again
+              </Button>
             </YStack>
           </YStack>
         ) : items.length === 0 ? (

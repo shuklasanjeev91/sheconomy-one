@@ -19,10 +19,15 @@ export function useBuyerInTransitHome(limit = 4) {
       setLoading(false)
       return
     }
-    setLoading(true)
-    const result = await fetchBuyerInTransitHomeCards(user.id, limit)
-    setCards(result.cards)
-    setLoading(false)
+    try {
+      setLoading(true)
+      const result = await fetchBuyerInTransitHomeCards(user.id, limit)
+      setCards(result.cards)
+    } catch {
+      // Keep the rail usable if the fetch throws.
+    } finally {
+      setLoading(false)
+    }
   }, [limit, user?.id])
 
   useEffect(() => {

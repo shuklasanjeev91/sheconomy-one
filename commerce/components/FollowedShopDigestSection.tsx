@@ -6,6 +6,7 @@ import type {
   FollowedShopDigestSection as FollowedShopDigestSectionType,
 } from '~/commerce/lib/followed-shop-digest'
 import { formatCurrency } from '~/lib/format'
+import { listingShopperPrice } from '~/lib/listing/product-catalog'
 import { commerceRoutes } from '~/lib/routes'
 import { useAppUi } from '~/lib/theme/useAppUi'
 
@@ -111,13 +112,13 @@ function DigestRow({
 
           <XStack gap="$2" flexWrap="wrap" alignItems="center">
             <Text fontSize={14} fontWeight="800" color={ui.text}>
-              {formatCurrency(item.price, item.currency)}
+              {formatCurrency(listingShopperPrice(item), item.currency)}
             </Text>
-            {item.previousPrice && item.previousPrice > item.price ? (
+            {item.previousPrice && item.previousPrice > listingShopperPrice(item) ? (
               <Text fontSize={12} color={ui.textMuted} textDecorationLine="line-through">
                 {formatCurrency(item.previousPrice, item.currency)}
               </Text>
-            ) : typeof item.mrp === 'number' && item.mrp > item.price ? (
+            ) : typeof item.mrp === 'number' && item.mrp > listingShopperPrice(item) ? (
               <Text fontSize={12} color={ui.textMuted} textDecorationLine="line-through">
                 {formatCurrency(item.mrp, item.currency)}
               </Text>

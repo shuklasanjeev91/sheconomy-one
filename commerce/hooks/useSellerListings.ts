@@ -5,6 +5,7 @@ import {
   type SellerListingRow,
 } from '~/commerce/lib/seller-dashboard'
 import type { Database } from '~/lib/supabase'
+import { toUserFacingError } from '~/lib/errors/user-facing'
 
 type ListingStatus = Database['public']['Enums']['listing_status_enum'] | 'all'
 
@@ -33,7 +34,7 @@ export function useSellerListings(
       const rows = await fetchSellerListings(shopId, { status, search })
       setItems(rows)
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Could not load listings.')
+      setError(toUserFacingError(err, 'Could not load listings.'))
       setItems([])
     } finally {
       setIsLoading(false)

@@ -5,6 +5,7 @@ import { DevOnlyErrorFallback } from '~/components/DevOnlyErrorFallback'
 import { logger } from '~/lib/api'
 import { toFriendlyDiscountError } from '~/lib/discount/discount.errors'
 import { DISCOUNT_UI_COPY } from '~/lib/discount/discount-ui.copy'
+import { toUserFacingError } from '~/lib/errors/user-facing'
 
 type Props = {
   children: ReactNode
@@ -27,7 +28,7 @@ export class DiscountErrorBoundary extends Component<Props, State> {
   componentDidCatch(error: Error, info: ErrorInfo) {
     logger.error('Unhandled discount error', {
       scope: this.props.scope ?? 'discount',
-      message: error.message,
+      message: toUserFacingError(error, 'Please try again.'),
       stack: error.stack,
       componentStack: info.componentStack,
       platform: Platform.OS,

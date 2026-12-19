@@ -44,6 +44,7 @@ import {
   type MeetingTemplateId,
 } from '~/co-work/lib/meeting-studio'
 import { RnPressable as Pressable } from '~/co-work/components/RnPressable'
+import { toUserFacingError } from '~/lib/errors/user-facing'
 
 const MEETING_DRAFT_KEY = 'cowork-schedule-meeting'
 
@@ -183,7 +184,7 @@ export function ScheduleMeetingScreen() {
         if (!cancelled) {
           toast.show('Could not load meeting', {
             tone: 'danger',
-            message: error instanceof Error ? error.message : undefined,
+            message: toUserFacingError(error),
           })
           router.replace(coWorkRoutes.meetings as never)
         }
@@ -373,7 +374,7 @@ export function ScheduleMeetingScreen() {
       startsAt = assertUtcIso(scheduledAt, 'Start time')
       endsAt = assertUtcIso(scheduledEndAt, 'End time')
     } catch (error) {
-      toast.show(error instanceof Error ? error.message : 'Choose valid meeting times', { tone: 'danger' })
+      toast.show(toUserFacingError(error, 'Choose valid meeting times'), { tone: 'danger' })
       return
     }
     if (Date.parse(endsAt) <= Date.parse(startsAt)) {

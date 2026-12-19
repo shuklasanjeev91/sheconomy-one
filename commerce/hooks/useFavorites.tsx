@@ -1,6 +1,5 @@
 import AsyncStorage from '@react-native-async-storage/async-storage'
 import {
-  createContext,
   useCallback,
   useContext,
   useEffect,
@@ -17,6 +16,7 @@ import {
   syncLocalFavoritesToWishlist,
 } from '~/commerce/lib/wishlist'
 import { INVALIDATION_TOPICS, invalidateCache } from '~/lib/cache/invalidation'
+import { createSharedContext } from '~/lib/react/shared-context'
 import { useSupabase } from '~/providers/SupabaseProvider'
 
 const LOCAL_FAVORITES_KEY = 'sheconomy:favorites'
@@ -24,11 +24,15 @@ const LOCAL_FAVORITES_KEY = 'sheconomy:favorites'
 type FavoritesContextValue = {
   favoriteIds: string[]
   isLoading: boolean
+  error: string | null
   isFavorite: (listingId: string) => boolean
   toggleFavorite: (listingId: string) => Promise<void>
 }
 
-const FavoritesContext = createContext<FavoritesContextValue | null>(null)
+const FavoritesContext = createSharedContext<FavoritesContextValue | null>(
+  '__sheconomyFavoritesContext',
+  null,
+)
 
 async function readLocalFavoriteIds(): Promise<string[]> {
   try {
@@ -49,33 +53,39 @@ export function FavoritesProvider({ children }: { children: ReactNode }) {
   const { user, isLoading: authLoading } = useSupabase()
   const [favoriteIds, setFavoriteIds] = useState<string[]>([])
   const [isLoading, setIsLoading] = useState(true)
+  const [error, setError] = useState<string | null>(null)
   const syncedRef = useRef(false)
 
   const loadFavorites = useCallback(async () => {
     if (authLoading) return
 
     setIsLoading(true)
+    setError(null)
 
-    if (user) {
-      const localIds = await readLocalFavoriteIds()
-      if (localIds.length && !syncedRef.current) {
-        await syncLocalFavoritesToWishlist(user.id, localIds)
-        await writeLocalFavoriteIds([])
-        syncedRef.current = true
-      }
+    try {
+      if (user) {
+        const localIds = await readLocalFavoriteIds()
+        if (localIds.length && !syncedRef.current) {
+          await syncLocalFavoritesToWishlist(user.id, localIds)
+          await writeLocalFavoriteIds([])
+          syncedRef.current = true
+        }
 
-      const { listingIds, error } = await fetchWishlistListingIds(user.id)
-      if (!error) {
-        setFavoriteIds(listingIds)
+        const { listingIds, error: fetchError } = await fetchWishlistListingIds(user.id)
+        if (!fetchError) {
+          setFavoriteIds(listingIds)
+        } else {
+          setError(fetchError)
+        }
       } else {
-        setFavoriteIds([])
+        const localIds = await readLocalFavoriteIds()
+        setFavoriteIds(localIds)
       }
-    } else {
-      const localIds = await readLocalFavoriteIds()
-      setFavoriteIds(localIds)
+    } catch {
+      setError('Could not load your favorites.')
+    } finally {
+      setIsLoading(false)
     }
-
-    setIsLoading(false)
   }, [authLoading, user])
 
   useEffect(() => {
@@ -117,17 +127,21 @@ export function FavoritesProvider({ children }: { children: ReactNode }) {
   )
 
   const value = useMemo(
-    () => ({ favoriteIds, isLoading, isFavorite, toggleFavorite }),
-    [favoriteIds, isLoading, isFavorite, toggleFavorite],
+    () => ({ favoriteIds, isLoading, error, isFavorite, toggleFavorite }),
+    [favoriteIds, isLoading, error, isFavorite, toggleFavorite],
   )
 
   return <FavoritesContext.Provider value={value}>{children}</FavoritesContext.Provider>
 }
 
+const FAVORITES_FALLBACK: FavoritesContextValue = {
+  favoriteIds: [],
+  isLoading: false,
+  error: null,
+  isFavorite: () => false,
+  toggleFavorite: async () => undefined,
+}
+
 export function useFavorites() {
-  const context = useContext(FavoritesContext)
-  if (!context) {
-    throw new Error('useFavorites must be used within FavoritesProvider')
-  }
-  return context
+  return useContext(FavoritesContext) ?? FAVORITES_FALLBACK
 }

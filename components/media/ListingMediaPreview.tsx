@@ -22,7 +22,7 @@ type ListingMediaPreviewProps = {
   placeholderIconSize?: number
   muted?: boolean
   controls?: boolean
-  /** When set, Supabase images are resized via the render API (faster cards). */
+  /** When set, CloudFront images are requested at display size. */
   displaySize?: ListingImageDisplaySize | null
   /** LCP / above-the-fold — load immediately at high priority. */
   priority?: boolean

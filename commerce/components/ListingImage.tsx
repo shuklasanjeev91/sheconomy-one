@@ -19,7 +19,7 @@ type ListingImageProps = {
   objectFit?: 'cover' | 'contain' | 'fill'
   placeholderIconSize?: number
   /**
-   * Pixel size for Supabase image transforms. Defaults from numeric width/height,
+   * Pixel size for display-image resizing. Defaults from numeric width/height,
    * otherwise {@link LISTING_CARD_IMAGE_EDGE} for fluid card tiles.
    */
   displaySize?: ListingImageDisplaySize | null
@@ -118,6 +118,7 @@ export const ListingImage = memo(function ListingImage({
         flex={1}
         width="100%"
         height="100%"
+        position="relative"
         alignItems="center"
         justifyContent="center"
         backgroundColor={ui.roseSurface}

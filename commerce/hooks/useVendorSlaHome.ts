@@ -21,10 +21,15 @@ export function useVendorSlaHome(limit = 5) {
       setLoading(false)
       return
     }
-    setLoading(true)
-    const result = await fetchVendorSlaHomeCards(primaryShopId, user.id, limit)
-    setCards(result.cards)
-    setLoading(false)
+    try {
+      setLoading(true)
+      const result = await fetchVendorSlaHomeCards(primaryShopId, user.id, limit)
+      setCards(result.cards)
+    } catch {
+      // Keep the rail usable if the fetch throws.
+    } finally {
+      setLoading(false)
+    }
   }, [limit, primaryShopId, user?.id])
 
   useEffect(() => {

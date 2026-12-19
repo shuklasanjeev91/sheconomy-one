@@ -28,13 +28,18 @@ export function useShopPayuKyc(shopId?: string | null): UseShopPayuKycResult {
       return
     }
     setIsLoading(true)
-    const { data } = await supabase
-      .from('shop_payu_kyc')
-      .select('status')
-      .eq('shop_id', shopId)
-      .maybeSingle()
-    setStatus((data?.status as PayuKycStatus | undefined) ?? null)
-    setIsLoading(false)
+    try {
+      const { data } = await supabase
+        .from('shop_payu_kyc')
+        .select('status')
+        .eq('shop_id', shopId)
+        .maybeSingle()
+      setStatus((data?.status as PayuKycStatus | undefined) ?? null)
+    } catch {
+      setStatus(null)
+    } finally {
+      setIsLoading(false)
+    }
   }, [shopId])
 
   useEffect(() => {

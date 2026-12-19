@@ -2,7 +2,7 @@ import { orange, orangeDark } from '@tamagui/colors/legacy'
 
 /**
  * Brand palette from official logo
- * https://zsaqrrzwygzwrlzgymxk.supabase.co/storage/v1/object/public/sheconomy-logo/1024X1024.png
+ * https://dfasp73o8frrg.cloudfront.net/sheconomy-logo/1024X1024.png
  */
 export const brandColors = {
   /** Deep magenta — primary brand / splash / CTAs */

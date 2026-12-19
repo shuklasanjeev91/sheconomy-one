@@ -26,6 +26,7 @@ import {
   setMemberRoleSchema,
   updateCompanyPageSchema,
 } from '~/lib/company-page/company-page.validation'
+import { toUserFacingError } from '~/lib/errors/user-facing'
 
 // ============= STATE =============
 
@@ -147,7 +148,7 @@ export const createCompanyPage = createAsyncThunk<CompanyPageWithCounts, unknown
         creator: null,
       }
     } catch (err) {
-      return rejectWithValue(err instanceof Error ? err.message : 'Create failed.')
+      return rejectWithValue(toUserFacingError(err, 'Create failed.'))
     }
   },
 )
@@ -172,7 +173,7 @@ export const updateCompanyPage = createAsyncThunk<
       creator: existing?.creator ?? null,
     }
   } catch (err) {
-    return rejectWithValue(err instanceof Error ? err.message : 'Update failed.')
+    return rejectWithValue(toUserFacingError(err, 'Update failed.'))
   }
 })
 
@@ -214,7 +215,7 @@ export const setCompanyMemberRole = createAsyncThunk<
     )
     return data
   } catch (err) {
-    return rejectWithValue(err instanceof Error ? err.message : 'Failed to update member role.')
+    return rejectWithValue(toUserFacingError(err, 'Failed to update member role.'))
   }
 })
 

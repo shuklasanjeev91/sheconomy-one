@@ -38,6 +38,7 @@ import { useAppDispatch, useAppSelector } from '~/lib/store/hooks'
 import type { AppUiTokens } from '~/lib/theme/app-ui'
 import { AI_NAME } from '~/config/brand'
 import { useAppUi } from '~/lib/theme/useAppUi'
+import { toUserFacingError } from '~/lib/errors/user-facing'
 
 type IconType = (typeof Icons)[keyof typeof Icons]
 
@@ -215,7 +216,7 @@ export function VendorMyShopScreen() {
     } catch (error) {
       toast.show('Could not update visibility', {
         tone: 'danger',
-        message: error instanceof Error ? error.message : 'Please try again.',
+        message: toUserFacingError(error, 'Please try again.'),
       })
     }
   }
@@ -237,7 +238,7 @@ export function VendorMyShopScreen() {
       .catch((error) => {
         toast.show('Could not get AI advice', {
           tone: 'danger',
-          message: error instanceof Error ? error.message : undefined,
+          message: toUserFacingError(error),
         })
       })
       .finally(() => setAdviceLoading(false))
@@ -252,7 +253,7 @@ export function VendorMyShopScreen() {
     } catch (error) {
       toast.show('Could not delete shop', {
         tone: 'danger',
-        message: error instanceof Error ? error.message : 'Please try again.',
+        message: toUserFacingError(error, 'Please try again.'),
       })
     }
   }

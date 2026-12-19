@@ -1,4 +1,5 @@
 import type { LatLng, ResolvedAddress } from '~/lib/location/types'
+import { toUserFacingError } from '~/lib/errors/user-facing'
 
 /**
  * Free reverse-geocode fallback (OpenStreetMap Nominatim) when the Places
@@ -65,7 +66,7 @@ export async function reverseGeocodeNominatim(
   } catch (error) {
     return {
       data: null,
-      error: error instanceof Error ? error.message : 'Nominatim reverse geocode failed.',
+      error: toUserFacingError(error, 'Nominatim reverse geocode failed.'),
     }
   }
 }

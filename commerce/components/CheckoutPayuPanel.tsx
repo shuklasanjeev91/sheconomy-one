@@ -36,7 +36,7 @@ import {
   verifyShepayPayuPayment,
 } from '~/commerce/lib/shepay'
 import { platformPayuService } from '~/lib/platform-payu'
-import { developerErrorText } from '~/lib/errors/user-facing'
+import { developerErrorText, toUserFacingError } from '~/lib/errors/user-facing'
 import { Button, Input, Spinner, Text, XStack, YStack } from '~/components/ui'
 import { useAppLayout } from '~/hooks/useAppLayout'
 import type { AppUiTokens } from '~/lib/theme/app-ui'
@@ -678,7 +678,7 @@ export function CheckoutPayuPanel({
     } catch (err) {
       setError(
         toFriendlyCheckoutError(
-          err instanceof Error ? err.message : 'Payment failed to start',
+          toUserFacingError(err, 'Payment failed to start'),
           'Payment failed to start. Tap Retry payment to try again.',
         ),
       )

@@ -14,6 +14,7 @@ import { PostContentText } from '~/community/components/PostContentText'
 import { collectPostMedia } from '~/community/lib/post-media'
 import { PostMediaCarousel } from '~/community/components/PostMediaCarousel'
 import { usePageSeo } from '~/components/seo/RouteSeo'
+import { toUserFacingError } from '~/lib/errors/user-facing'
 
 /**
  * LinkedIn-style article reader — full-width headline + body with engagement below.
@@ -26,18 +27,29 @@ export function ArticleDetailScreen() {
   const [isLoading, setIsLoading] = useState(true)
 
   useEffect(() => {
-    if (!id) return
-    setIsLoading(true)
-    fetchPostById(id).then((result) => {
-      if (result.ok) {
-        setPost(result.data)
-        setError(null)
-      } else {
-        setPost(null)
-        setError(result.error)
-      }
+    if (!id) {
+      setPost(null)
+      setError('Article not found')
       setIsLoading(false)
-    })
+      return
+    }
+    setIsLoading(true)
+    fetchPostById(id)
+      .then((result) => {
+        if (result.ok) {
+          setPost(result.data)
+          setError(null)
+        } else {
+          setPost(null)
+          setError(toUserFacingError(result.error, 'This article may have been removed.'))
+        }
+        setIsLoading(false)
+      })
+      .catch(() => {
+        setPost(null)
+        setError('Could not load this article')
+        setIsLoading(false)
+      })
   }, [id])
 
   usePageSeo(
@@ -70,6 +82,31 @@ export function ArticleDetailScreen() {
             Article unavailable
           </Text>
           <Text color={communityUi.textMuted}>{error ?? 'This article may have been removed.'}</Text>
+          <Button
+            tone="outline"
+            alignSelf="flex-start"
+            onPress={() => {
+              if (!id) return
+              setIsLoading(true)
+              void fetchPostById(id)
+                .then((result) => {
+                  if (result.ok) {
+                    setPost(result.data)
+                    setError(null)
+                  } else {
+                    setPost(null)
+                    setError(toUserFacingError(result.error, 'This article may have been removed.'))
+                  }
+                })
+                .catch(() => {
+                  setPost(null)
+                  setError('Could not load this article')
+                })
+                .finally(() => setIsLoading(false))
+            }}
+          >
+            Try again
+          </Button>
           <AppLink href={communityRoutes.home} asChild>
             <Button
               backgroundColor={communityUi.brand}

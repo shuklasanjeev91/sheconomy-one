@@ -9,6 +9,7 @@ import {
   type MeetingQuestion,
   type MeetingQuestionStatus,
 } from '~/co-work/lib/meeting-qna'
+import { toUserFacingError } from '~/lib/errors/user-facing'
 
 type UseMeetingQaOptions = {
   meetingId: string
@@ -29,7 +30,7 @@ export function useMeetingQa({ meetingId, userId, enabled = true }: UseMeetingQa
       const rows = await fetchMeetingQuestions(meetingId, userId)
       setQuestions(rows)
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Could not load Q&A')
+      setError(toUserFacingError(err, 'Could not load Q&A'))
     } finally {
       setLoading(false)
     }

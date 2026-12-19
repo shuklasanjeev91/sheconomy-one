@@ -21,10 +21,15 @@ export function useVendorIssuesHome(limit = 5) {
       setLoading(false)
       return
     }
-    setLoading(true)
-    const result = await fetchVendorIssuesHomeCards(primaryShopId, limit)
-    setCards(result.cards)
-    setLoading(false)
+    try {
+      setLoading(true)
+      const result = await fetchVendorIssuesHomeCards(primaryShopId, limit)
+      setCards(result.cards)
+    } catch {
+      // Keep the rail usable if the fetch throws.
+    } finally {
+      setLoading(false)
+    }
   }, [limit, primaryShopId])
 
   useEffect(() => {

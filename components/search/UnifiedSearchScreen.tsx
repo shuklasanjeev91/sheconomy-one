@@ -39,7 +39,7 @@ import {
   type SearchScope,
 } from '~/lib/search'
 import type { AiEntityHit, AiResultKind, AiSearchGroup } from '~/lib/ai/types'
-import { developerErrorText } from '~/lib/errors/user-facing'
+import { toUserFacingError } from '~/lib/errors/user-facing'
 import { getPublicShops } from '~/lib/shop/shop.service'
 import { appRoutes, commerceRoutes, vendorRoutes } from '~/lib/routes'
 import { navigateApp, replaceApp } from '~/lib/platform/navigate'
@@ -237,11 +237,9 @@ export function UnifiedSearchScreen({
       .catch((err: unknown) => {
         if (cancelled) return
         setAiError(
-          err instanceof Error
-            ? /unauthorized/i.test(err.message)
-              ? 'Sign in to ask about your own orders or shop.'
-              : err.message
-            : 'AI search failed',
+          err instanceof Error && /unauthorized/i.test(err.message)
+            ? 'Sign in to ask about your own orders or shop.'
+            : toUserFacingError(err, 'AI search failed'),
         )
         setAiSearchTerm(query)
         setAiFilters({})
@@ -360,7 +358,7 @@ export function UnifiedSearchScreen({
       setLoading(false)
     }).catch((err: unknown) => {
       if (cancelled) return
-      setError(err instanceof Error ? err.message : 'Search failed')
+      setError(toUserFacingError(err, 'Search failed'))
       setLoading(false)
     })
 
@@ -570,11 +568,6 @@ export function UnifiedSearchScreen({
               aiResultKind !== 'shop' &&
               aiHits.length > 0 ? (
                 <YStack gap="$2" width="100%">
-                  {aiAnswer ? (
-                    <Text fontSize={14} color={ui.text} lineHeight={21}>
-                      {aiAnswer}
-                    </Text>
-                  ) : null}
                   {aiHits.map((hit) => {
                     const mapped = entityHitToSearchHit(hit)
                     return mapped ? (
@@ -807,7 +800,7 @@ export function UnifiedSearchScreen({
           </ListingFiltersShell>
         ) : null}
 
-        {!gated && query && scope !== 'listings' ? (
+        {!gated && query && scope !== 'listings' && !(aiMode && aiResultKind !== 'listing') ? (
           <YStack gap="$5" width="100%" minHeight={200}>
             {loading ? (
               <YStack paddingVertical="$8" alignItems="center">
@@ -815,7 +808,9 @@ export function UnifiedSearchScreen({
               </YStack>
             ) : null}
             {error ? (
-              <Text color={ui.danger}>{developerErrorText(error)}</Text>
+              <Text color={ui.danger}>
+                {toUserFacingError(error, 'Search is unavailable right now. Please try again.')}
+              </Text>
             ) : null}
             {!loading && result ? (
               <>

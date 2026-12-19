@@ -8,12 +8,14 @@ import { extractHashtags, extractMentions } from '~/community/lib/post-text'
 import { notifyHashtagFollowers } from '~/community/lib/hashtag-follows'
 import { isVideoMediaUrl, normalizeUrlList } from '~/community/lib/post-media'
 import { extractFirstUrl, parseVideoProvider } from '~/lib/link-preview'
+import { normalizePublicMediaUrl } from '~/lib/media/cdn-url'
 import { blockedContentMessage } from '~/lib/safety/content-screen'
 import {
   normalizePostVisibility,
   postVisibleTo,
   type PostVisibility,
 } from '~/community/lib/post-visibility'
+import { toUserFacingError } from '~/lib/errors/user-facing'
 
 export const COMMUNITY_PAGE_SIZE = 20
 
@@ -302,14 +304,20 @@ function mapReactionCounts(row: PostRow): Partial<Record<string, number>> {
 
 function mapPost(row: PostRow, username?: string | null): CommunityPost {
   const reactionCounts = mapReactionCounts(row)
+  const imageUrl = row.image_url ? normalizePublicMediaUrl(row.image_url) || row.image_url : null
+  const videoUrl = row.video_url ? normalizePublicMediaUrl(row.video_url) || row.video_url : null
+  const mediaUrls = normalizeUrlList(row.media_urls)
+  const avatar = row.author_avatar?.trim()
+    ? normalizePublicMediaUrl(row.author_avatar) || row.author_avatar.trim()
+    : null
   return {
     id: row.id,
     content: row.content ?? '',
-    image_url: row.image_url,
+    image_url: imageUrl,
     image_urls: normalizeUrlList(row.image_urls).length ? normalizeUrlList(row.image_urls) : null,
     media_url: null,
-    media_urls: row.media_urls,
-    video_url: row.video_url ?? null,
+    media_urls: mediaUrls.length ? mediaUrls : row.media_urls,
+    video_url: videoUrl,
     video_urls: normalizeUrlList(row.video_urls).length ? normalizeUrlList(row.video_urls) : null,
     created_at: row.created_at,
     post_type: row.post_type,
@@ -326,7 +334,7 @@ function mapPost(row: PostRow, username?: string | null): CommunityPost {
     author: {
       full_name: row.author_name?.trim() || null,
       username: username?.trim() || null,
-      avatar_url: row.author_avatar?.trim() || null,
+      avatar_url: avatar,
       headline: row.author_headline?.trim() || null,
     },
     company: null,
@@ -1052,7 +1060,7 @@ export async function searchPosts(
     .limit(limit)
 
   if (error) {
-    logger.warn('searchPosts failed', { message: error.message })
+    logger.warn('searchPosts failed', { message: toUserFacingError(error, 'Please try again.') })
     return []
   }
 

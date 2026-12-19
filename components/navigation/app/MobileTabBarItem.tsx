@@ -14,6 +14,8 @@ type MobileTabBarItemProps = {
   badgeBorderColor?: string
   children: ReactNode
   onPress?: () => void
+  /** Warm the destination route module on press-in (parity with desktop tabs). */
+  onPressIn?: () => void
   accessibilityLabel?: string
   testID?: string
   /** Hide caption on very narrow widths — icon stays visible. */
@@ -37,6 +39,7 @@ export const MobileTabBarItem = forwardRef<
     badgeBorderColor,
     children,
     onPress,
+    onPressIn,
     accessibilityLabel,
     testID,
     showLabel = true,
@@ -60,6 +63,7 @@ export const MobileTabBarItem = forwardRef<
       cursor="pointer"
       pressStyle={{ opacity: 0.82, scale: 0.97 }}
       onPress={onPress}
+      onPressIn={onPressIn}
       testID={testID}
       aria-label={accessibilityLabel ?? label}
       role="tab"

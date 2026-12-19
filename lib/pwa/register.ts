@@ -18,7 +18,9 @@ export async function registerPwaServiceWorker(): Promise<ServiceWorkerRegistrat
   })
   if (already) {
     // Force check for a newer worker so vendors don't keep a stale shell after OTA/web deploys.
-    void already.update().catch(() => undefined)
+    if (typeof already.update === 'function') {
+      void already.update().catch(() => undefined)
+    }
     await navigator.serviceWorker.ready
     return already
   }
@@ -27,7 +29,9 @@ export async function registerPwaServiceWorker(): Promise<ServiceWorkerRegistrat
     scope: '/',
     updateViaCache: 'none',
   })
-  void registration.update().catch(() => undefined)
+  if (typeof registration.update === 'function') {
+    void registration.update().catch(() => undefined)
+  }
   await navigator.serviceWorker.ready
   return registration
 }

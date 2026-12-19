@@ -57,17 +57,25 @@ export function ProfileAnalyticsScreen() {
       fetchProfileAnalytics(userId),
       fetchRecentProfileViewers(userId, 40),
       fetchShoppablePostInsights(userId),
-    ]).then(([stats, viewersResult, shoppableInsights]) => {
-      if (!active) return
-      setAnalytics(stats)
-      setViewers(viewersResult.items)
-      setShoppable(shoppableInsights)
-      trackCreatorCommerceInsightsView({
-        postsWithProducts: shoppableInsights.postsWithProducts,
-        uniqueListings: shoppableInsights.uniqueListingIds.length,
+    ])
+      .then(([stats, viewersResult, shoppableInsights]) => {
+        if (!active) return
+        setAnalytics(stats)
+        setViewers(viewersResult.items)
+        setShoppable(shoppableInsights)
+        trackCreatorCommerceInsightsView({
+          postsWithProducts: shoppableInsights.postsWithProducts,
+          uniqueListings: shoppableInsights.uniqueListingIds.length,
+        })
+        setLoading(false)
       })
-      setLoading(false)
-    })
+      .catch(() => {
+        if (!active) return
+        setAnalytics(null)
+        setViewers([])
+        setShoppable(null)
+        setLoading(false)
+      })
     return () => {
       active = false
     }

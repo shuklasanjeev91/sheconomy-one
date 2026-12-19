@@ -27,27 +27,33 @@ export function SharedWishlistScreen({ token }: SharedWishlistScreenProps) {
     async function load() {
       setLoading(true)
       setError(null)
-      const resolved = await resolveSharedWishlist(token)
-      if (cancelled) return
-      if (resolved.error || !resolved.payload) {
-        setError(
-          resolved.error === 'not_found' || resolved.error === 'invalid_token'
-            ? 'This wishlist link is invalid or no longer shared.'
-            : resolved.error || 'Could not open this wishlist.',
-        )
-        setItems([])
-        setLoading(false)
-        return
-      }
+      try {
+        const resolved = await resolveSharedWishlist(token)
+        if (cancelled) return
+        if (resolved.error || !resolved.payload) {
+          setError(
+            resolved.error === 'not_found' || resolved.error === 'invalid_token'
+              ? 'This wishlist link is invalid or no longer shared.'
+              : resolved.error || 'Could not open this wishlist.',
+          )
+          setItems([])
+          return
+        }
 
-      setTitle(resolved.payload.name)
-      setOwnerName(resolved.payload.ownerName)
-      const listings = await fetchListingsByIds(resolved.payload.listingIds)
-      if (cancelled) return
-      const order = new Map(resolved.payload.listingIds.map((id, index) => [id, index]))
-      const sorted = [...listings].sort((a, b) => (order.get(a.id) ?? 0) - (order.get(b.id) ?? 0))
-      setItems(sorted)
-      setLoading(false)
+        setTitle(resolved.payload.name)
+        setOwnerName(resolved.payload.ownerName)
+        const listings = await fetchListingsByIds(resolved.payload.listingIds)
+        if (cancelled) return
+        const order = new Map(resolved.payload.listingIds.map((id, index) => [id, index]))
+        const sorted = [...listings].sort((a, b) => (order.get(a.id) ?? 0) - (order.get(b.id) ?? 0))
+        setItems(sorted)
+      } catch {
+        if (cancelled) return
+        setError('Could not open this wishlist.')
+        setItems([])
+      } finally {
+        if (!cancelled) setLoading(false)
+      }
     }
 
     void load()

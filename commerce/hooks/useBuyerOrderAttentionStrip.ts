@@ -20,10 +20,15 @@ export function useBuyerOrderAttentionStrip(limit = 5) {
         setLoading(false)
         return
       }
-      if (!silent) setLoading(true)
-      const result = await fetchBuyerOrderAttentionItems(user.id, limit)
-      setItems(result.items)
-      setLoading(false)
+      try {
+        if (!silent) setLoading(true)
+        const result = await fetchBuyerOrderAttentionItems(user.id, limit)
+        setItems(result.items)
+      } catch {
+        // Keep the strip usable if the fetch throws.
+      } finally {
+        setLoading(false)
+      }
     },
     [limit, user?.id],
   )

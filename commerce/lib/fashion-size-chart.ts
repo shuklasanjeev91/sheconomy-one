@@ -92,7 +92,11 @@ const BOTTOMS_KEYWORDS = [
 const MENS_KEYWORDS = ['men', 'mens', 'man', 'boys', 'boy', 'male', 'sherwani', 'shirt']
 
 const SIZE_GROUP_PATTERN =
-  /^(size|sizes|uk(\s*size)?|us(\s*size)?|eu(\s*size)?|in(\s*size)?|apparel\s*size|clothing\s*size)$/i
+  /^(select\s+)?(size|sizes|uk(\s*size)?|us(\s*size)?|eu(\s*size)?|in(\s*size)?|apparel\s*size|clothing\s*size|available\s*sizes?)(\s*\/.*)?$/i
+
+/** Variation axes that contain "size" but are not apparel fit (pack weight, canvas, etc.). */
+const NON_APPAREL_SIZE_GROUP =
+  /\b(pack|net\s*weight|weight|volume|quantity|count|kit|units|system)\b|\b(canvas|box|bead|binder|bindi|jar|pot|print|frame|paper|photo|diameter|memory|disk|storage)\b/i
 
 function matchesKeywords(haystack: string, keywords: string[]): boolean {
   const value = haystack.toLowerCase()
@@ -109,16 +113,26 @@ export function isFashionCategory(category?: string | null): boolean {
   return matchesKeywords(value, APPAREL_KEYWORDS) || matchesKeywords(value, FOOTWEAR_KEYWORDS)
 }
 
-/** True when a variation axis is a size selector. */
+/** True when a variation axis is an apparel/footwear size selector. */
 export function isSizeVariationGroup(name?: string | null): boolean {
-  return SIZE_GROUP_PATTERN.test(String(name || '').trim())
+  const value = String(name || '').trim()
+  if (!value) return false
+  if (SIZE_GROUP_PATTERN.test(value)) return true
+  if (!/\bsize\b/i.test(value)) return false
+  if (NON_APPAREL_SIZE_GROUP.test(value)) return false
+  return true
 }
 
+/**
+ * Show the generic size chart whenever the listing has a size selector.
+ * Seller-uploaded charts are not required — we always fall back to the
+ * standard guide (category only picks which template).
+ */
 export function shouldShowSizeChart(opts: {
   category?: string | null
   hasSizeGroup?: boolean
 }): boolean {
-  return Boolean(opts.hasSizeGroup && isFashionCategory(opts.category))
+  return Boolean(opts.hasSizeGroup)
 }
 
 const WOMEN_TOPS: FashionSizeChart = {

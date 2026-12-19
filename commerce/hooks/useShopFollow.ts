@@ -38,9 +38,14 @@ export function useShopFollow(shopId?: string | null) {
 
       const soft = hasShopFollowState(shopId) && !options?.force
       if (!soft && options?.showLoading !== false) setIsLoading(true)
-      const next = await ensureShopFollowState(userId, shopId, { force: options?.force })
-      setState(next)
-      setIsLoading(false)
+      try {
+        const next = await ensureShopFollowState(userId, shopId, { force: options?.force })
+        setState(next)
+      } catch {
+        setState(EMPTY)
+      } finally {
+        setIsLoading(false)
+      }
     },
     [shopId, userId],
   )
@@ -58,19 +63,24 @@ export function useShopFollow(shopId?: string | null) {
     // Optimistic flip so every sibling card updates immediately.
     setShopFollowState(shopId, { isFollowing: !wasFollowing, error: null })
 
-    const result = wasFollowing
-      ? await unfollowShop(userId, shopId)
-      : await followShop(userId, shopId)
+    try {
+      const result = wasFollowing
+        ? await unfollowShop(userId, shopId)
+        : await followShop(userId, shopId)
 
-    if (result.error) {
-      setShopFollowState(shopId, { isFollowing: wasFollowing, error: result.error })
-      setIsToggling(false)
+      if (result.error) {
+        setShopFollowState(shopId, { isFollowing: wasFollowing, error: result.error })
+        return result
+      }
+
+      await reload({ force: true, showLoading: false })
       return result
+    } catch {
+      setShopFollowState(shopId, { isFollowing: wasFollowing, error: 'Could not update follow' })
+      return { error: 'Could not update follow' }
+    } finally {
+      setIsToggling(false)
     }
-
-    await reload({ force: true, showLoading: false })
-    setIsToggling(false)
-    return result
   }, [reload, shopId, state.isFollowing, userId])
 
   return {

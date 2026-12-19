@@ -80,12 +80,19 @@ export function IntroductionRequestButton({
     if (!open || !user?.id) return
     let active = true
     setLoading(true)
-    void fetchMutualIntroducers(user.id, targetUserId).then((rows) => {
-      if (!active) return
-      setIntroducers(rows)
-      setSelectedId(rows[0]?.user_id ?? null)
-      setLoading(false)
-    })
+    void fetchMutualIntroducers(user.id, targetUserId)
+      .then((rows) => {
+        if (!active) return
+        setIntroducers(rows)
+        setSelectedId(rows[0]?.user_id ?? null)
+        setLoading(false)
+      })
+      .catch(() => {
+        if (!active) return
+        setIntroducers([])
+        setSelectedId(null)
+        setLoading(false)
+      })
     return () => {
       active = false
     }

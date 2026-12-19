@@ -1,5 +1,6 @@
 import { fetchVendorInquiries, type VendorInquiry } from '~/commerce/lib/vendor-operations'
 import { vendorRoutes } from '~/lib/routes'
+import { toUserFacingError } from '~/lib/errors/user-facing'
 
 export type VendorInquiriesHomeCard = {
   id: string
@@ -37,7 +38,7 @@ export async function fetchVendorInquiriesHomeCards(
   } catch (error) {
     return {
       cards: [],
-      error: error instanceof Error ? error.message : 'Failed to load inquiries',
+      error: toUserFacingError(error, 'Failed to load inquiries'),
     }
   }
 }

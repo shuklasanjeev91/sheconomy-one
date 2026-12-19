@@ -5,6 +5,7 @@ import {
 import { supabase } from '~/lib/supabase/client'
 import type { Tables } from '~/lib/supabase'
 import { formatCurrency } from '~/lib/format'
+import { escapeIlikePattern } from '~/lib/url/like'
 
 import { applyCartDiscount, removeCartDiscount, type CartRow } from '~/commerce/lib/cart'
 import {
@@ -145,7 +146,7 @@ export async function fetchCouponByCode(code: string): Promise<DiscountProfile |
   const { data, error } = await supabase
     .from('discount_profiles')
     .select('*')
-    .ilike('discount_code', trimmed)
+    .ilike('discount_code', escapeIlikePattern(trimmed))
     .eq('is_active', true)
     .lte('valid_from', now)
     .or(`valid_until.is.null,valid_until.gte.${now}`)
@@ -160,7 +161,7 @@ export async function fetchCouponByCode(code: string): Promise<DiscountProfile |
   const { data: assignment } = await supabase
     .from('discount_assignments')
     .select('discount_profile_id')
-    .ilike('assignment_code', trimmed)
+    .ilike('assignment_code', escapeIlikePattern(trimmed))
     .or(`expires_at.is.null,expires_at.gte.${now}`)
     .limit(1)
     .maybeSingle()

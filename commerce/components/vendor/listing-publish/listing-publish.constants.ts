@@ -97,6 +97,9 @@ export const LISTING_METADATA_KEYS = {
   PACKAGE_LENGTH_CM: 'package_length_cm',
   PACKAGE_WIDTH_CM: 'package_width_cm',
   PACKAGE_HEIGHT_CM: 'package_height_cm',
+  SALE_PRICE: 'sale_price',
+  SALE_START_AT: 'sale_start_at',
+  SALE_END_AT: 'sale_end_at',
 } as const
 
 export const LISTING_PUBLISH_DEFAULT_METADATA = {

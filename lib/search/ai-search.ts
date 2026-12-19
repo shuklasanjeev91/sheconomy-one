@@ -1,6 +1,8 @@
 import { searchWithAi, type AiSearchResult } from '~/lib/ai/client'
 import type { ListingBrowseFilters } from '~/commerce/lib/filters'
 import { answerForWeekendPlan } from '~/lib/search/weekend-plan'
+import { classRoutes } from '~/lib/routes'
+import { suggestFocusTokens, suggestIntent } from '~/lib/search/suggest-intent'
 
 export type AiSearchModeResult = AiSearchResult & {
   filters: ListingBrowseFilters
@@ -41,7 +43,36 @@ export async function runAiSearch(message: string, location?: string | null): Pr
     throw new Error('Enter what you are looking for.')
   }
 
-  const result = await searchWithAi({ message: trimmed, location })
+  const intent = suggestIntent(trimmed)
+  const result = await searchWithAi({
+    message: trimmed,
+    location,
+    product: intent === 'program' ? 'class' : intent === 'listing' || intent === 'shop' ? 'commerce' : 'community',
+  })
+
+  if (intent === 'program' && result.hits.length === 0) {
+    const focus = suggestFocusTokens(trimmed)
+      .filter((token) => !['class', 'classes', 'course', 'courses', 'program', 'programs', 'lesson', 'lessons'].includes(token))
+      .join(' ')
+    const { programToSearchFields, searchPrograms } = await import('~/class/lib/program-search')
+    const { programs } = await searchPrograms(focus || trimmed, 12)
+    if (programs.length) {
+      result.resultKind = 'program'
+      result.hits = programs.map((program) => {
+        const fields = programToSearchFields(program)
+        return {
+          id: fields.id,
+          kind: 'program',
+          title: fields.title,
+          subtitle: fields.subtitle ?? '',
+          href: String(classRoutes.program(fields.slug)),
+        }
+      })
+      result.entityIds = result.hits.map((hit) => hit.id)
+      result.answer = `Here are classes matching “${focus || trimmed}”.`
+      result.usedFallback = true
+    }
+  }
   const filters: ListingBrowseFilters = {}
   if (result.filters?.minPrice != null && Number.isFinite(result.filters.minPrice)) {
     filters.minPrice = result.filters.minPrice

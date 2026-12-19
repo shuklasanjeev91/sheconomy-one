@@ -4,6 +4,7 @@ import { adminRunReconciliation, logAdminClientAction } from '~/lib/admin/ops'
 import { supabase } from '~/lib/supabase/client'
 import { Button, Spinner, Text, XStack, YStack, useAppToast } from '~/components/ui'
 import { useAppUi } from '~/lib/theme/useAppUi'
+import { toUserFacingError } from '~/lib/errors/user-facing'
 
 type Run = {
   id: string
@@ -41,21 +42,26 @@ export default function AdminReconciliationPage() {
 
   const loadRuns = useCallback(async () => {
     setLoading(true)
-    const { data, error } = await supabase
-      .from('shepay_reconciliation_runs')
-      .select(
-        'id, started_at, finished_at, status, matched_count, mismatch_count, missing_count, checked_count, mismatch_rate, alert_sent, error_message',
-      )
-      .order('started_at', { ascending: false })
-      .limit(20)
-    setLoading(false)
-    if (error) {
-      toast.show('Could not load runs', { tone: 'danger', message: error.message })
-      return
+    try {
+      const { data, error } = await supabase
+        .from('shepay_reconciliation_runs')
+        .select(
+          'id, started_at, finished_at, status, matched_count, mismatch_count, missing_count, checked_count, mismatch_rate, alert_sent, error_message',
+        )
+        .order('started_at', { ascending: false })
+        .limit(20)
+      if (error) {
+        toast.show('Could not load runs', { tone: 'danger', message: toUserFacingError(error, 'Please try again.') })
+        return
+      }
+      setRuns((data as Run[]) ?? [])
+      if (!selectedRun && data?.[0]?.id) setSelectedRun(data[0].id)
+      void logAdminClientAction('admin.view_reconciliation', { count: data?.length ?? 0 })
+    } catch (error) {
+      toast.show('Could not load runs', { tone: 'danger', message: toUserFacingError(error, 'Please try again.') })
+    } finally {
+      setLoading(false)
     }
-    setRuns((data as Run[]) ?? [])
-    if (!selectedRun && data?.[0]?.id) setSelectedRun(data[0].id)
-    void logAdminClientAction('admin.view_reconciliation', { count: data?.length ?? 0 })
   }, [selectedRun, toast])
 
   const loadRows = useCallback(async (runId: string) => {
@@ -69,7 +75,7 @@ export default function AdminReconciliationPage() {
       .order('created_at', { ascending: false })
       .limit(100)
     if (error) {
-      toast.show('Could not load rows', { tone: 'danger', message: error.message })
+      toast.show('Could not load rows', { tone: 'danger', message: toUserFacingError(error, 'Please try again.') })
       return
     }
     setRows((data as Row[]) ?? [])

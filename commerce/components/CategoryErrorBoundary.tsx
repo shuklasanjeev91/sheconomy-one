@@ -4,6 +4,7 @@ import { Platform } from 'react-native'
 import { toFriendlyCategoryError } from '~/lib/listing/listing-categories.errors'
 import { DevOnlyErrorFallback } from '~/components/DevOnlyErrorFallback'
 import { logger } from '~/lib/api'
+import { toUserFacingError } from '~/lib/errors/user-facing'
 
 type Props = {
   children: ReactNode
@@ -34,7 +35,7 @@ export class CategoryErrorBoundary extends Component<Props, State> {
   componentDidCatch(error: Error, info: ErrorInfo) {
     logger.error('Unhandled category error', {
       scope: this.props.scope ?? 'category',
-      message: error.message,
+      message: toUserFacingError(error, 'Please try again.'),
       stack: error.stack,
       componentStack: info.componentStack,
       platform: Platform.OS,

@@ -15,6 +15,7 @@ import {
   type PendingOrderSuccessSnapshot,
 } from '~/commerce/lib/customer-order-lifecycle'
 import { normalizeListingImageUrl } from '~/commerce/lib/listing-images'
+import { normalizePublicMediaUrl } from '~/lib/media/cdn-url'
 import {
   fetchRefundsForOrderItems,
   type CustomerRefundRow,
@@ -253,7 +254,9 @@ function mapOrderItem(row: CustomerOrderItemRow): CustomerOrderItem {
     total_price: row.total_price,
     item_status: row.item_status,
     variation_details: row.variation_details,
-    digital_download_url: row.digital_download_url,
+    digital_download_url: row.digital_download_url
+      ? normalizePublicMediaUrl(row.digital_download_url) || row.digital_download_url
+      : null,
     download_expires_at: row.download_expires_at ?? null,
     download_attempts: row.download_attempts ?? null,
     has_review: Boolean(row.has_review),
