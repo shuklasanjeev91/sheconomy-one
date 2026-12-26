@@ -1,6 +1,7 @@
 import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react'
 import { Platform } from 'react-native'
 import { useStableWindowDimensions } from '~/hooks/useStableWindowDimensions'
+import { listingMobileGalleryHeight } from '~/commerce/lib/listing-mobile-gallery-layout'
 import type { NativeScrollEvent, NativeSyntheticEvent } from 'react-native'
 
 const MediaLightbox = lazy(() =>
@@ -71,7 +72,8 @@ export function ListingMobileGallery({
   onIndexChange,
 }: ListingMobileGalleryProps) {
   const ui = useAppUi()
-  const { width: windowWidth } = useStableWindowDimensions()
+  const { width: windowWidth, height: windowHeight } = useStableWindowDimensions()
+  const cappedGalleryHeight = listingMobileGalleryHeight(windowWidth, windowHeight)
   const lcpHref = images[0]?.image_url
     ? getListingImageUrl(images[0].image_url, undefined, {
         width: 640,
@@ -96,6 +98,7 @@ export function ListingMobileGallery({
     viewportWidth > 0 ? viewportWidth : windowWidth > 0 ? windowWidth : 0
   const slideWidth = measuredWidth > 0 ? measuredWidth : 0
   const slideSize = Platform.OS === 'web' ? ('100vw' as const) : slideWidth
+  const slideHeight = cappedGalleryHeight ?? (Platform.OS === 'web' ? ('100vw' as const) : slideWidth)
   /** Last index we scrolled to — skip redundant parent→scroll loops during swipe. */
   const lastScrolledIndex = useRef(activeIndex)
 
@@ -187,7 +190,13 @@ export function ListingMobileGallery({
       }}
     >
       <LcpImagePreload href={lcpHref} />
-      <YStack width="100%" aspectRatio={1} position="relative" overflow="hidden">
+      <YStack
+        width="100%"
+        aspectRatio={cappedGalleryHeight ? undefined : 1}
+        height={cappedGalleryHeight ?? undefined}
+        position="relative"
+        overflow="hidden"
+      >
         {images.length > 0 ? (
           <ScrollView
             ref={scrollRef}
@@ -233,7 +242,7 @@ export function ListingMobileGallery({
               <YStack
                 key={image.id}
                 width={slideSize}
-                height={slideSize}
+                height={slideHeight}
                 flexShrink={0}
                 position="relative"
                 overflow="hidden"
@@ -245,7 +254,7 @@ export function ListingMobileGallery({
                         flexShrink: 0,
                         width: '100vw',
                         minWidth: '100vw',
-                        height: '100vw',
+                        height: cappedGalleryHeight ?? '100vw',
                         position: 'relative',
                         overflow: 'hidden',
                       } as object,

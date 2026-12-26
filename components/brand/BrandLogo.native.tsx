@@ -59,6 +59,7 @@ export function BrandLogo({
         width={w}
         height={h}
         objectFit="contain"
+        style={{ backgroundColor: 'transparent' }}
         alt={label}
         accessibilityLabel={label}
         recyclingKey={`brand-logo-${resolved}-${BRAND_LOGO_OTA_REV}`}
@@ -73,6 +74,7 @@ export function BrandLogo({
       width={w}
       height={h}
       objectFit="contain"
+      style={{ backgroundColor: 'transparent' }}
       alt={label}
       accessibilityLabel={label}
       recyclingKey={`brand-logo-remote-${resolved}-${BRAND_LOGO_OTA_REV}`}

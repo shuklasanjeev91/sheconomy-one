@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 
 import { MEDIA_CDN_HOST } from '~/lib/media/cdn-url'
 import {
+  isOptimizableMediaUrl,
   optimizerRetryUrl,
   optimizerSizes,
   optimizerSrcSet,
@@ -118,6 +119,12 @@ describe('display image urls', () => {
       process.env.EXPO_PUBLIC_APP_ENV = previousEnv
       process.env.EXPO_PUBLIC_WEB_APP_URL = previousUrl
     }
+  })
+
+  it('leaves transparent brand logos on the original PNG url', () => {
+    const logo = `https://${MEDIA_CDN_HOST}/sheconomy-logo/brand/logo-wordmark.png`
+    expect(withDisplayImageSize(logo, 320)).toBe(logo)
+    expect(isOptimizableMediaUrl(logo)).toBe(false)
   })
 
   it('leaves gifs, local assets, and already optimized urls alone', () => {

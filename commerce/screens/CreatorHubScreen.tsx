@@ -211,7 +211,7 @@ export function CreatorHubScreen({ username }: CreatorHubScreenProps) {
 
   return (
     <FullWidthLayout scroll>
-      <PageSection paddingVertical="$6" gap="$5" maxWidth={520} alignSelf="center" width="100%">
+      <PageSection paddingVertical="$6" gap="$5" width="100%">
         <YStack alignItems="center" gap="$3">
           <Text fontSize={12} fontWeight="700" color={ui.brand} letterSpacing={0.6}>
             {BRAND_NAME}

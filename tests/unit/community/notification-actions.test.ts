@@ -80,4 +80,13 @@ describe('notification contextual actions', () => {
     })
     expect(resolveNotificationPath(item)).toBe('/co-work/meeting/ABCD12/live')
   })
+
+  it('opens Security settings for legacy /security alert links', () => {
+    const item = notification({
+      type: 'security_alert',
+      context_type: 'security',
+      action_url: '/security',
+    })
+    expect(resolveNotificationPath(item)).toBe('/settings/security')
+  })
 })

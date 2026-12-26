@@ -351,6 +351,7 @@ export function ScheduleMeetingScreen() {
   }
 
   async function handleSchedule() {
+    if (saving) return
     if (!title.trim()) {
       setFieldErrors((current) => ({ ...current, title: 'Add a meeting title' }))
       toast.show('Add a meeting title', { tone: 'danger' })
@@ -391,6 +392,8 @@ export function ScheduleMeetingScreen() {
       toast.show('End time must be after start time', { tone: 'danger' })
       return
     }
+
+    setSaving(true)
 
     const securitySettings = {
       passcode: passcode.trim() || undefined,
@@ -440,7 +443,6 @@ export function ScheduleMeetingScreen() {
       ]
     }
 
-    setSaving(true)
     try {
       if (isEditing && editMeeting) {
         const convertToScheduled =

@@ -265,6 +265,8 @@ module.exports = require('./browser.js');
             { source: '/signup/', destination: '/auth/sign-in', permanent: true },
             { source: '/auth', destination: '/auth/sign-in', permanent: true },
             { source: '/auth/', destination: '/auth/sign-in', permanent: true },
+            { source: '/security', destination: '/settings/security', permanent: true },
+            { source: '/security/', destination: '/settings/security', permanent: true },
             { source: '/log-out', destination: '/logout', permanent: true },
             { source: '/log-out/', destination: '/logout', permanent: true },
             { source: '/auth/logout', destination: '/logout', permanent: true },

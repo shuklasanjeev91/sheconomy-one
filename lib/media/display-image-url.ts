@@ -103,6 +103,8 @@ export function isOptimizableMediaUrl(url: string | null | undefined): boolean {
     if (parsed.protocol !== 'https:' && parsed.protocol !== 'http:') return false
     if (parsed.hostname !== MEDIA_CDN_HOST) return false
     if (SKIP_EXT.test(parsed.pathname)) return false
+    // Brand marks must stay original PNGs so the transparent background survives.
+    if (parsed.pathname.includes('/sheconomy-logo/')) return false
     return true
   } catch {
     return false

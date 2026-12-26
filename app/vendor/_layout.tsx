@@ -23,6 +23,7 @@ import { useAppDispatch, useAppSelector } from '~/lib/store/hooks'
 import { useAppUi } from '~/lib/theme/useAppUi'
 
 import { AppHeaderBackButton } from '~/components/navigation/AppHeaderBackButton'
+import { AppCenterNavTabs } from '~/components/navigation/app/AppCenterNavTabs'
 import { VendorKycRequiredBanner } from '~/commerce/components/vendor/VendorKycRequiredBanner'
 import { VendorSidebar } from '~/commerce/components/vendor/VendorSidebar'
 import {
@@ -52,8 +53,11 @@ export function VendorLayout() {
   const { status: kycStatus, isLoading: kycLoading, allowsSelling } = useShopPayuKyc(
     currentShop?.id,
   )
-  const mobileTabPad =
-    !isDesktop ? APP_LAYOUT.mobileTabBarHeight + Math.max(safeBottom, 8) : 0
+  const mobileTabPad = !isDesktop
+    ? Platform.OS === 'web'
+      ? APP_LAYOUT.mobileTabBarHeight + Math.max(safeBottom, 8)
+      : 16
+    : 0
   const showKycBanner = Boolean(currentShop?.id) && !kycLoading && !allowsSelling
   const onVerificationRoute = pathname.includes('/vendor/settings')
   const isListingEditor = pathname.includes('/vendor/create-listing')
@@ -86,6 +90,54 @@ export function VendorLayout() {
         flex={Platform.OS === 'web' ? undefined : 1}
         minHeight={Platform.OS === 'web' ? undefined : 0}
       >
+        {/* Phones/tablets hide the marketplace header in Manage Shop — keep Back + product tabs. */}
+        {!isDesktop ? (
+          <YStack
+            width="100%"
+            backgroundColor={ui.surface}
+            borderBottomWidth={1}
+            borderBottomColor={ui.borderSubtle}
+            style={getShadowStyle('sm')}
+            zIndex={20}
+          >
+            <XStack
+              minHeight={TOPBAR_HEIGHT}
+              paddingHorizontal="$3"
+              alignItems="center"
+              gap="$2"
+            >
+              <AppHeaderBackButton force />
+              <YStack flex={1} minWidth={0}>
+                <Text fontSize={16} fontWeight="800" color={ui.text} letterSpacing={-0.2} numberOfLines={1}>
+                  {active.label}
+                </Text>
+                <Text fontSize={11} color={ui.textMuted} fontWeight="500" numberOfLines={1}>
+                  {currentShop?.shop_name?.trim() || 'Manage shop'}
+                </Text>
+              </YStack>
+              {!hasSideRails ? (
+                <YStack
+                  width={40}
+                  height={40}
+                  borderRadius={radius.chip}
+                  alignItems="center"
+                  justifyContent="center"
+                  cursor="pointer"
+                  animation="quick"
+                  hoverStyle={{ backgroundColor: ui.surfaceMuted }}
+                  pressStyle={{ opacity: 0.7 }}
+                  onPress={() => setDrawerOpen(true)}
+                  accessibilityRole="button"
+                  accessibilityLabel="Open manage shop menu"
+                >
+                  <Icons.Menu size={22} color={ui.text} />
+                </YStack>
+              ) : null}
+            </XStack>
+            <AppCenterNavTabs variant="mobile" />
+          </YStack>
+        ) : null}
+
         <XStack
           width="100%"
           alignItems="stretch"
@@ -129,48 +181,6 @@ export function VendorLayout() {
 
           {/* Main column */}
           <YStack flex={1} minWidth={0} minHeight={0}>
-            {/* Compact top bar on phones/tablets — marketplace header is hidden in Manage Shop. */}
-            {!isDesktop ? (
-              <XStack
-                minHeight={TOPBAR_HEIGHT}
-                paddingHorizontal="$3"
-                alignItems="center"
-                gap="$2"
-                backgroundColor={ui.surface}
-                borderBottomWidth={1}
-                borderBottomColor={ui.borderSubtle}
-                style={getShadowStyle('sm')}
-              >
-                <AppHeaderBackButton force />
-                <YStack flex={1} minWidth={0}>
-                  <Text fontSize={16} fontWeight="800" color={ui.text} letterSpacing={-0.2} numberOfLines={1}>
-                    {active.label}
-                  </Text>
-                  <Text fontSize={11} color={ui.textMuted} fontWeight="500" numberOfLines={1}>
-                    {currentShop?.shop_name?.trim() || 'Manage shop'}
-                  </Text>
-                </YStack>
-                {!hasSideRails ? (
-                  <YStack
-                    width={40}
-                    height={40}
-                    borderRadius={radius.chip}
-                    alignItems="center"
-                    justifyContent="center"
-                    cursor="pointer"
-                    animation="quick"
-                    hoverStyle={{ backgroundColor: ui.surfaceMuted }}
-                    pressStyle={{ opacity: 0.7 }}
-                    onPress={() => setDrawerOpen(true)}
-                    accessibilityRole="button"
-                    accessibilityLabel="Open manage shop menu"
-                  >
-                    <Icons.Menu size={22} color={ui.text} />
-                  </YStack>
-                ) : null}
-              </XStack>
-            ) : null}
-
             {/* Listing editor owns its own scroll so the save bar stays at the bottom. */}
             {isListingEditor ? (
               <YStack flex={1} minHeight={0} width="100%">

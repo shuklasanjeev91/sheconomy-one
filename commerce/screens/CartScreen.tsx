@@ -618,7 +618,11 @@ export function CartScreen() {
       <PageSection paddingVertical="$5" {...LAYOUT_STRETCH}>
         <MarketplacePage
           hasSideRails={hasSideRails}
-          paddingBottom={showMobileBar ? checkoutBarHeight + mobileTabBarOffset + 24 : undefined}
+          paddingBottom={
+            showMobileBar
+              ? checkoutBarHeight + (Platform.OS === 'web' ? mobileTabBarOffset : 0) + 24
+              : undefined
+          }
         >
           {items.length === 0 ? (
             <YStack gap="$4" width="100%">

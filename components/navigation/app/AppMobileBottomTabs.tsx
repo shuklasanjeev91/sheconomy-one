@@ -151,7 +151,12 @@ export function AppMobileBottomTabs() {
       maxWidth="100%"
       alignSelf="stretch"
       pointerEvents="box-none"
-      style={tabBarPositionStyle()}
+      position={Platform.OS === 'web' ? undefined : 'relative'}
+      style={
+        Platform.OS === 'web'
+          ? tabBarPositionStyle()
+          : { position: 'relative', width: '100%' }
+      }
     >
       <XStack
         width="100%"

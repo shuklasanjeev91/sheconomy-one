@@ -7,6 +7,7 @@ import {
   getAccessTier,
   getGuestSignInReturnTo,
   getVisibleFeatures,
+  isGuestSignInRequiredPath,
   hasVerifiedFemaleAccess,
   resolveFeatureNavHref,
   resolveFeatureNavIntent,
@@ -83,6 +84,30 @@ describe('access tiers (skip verification / women-first)', () => {
     expect(getGuestSignInReturnTo('guest', '/class')).toBeNull()
     expect(getGuestSignInReturnTo('guest', '/co-work')).toBeNull()
     expect(getGuestSignInReturnTo('guest', '/community')).toBe('/community')
+  })
+
+  it('sends guests to chromeless sign-in on gated commerce and co-work screens', () => {
+    for (const path of [
+      '/wallet',
+      '/orders',
+      '/orders/abc',
+      '/checkout',
+      '/addresses',
+      '/payment-methods',
+      '/rewards',
+      '/co-work/schedule',
+      '/co-work/meetings',
+      '/seller/dashboard',
+    ]) {
+      expect(isGuestSignInRequiredPath(path)).toBe(true)
+      expect(getGuestSignInReturnTo('guest', path)).toBe(path)
+    }
+    expect(isGuestSignInRequiredPath('/sellerlanding')).toBe(false)
+    expect(isGuestSignInRequiredPath('/orders/payu')).toBe(false)
+    expect(isGuestSignInRequiredPath('/orders/payu-return')).toBe(false)
+    expect(getGuestSignInReturnTo('guest', '/cart')).toBeNull()
+    expect(getGuestSignInReturnTo('guest', '/following')).toBeNull()
+    expect(getGuestSignInReturnTo('female', '/wallet')).toBeNull()
   })
 
   it('opens Human verification for limited members on community / chat', () => {

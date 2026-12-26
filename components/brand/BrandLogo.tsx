@@ -1,7 +1,7 @@
 import { useState } from 'react'
 
 import { Image } from '~/components/ui/chrome'
-import { getBrandLogoSource } from '~/lib/brand/logo-assets'
+import { getBrandLogoSource, getLocalBrandLogoSrc } from '~/lib/brand/logo-assets'
 import type { SheconomyLogoVariant } from '~/lib/supabase/brand'
 
 import { BRAND_NAME } from '~/config/brand'
@@ -14,7 +14,7 @@ type BrandLogoProps = {
   accessibilityLabel?: string
 }
 
-/** Web/SSR brand mark — remote URLs only (no Metro `require`, safe for Vercel). */
+/** Web/SSR brand mark — local transparent PNG first, remote PNG as fallback. */
 export function BrandLogo({
   variant,
   compact = false,
@@ -23,8 +23,9 @@ export function BrandLogo({
   accessibilityLabel,
 }: BrandLogoProps) {
   const resolved: SheconomyLogoVariant = variant ?? (compact ? 'icon' : 'primary')
-  const { src, fallbackSrc } = getBrandLogoSource(resolved)
-  const [uri, setUri] = useState(src)
+  const localSrc = getLocalBrandLogoSrc(resolved)
+  const { src: remoteSrc, fallbackSrc } = getBrandLogoSource(resolved)
+  const [uri, setUri] = useState(localSrc)
   const w =
     width ??
     (resolved === 'icon' ? (compact ? 36 : 40) : compact ? 120 : 160)
@@ -44,8 +45,10 @@ export function BrandLogo({
       fetchPriority="low"
       alt={label}
       accessibilityLabel={label}
+      style={{ backgroundColor: 'transparent' }}
       onError={() => {
-        if (uri !== fallbackSrc) setUri(fallbackSrc)
+        if (uri === localSrc) setUri(remoteSrc)
+        else if (uri !== fallbackSrc) setUri(fallbackSrc)
       }}
     />
   )

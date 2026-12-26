@@ -44,6 +44,13 @@ export function shouldShowMobileBack(pathname: string, search = ''): boolean {
   return !isMobileRootPath(pathname)
 }
 
+/** Seller dashboard / Manage Shop hub — leave the vendor console from here. */
+export function isVendorConsoleHub(pathname: string): boolean {
+  if (!pathname) return false
+  const normalized = pathname.length > 1 && pathname.endsWith('/') ? pathname.slice(0, -1) : pathname
+  return normalized === '/vendor' || normalized === '/vendor/myshop'
+}
+
 /** Fallback destination when history cannot go back. */
 export function getMobileBackFallback(pathname: string): Href {
   if (pathname.startsWith('/listing/') || pathname.startsWith('/shop/')) {

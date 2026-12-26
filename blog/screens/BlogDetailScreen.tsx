@@ -52,7 +52,7 @@ export function BlogDetailScreen({ slug: slugProp }: { slug?: string }) {
   const dispatch = useAppDispatch()
   const router = useRouter()
   const ui = useAppUi()
-  const { isDesktop, isTablet, safeBottom, gutter } = useAppLayout()
+  const { isDesktop, safeBottom, gutter } = useAppLayout()
   const { isAuthenticated } = useAuth()
   const slug = (slugProp || '').trim()
   const coverSize = useBlogCoverSize(760)
@@ -154,8 +154,6 @@ export function BlogDetailScreen({ slug: slugProp }: { slug?: string }) {
   // marginBottom, so this only adds breathing room under the last block.
   const bottomPad = isDesktop ? safeBottom + 48 : 24
 
-  const isPhone = !isDesktop && !isTablet
-
   if (!content && loadState !== 'done') {
     return (
       <PageScroll>
@@ -170,9 +168,8 @@ export function BlogDetailScreen({ slug: slugProp }: { slug?: string }) {
     return (
       <PageScroll>
         <YStack
-          maxWidth={720}
           width="100%"
-          alignSelf="center"
+          alignSelf="stretch"
           paddingHorizontal={gutter}
           paddingVertical="$10"
           alignItems="center"
@@ -207,8 +204,8 @@ export function BlogDetailScreen({ slug: slugProp }: { slug?: string }) {
           maxWidth: '100%',
         }}
       >
-        {/* Breadcrumb - Only show on desktop and tablet, hidden on mobile */}
-        {!isPhone && (
+        {/* Breadcrumb — desktop only */}
+        {isDesktop && (
           <YStack
             width="100%"
             borderBottomWidth={1}

@@ -146,8 +146,8 @@ export function BuyerWalletScreen() {
   return (
     <YStack
       width="100%"
-      maxWidth={720}
-      alignSelf="center"
+      maxWidth="100%"
+      alignSelf="stretch"
       gap="$4"
       paddingHorizontal={isDesktop ? '$6' : '$4'}
       paddingTop={isDesktop ? '$6' : '$4'}

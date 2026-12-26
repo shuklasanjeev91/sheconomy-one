@@ -421,7 +421,7 @@ export async function blogPostSeoLoader({
   params,
   path,
 }: LoaderProps<{ slug?: string }>): Promise<EntitySeoLoaderResult> {
-  const slug = resolveFromPath(params ?? {}, 'slug', path, /\/blog\/([^/?#]+)/i)
+  const slug = resolveFromPath(params ?? {}, 'slug', path, /\/blogs?\/([^/?#]+)/i)
   if (!slug || slug.toLowerCase() === 'index') return publish(null, path)
 
   let data: {

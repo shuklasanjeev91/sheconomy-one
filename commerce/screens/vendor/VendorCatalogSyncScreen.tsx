@@ -85,15 +85,15 @@ export function VendorCatalogSyncScreen() {
       paddingTop={isDesktop ? 24 : 16}
       paddingBottom={24 + safeBottom}
       gap="$4"
-      maxWidth={920}
+      maxWidth="100%"
       width="100%"
-      alignSelf="center"
+      alignSelf="stretch"
     >
       <YStack gap="$2">
         <Text fontSize={isDesktop ? 28 : 24} fontWeight="800" color={ui.text} letterSpacing={-0.5}>
           Sync products & inventory
         </Text>
-        <Text fontSize={14} color={ui.textSecondary} lineHeight={21} maxWidth={720}>
+        <Text fontSize={14} color={ui.textSecondary} lineHeight={21} width="100%">
           Bring listings from your existing website or marketplace into SHEconomy. Enter your store
           details below, connect once, then use Sync now whenever you want an update. Stock keeps
           updating automatically while the connection is active.

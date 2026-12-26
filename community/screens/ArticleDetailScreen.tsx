@@ -138,7 +138,7 @@ export function ArticleDetailScreen() {
 
   return (
     <CommunityShell>
-      <YStack gap="$4" width="100%" maxWidth={760} alignSelf="center">
+      <YStack gap="$4" width="100%" maxWidth="100%" alignSelf="stretch">
         <AppLink href={communityRoutes.home}>
           <XStack alignItems="center" gap={8} cursor="pointer" hoverStyle={{ opacity: 0.85 }}>
             <Icons.ArrowLeft size={18} color={communityUi.textMuted} />

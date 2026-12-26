@@ -9,9 +9,14 @@ type ScreenFillProps = {
 } & GetProps<typeof YStack>
 
 /** Cross-platform full-height screen root (flex on native, minHeight 100vh on web). */
-export function ScreenFill({ children, ...props }: ScreenFillProps) {
+export function ScreenFill({ children, style, ...props }: ScreenFillProps) {
+  const fill = screenFillStyle()
   return (
-    <YStack alignSelf="stretch" style={screenFillStyle()} {...props}>
+    <YStack
+      alignSelf="stretch"
+      {...props}
+      style={style ? ([fill, style] as typeof style) : fill}
+    >
       {children}
     </YStack>
   )

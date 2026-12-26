@@ -401,7 +401,7 @@ export function AdminShopsManager() {
       ) : null}
 
       {view === 'details' ? (
-        <YStack gap="$4" width="100%" maxWidth={1180} alignSelf="center">
+        <YStack gap="$4" width="100%" maxWidth="100%" alignSelf="stretch">
           <XStack alignItems="center" justifyContent="space-between" gap="$3" flexWrap="wrap">
             <Button tone="ghost" icon={Icons.ArrowLeft} onPress={() => setView('list')}>
               Back to shops
@@ -954,7 +954,7 @@ function ShopEditorPage({
   }
 
   return (
-    <YStack width="100%" maxWidth={1180} alignSelf="center" gap="$4">
+    <YStack width="100%" maxWidth="100%" alignSelf="stretch" gap="$4">
       <XStack alignItems="center" justifyContent="space-between" gap="$3" flexWrap="wrap">
         <Button tone="ghost" icon={Icons.ArrowLeft} onPress={onCancel} disabled={busy}>
           Back

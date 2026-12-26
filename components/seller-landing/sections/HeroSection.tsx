@@ -235,8 +235,8 @@ export function HeroSection({ onScrollToForm }: HeroSectionProps) {
       backgroundColor={ui.background}
     >
       <XStack
-        maxWidth={1200}
-        alignSelf="center"
+        maxWidth="100%"
+        alignSelf="stretch"
         width="100%"
         gap={isDesktop ? '$12' : '$6'}
         flexDirection={isDesktop ? 'row' : 'column'}

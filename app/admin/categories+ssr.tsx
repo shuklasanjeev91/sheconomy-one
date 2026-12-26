@@ -626,6 +626,7 @@ function CategoryDetailsPanel({
   onOpenProduct: (listing: ListingRow) => void
   onOpenAdminProducts: () => void
 }) {
+  const { isDesktop } = useAppLayout()
   const mainCategory = breadcrumb.length > 1 ? breadcrumb[breadcrumb.length - 2] : null
   const rootCategory = breadcrumb[0] ?? category
   const categoryType = category.parent_id ? 'Subcategory' : 'Main category'
@@ -645,16 +646,18 @@ function CategoryDetailsPanel({
           </YStack>
         </XStack>
 
-        <XStack gap="$2" flexWrap="wrap">
-          {breadcrumb.map((item, index) => (
-            <XStack key={item.category_id} gap="$2" alignItems="center">
-              <Button size="$2.5" tone={item.category_id === category.category_id ? 'secondary' : 'ghost'} onPress={() => onSelectCategory(item.category_id)}>
-                {item.category}
-              </Button>
-              {index < breadcrumb.length - 1 ? <Icons.ChevronRight size={14} color="$color10" /> : null}
-            </XStack>
-          ))}
-        </XStack>
+        {isDesktop ? (
+          <XStack gap="$2" flexWrap="wrap">
+            {breadcrumb.map((item, index) => (
+              <XStack key={item.category_id} gap="$2" alignItems="center">
+                <Button size="$2.5" tone={item.category_id === category.category_id ? 'secondary' : 'ghost'} onPress={() => onSelectCategory(item.category_id)}>
+                  {item.category}
+                </Button>
+                {index < breadcrumb.length - 1 ? <Icons.ChevronRight size={14} color="$color10" /> : null}
+              </XStack>
+            ))}
+          </XStack>
+        ) : null}
 
         <XStack gap="$2" flexWrap="wrap">
           <Button size="$3" icon={Icons.Plus} onPress={onCreateChild}>Add subcategory</Button>

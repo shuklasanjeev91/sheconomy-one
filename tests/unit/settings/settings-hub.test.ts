@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest'
 import {
   getMobileBackFallback,
   isMobileRootPath,
+  isVendorConsoleHub,
   shouldShowMobileBack,
 } from '~/lib/navigation/mobile-back'
 import { appRoutes } from '~/lib/routes'
@@ -38,5 +39,13 @@ describe('seller dashboard mobile back', () => {
     expect(getMobileBackFallback('/vendor/myshop')).toBe('/')
     expect(getMobileBackFallback('/vendor')).toBe('/')
     expect(getMobileBackFallback('/vendor/orders')).toBe('/vendor/myshop')
+  })
+
+  it('treats the seller dashboard as the Manage Shop hub', () => {
+    expect(isVendorConsoleHub('/vendor')).toBe(true)
+    expect(isVendorConsoleHub('/vendor/')).toBe(true)
+    expect(isVendorConsoleHub('/vendor/myshop')).toBe(true)
+    expect(isVendorConsoleHub('/vendor/orders')).toBe(false)
+    expect(isVendorConsoleHub('/')).toBe(false)
   })
 })

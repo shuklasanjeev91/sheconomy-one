@@ -111,7 +111,7 @@ export function FAQSection() {
 
     return (
       <YStack paddingVertical={96} paddingHorizontal="$8" backgroundColor={ui.background}>
-        <YStack maxWidth={1100} alignSelf="center" width="100%" gap="$12">
+        <YStack maxWidth="100%" alignSelf="stretch" width="100%" gap="$12">
 
           {/* Centered heading — same pattern as all other sections */}
           <YStack gap="$3" alignItems="center">
@@ -134,7 +134,7 @@ export function FAQSection() {
                 answered.
               </Text>
             </Text>
-            <Text fontSize={16} color={ui.textSecondary} lineHeight={24} textAlign="center" maxWidth={520}>
+            <Text fontSize={16} color={ui.textSecondary} lineHeight={24} textAlign="center" width="100%">
               Everything you need to know before you start selling on {BRAND_NAME}.
             </Text>
           </YStack>

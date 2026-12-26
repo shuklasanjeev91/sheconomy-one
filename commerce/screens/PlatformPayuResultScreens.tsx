@@ -97,7 +97,7 @@ export function PlatformPayuSuccessScreen() {
 
   return (
     <FullWidthLayout>
-      <PageContent maxWidth={720}>
+      <PageContent>
         <CommercePageHeader title="Payment status" />
         <CommercePanel>
           {loading ? (
@@ -179,7 +179,7 @@ export function PlatformPayuFailureScreen() {
 
   return (
     <FullWidthLayout>
-      <PageContent maxWidth={720}>
+      <PageContent>
         <CommercePageHeader title="Payment failed" />
         <CommercePanel>
           <YStack gap="$4" padding="$4" alignItems="center">

@@ -37,6 +37,28 @@ function GuestSignIn({ returnTo }: { returnTo?: string | null }) {
   return body
 }
 
+/**
+ * `children` holds the root `<Slot />`. The router refuses to navigate while it
+ * is unmounted, so keep it mounted (hidden) under the guest sign-in screen.
+ * Otherwise the auth back button looks dead after a notification or deep link.
+ */
+function GuestSignInKeepingSlot({
+  children,
+  returnTo,
+}: {
+  children: ReactNode
+  returnTo?: string | null
+}) {
+  return (
+    <>
+      <YStack display="none" aria-hidden>
+        {children}
+      </YStack>
+      <GuestSignIn returnTo={returnTo} />
+    </>
+  )
+}
+
 function Shell({ children, documentScroll }: { children: ReactNode; documentScroll: boolean }) {
   return (
     <YStack
@@ -116,7 +138,7 @@ export function AppAccessGate({ children }: AppAccessGateProps) {
     }
     // Guests on community/chat must not SSR a blank loader — paint sign-in.
     if (!isAuthenticated && guestSignInReturnTo) {
-      return <GuestSignIn returnTo={guestSignInReturnTo} />
+      return <GuestSignInKeepingSlot returnTo={guestSignInReturnTo}>{children}</GuestSignInKeepingSlot>
     }
     return <Loading />
   }
@@ -132,7 +154,7 @@ export function AppAccessGate({ children }: AppAccessGateProps) {
   }
 
   if (guestSignInReturnTo) {
-    return <GuestSignIn returnTo={guestSignInReturnTo} />
+    return <GuestSignInKeepingSlot returnTo={guestSignInReturnTo}>{children}</GuestSignInKeepingSlot>
   }
 
   if (!canAccessPath(pathname)) {

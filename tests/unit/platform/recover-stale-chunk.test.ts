@@ -1,7 +1,9 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { Platform } from 'react-native'
 
 import {
   clearStaleChunkReloadGuard,
+  installStaleChunkRecovery,
   isStaleChunkError,
   recoverStaleChunk,
 } from '~/lib/platform/recover-stale-chunk'
@@ -29,6 +31,7 @@ describe('stale chunk recovery', () => {
   })
 
   afterEach(() => {
+    Platform.OS = 'web'
     vi.unstubAllGlobals()
   })
 
@@ -57,5 +60,28 @@ describe('stale chunk recovery', () => {
     clearStaleChunkReloadGuard()
     expect(recoverStaleChunk(error)).toBe(true)
     expect(reload).toHaveBeenCalledTimes(2)
+  })
+
+  it('does not install browser listeners on native', async () => {
+    const nativeSafe = await import('~/lib/platform/recover-stale-chunk.native')
+    expect(() => nativeSafe.installStaleChunkRecovery()).not.toThrow()
+    expect(
+      nativeSafe.recoverStaleChunk(new TypeError('Failed to fetch dynamically imported module')),
+    ).toBe(false)
+  })
+
+  it('boots when a native window has no addEventListener', async () => {
+    vi.resetModules()
+    Platform.OS = 'android'
+    vi.stubGlobal('window', {
+      location: { reload },
+    })
+
+    const nativeBundle = await import('~/lib/platform/recover-stale-chunk')
+    expect(() => nativeBundle.installStaleChunkRecovery()).not.toThrow()
+    expect(
+      nativeBundle.recoverStaleChunk(new TypeError('Failed to fetch dynamically imported module')),
+    ).toBe(false)
+    expect(reload).not.toHaveBeenCalled()
   })
 })

@@ -43,8 +43,8 @@ export function CmsPageShell({
       paddingTop={isDesktop ? '$6' : '$4'}
       paddingBottom={safeBottom + 28}
       width="100%"
-      maxWidth={1280}
-      alignSelf="center"
+      maxWidth="100%"
+      alignSelf="stretch"
     >
       <YStack
         gap="$3"
