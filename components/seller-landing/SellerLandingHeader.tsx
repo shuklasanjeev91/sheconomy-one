@@ -10,10 +10,10 @@ import {
 } from '~/components/ui/chrome'
 import { radius } from '~/config/tokens'
 import { useSellerLandingLayout } from '~/components/seller-landing/useSellerLandingLayout'
+import { BrandLogo } from '~/components/brand/BrandLogo'
 import { useAppUi } from '~/lib/theme/useAppUi'
 
 const WHATSAPP_URL = 'https://wa.me/918448991181?text=Hi, I want to sell on Sheconomy'
-const LOGO_URL = 'https://dfasp73o8frrg.cloudfront.net/sheconomy-logo/80x80.png'
 
 type SellerLandingHeaderProps = {
   onScrollToForm: () => void
@@ -56,38 +56,20 @@ export function SellerLandingHeader({ onScrollToForm }: SellerLandingHeaderProps
       }
     >
       <XStack
-        maxWidth={1200}
-        alignSelf="center"
         width="100%"
+        maxWidth="100%"
+        alignSelf="stretch"
         paddingHorizontal={gutter}
         height={isDesktop ? 64 : 56}
         alignItems="center"
         justifyContent="space-between"
       >
-        {/* Logo */}
-        {Platform.OS === 'web' ? (
-          // eslint-disable-next-line jsx-a11y/alt-text
-          <img
-            src={LOGO_URL}
-            width={isDesktop ? 40 : 36}
-            height={isDesktop ? 40 : 36}
-            style={{ borderRadius: 8, objectFit: 'cover' }}
-            alt="SHEconomy"
-          />
-        ) : (
-          <YStack
-            width={36}
-            height={36}
-            borderRadius={8}
-            backgroundColor={ui.roseSurface}
-            alignItems="center"
-            justifyContent="center"
-          >
-            <Text fontWeight="900" color={ui.brand} fontSize={16}>
-              S
-            </Text>
-          </YStack>
-        )}
+        <BrandLogo
+          variant="icon"
+          width={isDesktop ? 40 : 36}
+          height={isDesktop ? 40 : 36}
+          accessibilityLabel="SHEconomy"
+        />
 
         {/* Desktop nav */}
         {isDesktop ? (

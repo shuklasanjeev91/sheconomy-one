@@ -312,7 +312,7 @@ function SettingsHub({
         gap="$4"
         paddingHorizontal={isDesktop ? '$6' : '$4'}
         paddingBottom={safeBottom + 24}
-        maxWidth={920}
+        maxWidth="100%"
       >
         <YStack
           gap="$2"
@@ -470,7 +470,7 @@ function VendorNotificationsPanel({ shop, ui }: { shop: Shop; ui: AppUiTokens })
   ]
 
   return (
-    <YStack gap="$3" maxWidth={560}>
+    <YStack gap="$3" width="100%" maxWidth="100%">
       {rows.map((row) => (
         <XStack
           key={row.key}
@@ -536,7 +536,7 @@ function FounderAccessPanel({ shop, ui }: { shop: Shop; ui: AppUiTokens }) {
   ] as const
 
   return (
-    <YStack gap="$3" maxWidth={640}>
+    <YStack gap="$3" width="100%" maxWidth="100%">
       <YStack gap="$1">
         <Text fontSize={16} fontWeight="700" color={ui.text}>
           {isFounder ? 'Founder controls' : 'Shop access'}
@@ -683,7 +683,8 @@ function VendorTeamRolesPanel({ shop, ui }: { shop: Shop; ui: AppUiTokens }) {
   return (
     <YStack
       gap="$3"
-      maxWidth={640}
+      width="100%"
+      maxWidth="100%"
       padding="$4"
       borderRadius={radius.card}
       borderWidth={1}
@@ -864,7 +865,8 @@ function MyShopInvitesPanel({ ui }: { ui: AppUiTokens }) {
   return (
     <YStack
       gap="$3"
-      maxWidth={640}
+      width="100%"
+      maxWidth="100%"
       padding="$4"
       borderRadius={radius.card}
       borderWidth={1}

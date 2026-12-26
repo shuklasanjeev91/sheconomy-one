@@ -1,5 +1,5 @@
-import { lazy, Suspense, type ReactNode } from 'react'
-import { Platform } from 'react-native'
+import { lazy, Suspense, useState, type ReactNode } from 'react'
+import { Platform, View } from 'react-native'
 import { usePathname } from 'one'
 
 import { YStack } from '~/components/ui/chrome'
@@ -11,6 +11,7 @@ import { AppBarScrollProvider } from '~/components/navigation/AppBarScrollContex
 import { DesktopScrollTracker } from '~/components/navigation/DesktopScrollTracker'
 import { CommerceDesktopFooter } from '~/commerce/navigation/CommerceDesktopFooter'
 import { useAppLayout } from '~/hooks/useAppLayout'
+import { useStableWindowDimensions } from '~/hooks/useStableWindowDimensions'
 import { useAuthScreen } from '~/hooks/useAuthScreen'
 import { useKeyboardBottomInset } from '~/hooks/useKeyboardVisible'
 import {
@@ -181,7 +182,17 @@ function useCompactMobileTopBar() {
 export function AppShell({ children }: AppShellProps) {
   const ui = useAppUi()
   const { user } = useSupabase()
-  const { isDesktop, isDesktopWeb } = useAppLayout()
+  const { isDesktop, isDesktopWeb, mobileTabBarOffset, mobileHeaderHeight, safeTop } = useAppLayout()
+  const [nativeHeaderHeight, setNativeHeaderHeight] = useState(mobileHeaderHeight)
+  const [nativeTabHeight, setNativeTabHeight] = useState(mobileTabBarOffset + 16)
+  const [nativeShellLaidOut, setNativeShellLaidOut] = useState(0)
+  const { height: windowHeight } = useStableWindowDimensions()
+  const nativeShellHeight =
+    Platform.OS === 'web'
+      ? undefined
+      : nativeShellLaidOut > 0
+        ? nativeShellLaidOut
+        : Math.max(320, Math.round(windowHeight - safeTop))
   const pathname = usePathname()
   const chromeless = useChromelessRoute()
   const authScreen = useAuthScreen()
@@ -351,55 +362,113 @@ export function AppShell({ children }: AppShellProps) {
           ) : (
             <AppBarScrollProvider>
               <DesktopScrollTracker />
+              {Platform.OS !== 'web' ? (
+                <View
+                  onLayout={(event) => {
+                    const next = Math.round(event.nativeEvent.layout.height)
+                    if (next > 0 && next !== nativeShellLaidOut) setNativeShellLaidOut(next)
+                  }}
+                  style={{
+                    flex: 1,
+                    minHeight: 0,
+                    width: '100%',
+                    flexDirection: 'column',
+                    overflow: 'hidden',
+                    backgroundColor: ui.background,
+                    paddingBottom: keyboardHeight,
+                  }}
+                >
+                  <View
+                    onLayout={(event) => {
+                      const next = Math.round(event.nativeEvent.layout.height)
+                      if (next !== nativeHeaderHeight) setNativeHeaderHeight(next)
+                    }}
+                  >
+                    {!hideMobileHeader ? (
+                      <AppMobileHeader minimal={compactMobileTopBar || chatConversationMobile} />
+                    ) : null}
+                    <ProfileOnboardingNudge />
+                  </View>
+                  <View
+                    style={{
+                      height: Math.max(
+                        240,
+                        (nativeShellHeight ?? 0) -
+                          nativeHeaderHeight -
+                          keyboardHeight -
+                          (!chatConversationMobile && !isSellerLanding && !isKeyboardOpen
+                            ? nativeTabHeight
+                            : 0),
+                      ),
+                      maxHeight: Math.max(
+                        240,
+                        (nativeShellHeight ?? 0) -
+                          nativeHeaderHeight -
+                          keyboardHeight -
+                          (!chatConversationMobile && !isSellerLanding && !isKeyboardOpen
+                            ? nativeTabHeight
+                            : 0),
+                      ),
+                      flexGrow: 0,
+                      flexShrink: 0,
+                      width: '100%',
+                      overflow: 'hidden',
+                    }}
+                  >
+                    {children}
+                  </View>
+                  <WarmTopTabRoutes />
+                  {!chatConversationMobile && !isSellerLanding && !isKeyboardOpen ? (
+                    <View
+                      onLayout={(event) => {
+                        const next = Math.round(event.nativeEvent.layout.height)
+                        if (next > 0 && next !== nativeTabHeight) setNativeTabHeight(next)
+                      }}
+                      style={{
+                        width: '100%',
+                        flexShrink: 0,
+                      }}
+                    >
+                      <AppMobileBottomTabs />
+                    </View>
+                  ) : null}
+                  <DeferredShellHosts
+                    community={isCommunityPath(pathname)}
+                    chat={isChatPath(pathname)}
+                  />
+                </View>
+              ) : (
               <ScreenFill
                 flex={stretchMainContent ? 1 : undefined}
                 flexDirection="column"
                 position="relative"
                 backgroundColor={ui.background}
                 overflow={clipShellOverflow ? 'hidden' : 'visible'}
-                paddingBottom={Platform.OS !== 'web' ? keyboardHeight : 0}
-                style={
-                  lockViewport ? lockedAppShellStyle() : appShellStyle(isDesktopWeb)
-                }
+                paddingBottom={0}
+                style={lockViewport ? lockedAppShellStyle() : appShellStyle(isDesktopWeb)}
               >
                 {isDesktop || Platform.OS === 'web' ? <AppDesktopHeader /> : null}
                 {(!isDesktop || Platform.OS === 'web') && !hideMobileHeader ? (
                   <AppMobileHeader minimal={compactMobileTopBar || chatConversationMobile} />
                 ) : null}
                 <ProfileOnboardingNudge />
-                {Platform.OS === 'web' ? (
-                  <div
-                    role="main"
-                    style={{
-                      display: 'flex',
-                      flexDirection: 'column',
-                      flexGrow: 1,
-                      flexShrink: 1,
-                      flex: stretchMainContent ? 1 : undefined,
-                      width: '100%',
-                      maxWidth: '100%',
-                      minHeight: stretchMainContent ? 0 : '60vh',
-                      position: 'relative',
-                      zIndex: 0,
-                    }}
-                  >
-                    {children}
-                  </div>
-                ) : (
-                  <YStack
-                    flexGrow={1}
-                    flexShrink={0}
-                    flex={stretchMainContent ? 1 : undefined}
-                    width="100%"
-                    maxWidth="100%"
-                    minHeight={stretchMainContent ? 0 : undefined}
-                    position="relative"
-                    zIndex={0}
-                    role="main"
-                  >
-                    {children}
-                  </YStack>
-                )}
+                <div
+                  role="main"
+                  style={{
+                    display: 'flex',
+                    flexDirection: 'column',
+                    flexGrow: 1,
+                    flexShrink: 1,
+                    flex: stretchMainContent ? 1 : undefined,
+                    width: '100%',
+                    maxWidth: '100%',
+                    minHeight: stretchMainContent ? 0 : '60vh',
+                    position: 'relative',
+                    zIndex: 0,
+                  }}
+                >
+                  {children}
+                </div>
                 <WarmTopTabRoutes />
                 {(!isDesktop || Platform.OS === 'web') && !chatConversationMobile && !isSellerLanding ? (
                   <AppMobileBottomTabs />
@@ -410,6 +479,7 @@ export function AppShell({ children }: AppShellProps) {
                   chat={isChatPath(pathname)}
                 />
               </ScreenFill>
+              )}
             </AppBarScrollProvider>
           )}
 

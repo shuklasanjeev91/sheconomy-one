@@ -157,6 +157,7 @@ declare module 'one' {
         | `/profile`
         | `/rewards`
         | `/search`
+        | `/security`
         | `/seller/dashboard`
         | `/seller/dashboard/crm-helpers`
         | `/sellerlanding`
@@ -217,6 +218,7 @@ declare module 'one' {
         | `/(store)/shop/${OneRouter.SingleRoutePart<T>}/terms`
         | `/admin/cms/${OneRouter.SingleRoutePart<T>}`
         | `/blog/${OneRouter.SingleRoutePart<T>}`
+        | `/blogs/${OneRouter.SingleRoutePart<T>}`
         | `/browse/${OneRouter.SingleRoutePart<T>}`
         | `/category/${OneRouter.SingleRoutePart<T>}`
         | `/chat/${OneRouter.SingleRoutePart<T>}`
@@ -273,6 +275,7 @@ declare module 'one' {
         | `/(store)/shop/[slug]/terms`
         | `/admin/cms/[id]`
         | `/blog/[slug]`
+        | `/blogs/[slug]`
         | `/browse/[kind]`
         | `/category/[slug]`
         | `/chat/[id]`
@@ -330,6 +333,7 @@ declare module 'one' {
         '/(store)/shop/[slug]/terms': RouteInfo<{ slug: string }>
         '/admin/cms/[id]': RouteInfo<{ id: string }>
         '/blog/[slug]': RouteInfo<{ slug: string }>
+        '/blogs/[slug]': RouteInfo<{ slug: string }>
         '/browse/[kind]': RouteInfo<{ kind: string }>
         '/category/[slug]': RouteInfo<{ slug: string }>
         '/chat/[id]': RouteInfo<{ id: string }>

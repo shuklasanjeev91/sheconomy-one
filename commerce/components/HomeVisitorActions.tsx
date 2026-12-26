@@ -87,7 +87,7 @@ export function HomeVisitorActions() {
           paddingVertical={hasSideRails ? '$5' : '$4'}
           gap={hasSideRails ? '$4' : '$3.5'}
         >
-          <YStack gap="$1.5" width="100%" maxWidth={720}>
+          <YStack gap="$1.5" width="100%">
             <Text
               fontWeight="800"
               fontSize={hasSideRails ? 24 : 20}

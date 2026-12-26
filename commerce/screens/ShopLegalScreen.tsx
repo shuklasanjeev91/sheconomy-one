@@ -101,7 +101,7 @@ export function ShopLegalScreen({ docType, initial = null }: ShopLegalScreenProp
 
   return (
     <FullWidthLayout scroll>
-      <PageSection paddingVertical="$6" gap="$4" maxWidth={720}>
+      <PageSection paddingVertical="$6" gap="$4">
         <AppLink href={commerceRoutes.shop(shop.slug || shopSlug)}>
           <Text fontSize={13} fontWeight="600" color={ui.brand}>
             ← {shop.shop_name}

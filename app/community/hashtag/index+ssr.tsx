@@ -1,1 +1,1 @@
-export { CommunityFeedScreen as default } from '~/community/screens/CommunityFeedScreen'
+export { HashtagBrowseScreen as default } from '~/community/screens/HashtagBrowseScreen'

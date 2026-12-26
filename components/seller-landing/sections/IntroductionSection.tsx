@@ -30,7 +30,7 @@ export function IntroductionSection() {
       paddingHorizontal={gutter}
       backgroundColor={ui.surfaceMuted}
     >
-      <YStack maxWidth={900} alignSelf="center" width="100%" gap="$8">
+      <YStack maxWidth="100%" alignSelf="stretch" width="100%" gap="$8">
         {/* Heading */}
         <YStack gap="$3" alignItems="center">
           <XStack
@@ -59,7 +59,7 @@ export function IntroductionSection() {
             color={ui.textSecondary}
             textAlign="center"
             lineHeight={24}
-            maxWidth={640}
+            width="100%"
           >
             The existing platforms were not built for you. They take your money, your data,
             and your independence.

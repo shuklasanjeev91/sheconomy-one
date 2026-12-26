@@ -96,22 +96,24 @@ export function ShopHero({
       overflow="hidden"
       zIndex={1}
     >
-      <XStack
-        paddingHorizontal={isDesktop ? 24 : 16}
-        paddingTop="$3"
-        paddingBottom="$2"
-        gap="$2"
-        alignItems="center"
-        flexWrap="wrap"
-      >
-        <Crumb href={commerceRoutes.home} label="Home" />
-        <Icons.ChevronRight size={12} color={ui.textMuted} />
-        <Crumb href={commerceRoutes.shops} label="Shops" />
-        <Icons.ChevronRight size={12} color={ui.textMuted} />
-        <Text fontSize={13} color={ui.text} fontWeight="600" numberOfLines={1} flexShrink={1}>
-          {toTitleCase(shopName)}
-        </Text>
-      </XStack>
+      {isDesktop ? (
+        <XStack
+          paddingHorizontal={24}
+          paddingTop="$3"
+          paddingBottom="$2"
+          gap="$2"
+          alignItems="center"
+          flexWrap="wrap"
+        >
+          <Crumb href={commerceRoutes.home} label="Home" />
+          <Icons.ChevronRight size={12} color={ui.textMuted} />
+          <Crumb href={commerceRoutes.shops} label="Shops" />
+          <Icons.ChevronRight size={12} color={ui.textMuted} />
+          <Text fontSize={13} color={ui.text} fontWeight="600" numberOfLines={1} flexShrink={1}>
+            {toTitleCase(shopName)}
+          </Text>
+        </XStack>
+      ) : null}
 
       <YStack
         width="100%"

@@ -1287,7 +1287,11 @@ export function CheckoutScreen() {
           backgroundColor={c.page}
           padding={hasSideRails ? '$4' : '$2'}
           borderRadius={12}
-          paddingBottom={showMobileBar ? checkoutBarHeight + mobileTabBarOffset + 24 : undefined}
+          paddingBottom={
+            showMobileBar
+              ? checkoutBarHeight + (Platform.OS === 'web' ? mobileTabBarOffset : 0) + 24
+              : undefined
+          }
         >
           <XStack alignItems="center" gap="$2" paddingHorizontal="$1">
             <SafeIcon icon={Icons.Lock} size={16} color={c.brand} />

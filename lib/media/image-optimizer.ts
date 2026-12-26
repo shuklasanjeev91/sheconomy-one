@@ -203,8 +203,11 @@ async function resizeSource(
     image.resize({ w: width })
   }
 
-  // Small logos/icons keep PNG so transparency survives on mixed chrome.
-  if (contentType.includes('png') && width <= 160) {
+  // Brand marks and small logos keep PNG so transparency survives on mixed chrome.
+  if (
+    contentType.includes('png') &&
+    (width <= 160 || source.includes('/sheconomy-logo/'))
+  ) {
     const output = await image.getBuffer('image/png')
     return { mime: 'image/png', bytes: Buffer.from(output) }
   }

@@ -24,7 +24,7 @@ function useBlogSlug(): string {
     }
   }
 
-  const match = pathname.match(/\/blog\/([^/?#]+)/i)
+  const match = pathname.match(/\/blogs?\/([^/?#]+)/i)
   if (!match?.[1] || match[1].toLowerCase() === 'index') return ''
   try {
     return decodeURIComponent(match[1])

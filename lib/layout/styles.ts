@@ -19,10 +19,7 @@ export function tabBarPositionStyle() {
       maxWidth: '100vw',
     },
     default: {
-      position: 'absolute' as const,
-      bottom: 0,
-      left: 0,
-      right: 0,
+      position: 'relative' as const,
       width: '100%',
     },
   })

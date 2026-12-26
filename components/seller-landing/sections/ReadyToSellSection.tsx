@@ -23,8 +23,8 @@ export function ReadyToSellSection({ onScrollToForm }: ReadyToSellSectionProps) 
       backgroundColor={ui.background}
     >
       <XStack
-        maxWidth={1100}
-        alignSelf="center"
+        maxWidth="100%"
+        alignSelf="stretch"
         width="100%"
         backgroundColor="#db2777"
         borderRadius={radius.card}

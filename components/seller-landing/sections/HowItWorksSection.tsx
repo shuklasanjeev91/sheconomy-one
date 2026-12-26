@@ -54,7 +54,7 @@ export function HowItWorksSection({ onScrollToForm }: HowItWorksSectionProps) {
       paddingHorizontal={gutter}
       backgroundColor={ui.background}
     >
-      <YStack maxWidth={1000} alignSelf="center" width="100%" gap="$8">
+      <YStack maxWidth="100%" alignSelf="stretch" width="100%" gap="$8">
         {/* Heading */}
         <YStack gap="$3" alignItems="center">
           <XStack
@@ -83,7 +83,7 @@ export function HowItWorksSection({ onScrollToForm }: HowItWorksSectionProps) {
             color={ui.textSecondary}
             textAlign="center"
             lineHeight={24}
-            maxWidth={540}
+            width="100%"
           >
             From sign-up to your first sale — the entire journey takes less than 10 minutes.
           </Text>

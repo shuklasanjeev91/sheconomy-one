@@ -6,10 +6,11 @@ import type { Href } from 'one'
 import { useAppLayout } from '~/hooks/useAppLayout'
 import {
   getMobileBackFallback,
+  isVendorConsoleHub,
   shouldShowMobileBack,
 } from '~/lib/navigation/mobile-back'
 import { navigateApp } from '~/lib/platform/navigate'
-import { communityRoutes, routes } from '~/lib/routes'
+import { commerceRoutes, communityRoutes, routes } from '~/lib/routes'
 
 /**
  * Shared back navigation for app chrome (web, iOS, and Android).
@@ -27,6 +28,24 @@ export function useAppBackNavigation() {
     if (navigatingRef.current) return
 
     const fromPath = pathname
+
+    // Manage Shop hub replaces marketplace tabs. History often stays inside
+    // `/vendor/*`, so Back must leave the console and restore Commerce / other tabs.
+    if (isVendorConsoleHub(fromPath)) {
+      navigatingRef.current = true
+      navigateApp(commerceRoutes.home)
+      if (Platform.OS === 'web') {
+        window.setTimeout(() => {
+          navigatingRef.current = false
+        }, 120)
+      } else {
+        requestAnimationFrame(() => {
+          navigatingRef.current = false
+        })
+      }
+      return
+    }
+
     let canGoBack = false
     try {
       canGoBack = typeof router.canGoBack === 'function' && router.canGoBack()

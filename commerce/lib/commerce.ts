@@ -15,7 +15,7 @@ import {
   type ListingBrowseFilters,
   type ListingSort,
 } from '~/commerce/lib/filters'
-import { getCategorySlug, getListingSlug } from '~/commerce/lib/seo-urls'
+import { categoryLookupKeys, getCategorySlug, getListingSlug } from '~/commerce/lib/seo-urls'
 import type { DeliveryProfile } from '~/commerce/lib/listing-fulfillment'
 import {
   buildShopShippingSummary,
@@ -1757,33 +1757,50 @@ export async function fetchHomeCommerce(): Promise<{
   return fetchHomeBootstrap()
 }
 
+const CATEGORY_LOOKUP_SELECT =
+  'category_id, category, category_image_url, category_icon, product_count, seo_name'
+
+type CategoryLookupRow = {
+  category_id: string
+  category: string
+  category_image_url: string | null
+  category_icon: string | null
+  product_count: number | null
+  seo_name: string | null
+}
+
+async function finishCategoryLookup(
+  row: CategoryLookupRow | null,
+): Promise<{ data: CategorySummary | null; error: string | null }> {
+  if (row && !isStorefrontCategoryVisible(row)) {
+    return { data: null, error: null }
+  }
+  return { data: row ? await mapCategorySummaryRow(row) : null, error: null }
+}
+
 export async function fetchCategoryBySlug(slug: string): Promise<{
   data: CategorySummary | null
   error: string | null
 }> {
   const decoded = safeDecodeURIComponent(slug, slug)
 
-  const { data: bySeo, error: seoError } = await supabase
-    .from('categories')
-    .select('category_id, category, category_image_url, category_icon, product_count, seo_name')
-    .eq('seo_name', decoded)
-    .eq('status', 'A')
-    .maybeSingle()
+  for (const key of categoryLookupKeys(decoded)) {
+    const { data: bySeo, error: seoError } = await supabase
+      .from('categories')
+      .select(CATEGORY_LOOKUP_SELECT)
+      .eq('seo_name', key)
+      .eq('status', 'A')
+      .maybeSingle()
 
-  if (seoError) {
-    return { data: null, error: toUserFacingError(seoError, 'This category could not be loaded.') }
-  }
-
-  if (bySeo) {
-    if (!isStorefrontCategoryVisible(bySeo)) {
-      return { data: null, error: null }
+    if (seoError) {
+      return { data: null, error: toUserFacingError(seoError, 'This category could not be loaded.') }
     }
-    return { data: await mapCategorySummaryRow(bySeo), error: null }
+    if (bySeo) return finishCategoryLookup(bySeo)
   }
 
   const { data: byId, error: idError } = await supabase
     .from('categories')
-    .select('category_id, category, category_image_url, category_icon, product_count, seo_name')
+    .select(CATEGORY_LOOKUP_SELECT)
     .eq('category_id', decoded)
     .eq('status', 'A')
     .maybeSingle()
@@ -1791,12 +1808,22 @@ export async function fetchCategoryBySlug(slug: string): Promise<{
   if (idError) {
     return { data: null, error: toUserFacingError(idError, 'This category could not be loaded.') }
   }
+  if (byId) return finishCategoryLookup(byId)
 
-  if (byId && !isStorefrontCategoryVisible(byId)) {
-    return { data: null, error: null }
+  const nameGuess = decoded.replace(/^mkt-/i, '').replace(/-/g, ' ')
+  const { data: byName, error: nameError } = await supabase
+    .from('categories')
+    .select(CATEGORY_LOOKUP_SELECT)
+    .ilike('category', nameGuess)
+    .eq('status', 'A')
+    .limit(1)
+    .maybeSingle()
+
+  if (nameError) {
+    return { data: null, error: toUserFacingError(nameError, 'This category could not be loaded.') }
   }
 
-  return { data: byId ? await mapCategorySummaryRow(byId) : null, error: null }
+  return finishCategoryLookup(byName)
 }
 
 /**

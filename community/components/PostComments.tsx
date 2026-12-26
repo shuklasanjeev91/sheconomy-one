@@ -9,6 +9,8 @@ import { PostContentText } from '~/community/components/PostContentText'
 import { ReactionPicker } from '~/community/components/ReactionPicker'
 import type { CommentSuggestionContext } from '~/community/lib/comment-suggestions'
 import {
+  commentDraftVisibleText,
+  composeCommentDraft,
   extractCommentGifUrls,
   stripCommentGifUrls,
 } from '~/community/lib/comment-wish-gifs'
@@ -646,7 +648,7 @@ function CommentDraftRow({
 }) {
   const ui = useAppUi()
   const [emojiOpen, setEmojiOpen] = useState(false)
-  const visibleValue = stripCommentGifUrls(value)
+  const visibleValue = commentDraftVisibleText(value)
   const draftGifs = extractCommentGifUrls(value)
   const canSend = value.trim().length > 0 && !disabled
 
@@ -656,7 +658,7 @@ function CommentDraftRow({
         <HorizontalGifPreview
           urls={draftGifs}
           onClear={() => {
-            const next = stripCommentGifUrls(value)
+            const next = commentDraftVisibleText(value)
             onEncodedChange(next)
             onChangeText(next)
           }}
@@ -680,16 +682,12 @@ function CommentDraftRow({
             value={visibleValue}
             onChangeText={(text) => {
               // Keep any attached celebration GIFs while the member edits the note.
-              const next =
-                draftGifs.length > 0 ? `${text.trim()}\n${draftGifs.join('\n')}`.trim() : text
-              onChangeText(next)
+              onChangeText(composeCommentDraft(text, draftGifs))
             }}
             onEncodedChange={(encoded) => {
-              const next =
-                draftGifs.length > 0
-                  ? `${stripCommentGifUrls(encoded)}\n${draftGifs.join('\n')}`.trim()
-                  : encoded
-              onEncodedChange(next)
+              onEncodedChange(
+                composeCommentDraft(commentDraftVisibleText(encoded), draftGifs),
+              )
             }}
             placeholder={placeholder}
             suggestionsPlacement="top"
