@@ -199,8 +199,8 @@ export function BlogListScreen({
       >
         <YStack
           width="100%"
-          maxWidth={1120}
-          alignSelf="center"
+          maxWidth="100%"
+          alignSelf="stretch"
           paddingHorizontal={gutter}
           paddingTop={isDesktop ? '$8' : '$5'}
           gap="$5"
@@ -220,7 +220,7 @@ export function BlogListScreen({
               fontSize={isDesktop ? 17 : 15}
               color={ui.textSecondary}
               textAlign="center"
-              maxWidth={560}
+              width="100%"
               lineHeight={24}
             >
               Insights, stories, and resources for women building a new economy

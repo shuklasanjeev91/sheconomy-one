@@ -200,7 +200,7 @@ export function ChatScreen({ chatId = null, filter = 'all' }: ChatScreenProps) {
             onSelect={(chat) => router.push(chatRoutes.conversation(chat.id))}
             onNewChat={openNewChat}
             onChanged={reload}
-            tabClearance={mobileTabBarOffset}
+            tabClearance={Platform.OS === 'web' ? mobileTabBarOffset : 0}
           />
         </YStack>
       )}

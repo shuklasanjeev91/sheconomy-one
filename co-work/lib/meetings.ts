@@ -874,6 +874,9 @@ export async function cancelMeeting(meetingId: string): Promise<void> {
     if (/HOST_REQUIRED/i.test(error.message)) {
       throw new Error('Only the host or a co-host can cancel this meeting.')
     }
+    if (/meetings_status_check/i.test(error.message)) {
+      throw new Error('This meeting could not be closed. Please try again.')
+    }
     throw new Error(error.message)
   }
 

@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest'
 
 import {
+  commentDraftVisibleText,
+  composeCommentDraft,
   detectWishIntent,
   extractCommentGifUrls,
   mergeCommentWithGif,
@@ -41,5 +43,17 @@ describe('comment wish gifs', () => {
     expect(merged).toContain(gif)
     expect(extractCommentGifUrls(merged)).toEqual([gif])
     expect(stripCommentGifUrls(merged)).toBe('So proud of you!')
+  })
+
+  it('keeps spaces in a live comment draft so the spacebar can finish a sentence', () => {
+    expect(stripCommentGifUrls('Very ')).toBe('Very')
+    expect(commentDraftVisibleText('Very ')).toBe('Very ')
+    expect(commentDraftVisibleText('Very good ')).toBe('Very good ')
+    expect(commentDraftVisibleText('Very  good')).toBe('Very  good')
+
+    const gif = 'https://i.giphy.com/l0MYt5jPR6QX5pnqM.gif'
+    const draft = composeCommentDraft('Very good ', [gif])
+    expect(commentDraftVisibleText(draft)).toBe('Very good ')
+    expect(extractCommentGifUrls(draft)).toEqual([gif])
   })
 })

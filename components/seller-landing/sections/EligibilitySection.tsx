@@ -38,7 +38,7 @@ export function EligibilitySection() {
       paddingHorizontal={gutter}
       backgroundColor={ui.surfaceMuted}
     >
-      <YStack maxWidth={900} alignSelf="center" width="100%" gap="$8">
+      <YStack maxWidth="100%" alignSelf="stretch" width="100%" gap="$8">
         {/* Heading */}
         <YStack gap="$3" alignItems="center">
           <XStack
@@ -67,7 +67,7 @@ export function EligibilitySection() {
             color={ui.textSecondary}
             textAlign="center"
             lineHeight={24}
-            maxWidth={560}
+            width="100%"
           >
             {BRAND_NAME} is a women-first platform. Here's who can become a seller.
           </Text>

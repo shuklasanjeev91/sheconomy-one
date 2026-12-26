@@ -193,9 +193,41 @@ export function getAccessDeniedRedirect(
   return getDefaultHomeForTier(tier, isVerified)
 }
 
+function pathMatchesPrefix(pathname: string, prefix: string) {
+  return pathname === prefix || pathname.startsWith(`${prefix}/`)
+}
+
+/**
+ * Commerce / Co-Work / admin screens that stay reachable as guest routes but
+ * still render a sign-in form. Without this, marketplace chrome stays up and
+ * the Continue button sits behind the tab bar on iPad / phones.
+ */
+export function isGuestSignInRequiredPath(pathname: string): boolean {
+  const path = pathname.split('?')[0] ?? pathname
+  if (pathMatchesPrefix(path, '/orders/payu') || pathMatchesPrefix(path, '/orders/payu-return')) {
+    return false
+  }
+  return (
+    pathMatchesPrefix(path, '/wallet') ||
+    pathMatchesPrefix(path, '/rewards') ||
+    pathMatchesPrefix(path, '/orders') ||
+    pathMatchesPrefix(path, '/checkout') ||
+    pathMatchesPrefix(path, '/addresses') ||
+    pathMatchesPrefix(path, '/payment-methods') ||
+    pathMatchesPrefix(path, '/payment/success') ||
+    pathMatchesPrefix(path, '/payment/failure') ||
+    pathMatchesPrefix(path, '/co-work/schedule') ||
+    pathMatchesPrefix(path, '/co-work/meetings') ||
+    pathMatchesPrefix(path, '/seller') ||
+    pathMatchesPrefix(path, '/admin')
+  )
+}
+
 /** Guest hit a route that requires sign-in — show auth inside the app shell. */
 export function getGuestSignInReturnTo(tier: AccessTier, pathname: string): string | null {
-  if (tier !== 'guest' || canAccessPath(tier, pathname)) return null
+  if (tier !== 'guest') return null
+  if (isGuestSignInRequiredPath(pathname)) return pathname
+  if (canAccessPath(tier, pathname)) return null
 
   if (isVendorPath(pathname)) return pathname
 

@@ -1,5 +1,16 @@
+import { Platform } from 'react-native'
+
 const RELOAD_GUARD_KEY = 'sheconomy:chunk-reload'
 const RELOAD_GUARD_MS = 30_000
+
+function canUseBrowserReload(): boolean {
+  return (
+    Platform.OS === 'web' &&
+    typeof window !== 'undefined' &&
+    typeof window.location?.reload === 'function' &&
+    typeof window.addEventListener === 'function'
+  )
+}
 
 declare global {
   // eslint-disable-next-line no-var
@@ -60,7 +71,7 @@ export function clearStaleChunkReloadGuard(): void {
  * Returns true when a reload was started.
  */
 export function recoverStaleChunk(error?: unknown): boolean {
-  if (typeof window === 'undefined' || typeof window.location?.reload !== 'function') return false
+  if (!canUseBrowserReload()) return false
   if (error !== undefined && !isStaleChunkError(error)) return false
 
   const last = readGuard()
@@ -75,7 +86,7 @@ let installed = false
 
 /** Catch route and lazy-import failures that would otherwise paint a blank tab. */
 export function installStaleChunkRecovery(): void {
-  if (installed || typeof window === 'undefined') return
+  if (installed || !canUseBrowserReload()) return
   installed = true
   globalThis.__SHECONOMY_RECOVER_STALE_CHUNK__ = recoverStaleChunk
 
@@ -91,4 +102,8 @@ export function installStaleChunkRecovery(): void {
   })
 }
 
-installStaleChunkRecovery()
+try {
+  installStaleChunkRecovery()
+} catch {
+  // A missing browser API must not take down native launch.
+}

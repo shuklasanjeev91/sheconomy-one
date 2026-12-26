@@ -17,6 +17,7 @@ import {
   XStack,
   YStack,
 } from '~/components/ui/chrome'
+import { usePathname } from 'one'
 import { APP_LAYOUT } from '~/lib/layout/constants'
 import {
   hasSeenAppOnboarding,
@@ -161,7 +162,16 @@ function MobileAuthFormView({
   returnTo?: string | null
 }) {
   const ui = useAppUi()
-  const { gutter, safeTop, safeBottom } = useAppLayout()
+  const pathname = usePathname()
+  const { gutter, safeTop, safeBottom, isDesktop, mobileTabBarOffset } = useAppLayout()
+  // Guest gates such as /wallet and /checkout keep marketplace header + tabs.
+  // Extra safe-area padding then clips Continue behind the tab bar on iPad.
+  const nestedInAppChrome =
+    Platform.OS !== 'web' &&
+    !isDesktop &&
+    pathname !== '/sign-in' &&
+    pathname !== '/login' &&
+    pathname !== '/log-in'
 
   return (
     <YStack
@@ -181,8 +191,10 @@ function MobileAuthFormView({
         contentContainerStyle={{
           flexGrow: 1,
           paddingHorizontal: gutter,
-          paddingTop: Math.max(safeTop, 12),
-          paddingBottom: Math.max(safeBottom, 20) + 8,
+          paddingTop: nestedInAppChrome ? 12 : Math.max(safeTop, 12),
+          paddingBottom: nestedInAppChrome
+            ? mobileTabBarOffset + 16
+            : Math.max(safeBottom, 20) + 8,
         }}
       >
         <XStack

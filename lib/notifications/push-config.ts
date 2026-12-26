@@ -130,13 +130,30 @@ export function pathFromNotificationUrl(url: string | null | undefined): string 
   if (!url) return null
   const trimmed = url.trim()
   if (!trimmed) return null
-  if (trimmed.startsWith('/')) return trimmed
+  if (trimmed.startsWith('/')) return rewriteLegacyNotificationPath(trimmed)
   try {
     const parsed = new URL(trimmed)
-    return `${parsed.pathname}${parsed.search}${parsed.hash}` || '/'
+    return rewriteLegacyNotificationPath(`${parsed.pathname}${parsed.search}${parsed.hash}` || '/')
   } catch {
     return trimmed.startsWith('sheconomy://')
-      ? trimmed.replace(/^sheconomy:\/\//, '/')
+      ? rewriteLegacyNotificationPath(trimmed.replace(/^sheconomy:\/\//, '/'))
       : null
   }
+}
+
+/** Older security alerts pointed at `/security`, which is not a real screen. */
+export function rewriteLegacyNotificationPath(path: string): string {
+  const hashIndex = path.indexOf('#')
+  const hash = hashIndex >= 0 ? path.slice(hashIndex) : ''
+  const withoutHash = hashIndex >= 0 ? path.slice(0, hashIndex) : path
+  const queryIndex = withoutHash.indexOf('?')
+  const pathname = (queryIndex >= 0 ? withoutHash.slice(0, queryIndex) : withoutHash).replace(/\/$/, '') || '/'
+  const search = queryIndex >= 0 ? withoutHash.slice(queryIndex) : ''
+  if (pathname === '/security') return `/settings/security${search}${hash}`
+  if (pathname === '/browse/categories' || pathname === '/browse/category') {
+    return `/browse${search}${hash}`
+  }
+  const blogsMatch = pathname.match(/^\/blogs\/([^/]+)$/)
+  if (blogsMatch?.[1]) return `/blog/${blogsMatch[1]}${search}${hash}`
+  return path
 }

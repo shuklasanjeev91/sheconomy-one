@@ -70,7 +70,7 @@ export function CommerceMobileCheckoutBar({
       gap="$3"
       width="100%"
       style={{
-        ...bottomBarPositionStyle(mobileTabBarOffset),
+        ...bottomBarPositionStyle(Platform.OS === 'web' ? mobileTabBarOffset : 0),
         ...getShadowStyle('md'),
         ...chromeSurfaceStyle(ui),
         ...(Platform.OS === 'web'

@@ -1,5 +1,5 @@
 import { useEffect, useRef, type ElementRef } from 'react'
-import { Platform } from 'react-native'
+import { Platform, View } from 'react-native'
 import type { NativeSyntheticEvent, NativeScrollEvent } from 'react-native'
 
 import { ScrollView, YStack } from '~/components/ui/chrome'
@@ -100,7 +100,7 @@ export function PageScroll({ children, onRefresh, refreshing }: PageScrollProps)
   // Reserve space only when the mobile tab dock is actually shown (not desktop and not while keyboard is open).
   const bottomInset = isDesktop || keyboardVisible ? 0 : mobileTabBarOffset
 
-  return (
+  const scroller = (
     <ScrollView
       ref={scrollRef}
       flex={1}
@@ -125,18 +125,25 @@ export function PageScroll({ children, onRefresh, refreshing }: PageScrollProps)
               marginBottom: bottomInset,
               ...scrollHostTransformReset(),
             } as const)
-          : ({ flex: 1, marginBottom: bottomInset } as const)
+          : ({ flex: 1, minHeight: 0 } as const)
       }
       contentContainerStyle={{
         width: '100%',
         maxWidth: '100%',
         flexGrow: 1,
         backgroundColor: ui.background,
-        // Tab clearance comes from `marginBottom` / `mobileTabBarOffset` — avoid a second spacer.
         paddingBottom: 0,
       }}
     >
       {children}
     </ScrollView>
+  )
+
+  if (Platform.OS === 'web') return scroller
+
+  return (
+    <View style={{ flex: 1, minHeight: 0, width: '100%' }}>
+      {scroller}
+    </View>
   )
 }

@@ -154,7 +154,7 @@ export function VendorVerificationPanel({ ui, shopId, isDesktop }: VendorVerific
       title="Verification unavailable"
       onReset={() => void loadKyc()}
     >
-      <YStack gap="$4" width="100%" maxWidth={720} alignSelf="flex-start">
+      <YStack gap="$4" width="100%" maxWidth="100%" alignSelf="stretch">
         <YStack
           gap="$3"
           padding={isDesktop ? '$5' : '$4'}

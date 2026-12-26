@@ -23,8 +23,8 @@ export function CallToActionSection({ onScrollToForm }: CallToActionSectionProps
       backgroundColor={ui.surfaceMuted}
     >
       <XStack
-        maxWidth={1100}
-        alignSelf="center"
+        maxWidth="100%"
+        alignSelf="stretch"
         width="100%"
         backgroundColor="#f57c45"
         borderRadius={radius.card}

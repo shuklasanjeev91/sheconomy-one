@@ -81,6 +81,17 @@ export function getCategorySlug(category: {
   return category.category_id
 }
 
+/** Alternate keys so `/category/fashion` still opens `mkt-fashion`. */
+export function categoryLookupKeys(slug: string): string[] {
+  const decoded = slug.trim()
+  if (!decoded) return []
+  const lower = decoded.toLowerCase()
+  const keys = [decoded]
+  if (lower !== decoded) keys.push(lower)
+  if (!lower.startsWith('mkt-')) keys.push(`mkt-${lower}`)
+  return [...new Set(keys)]
+}
+
 export function listingSlugMatches(
   listing: { slug?: string | null; id: string; title?: string },
   routeSlug: string,

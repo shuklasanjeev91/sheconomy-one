@@ -80,7 +80,7 @@ export function ListingMobileStickyBuyBar({
       borderTopColor={ui.borderSubtle}
       gap="$2"
       style={{
-        ...bottomBarPositionStyle(mobileTabBarOffset),
+        ...bottomBarPositionStyle(isNative ? 0 : mobileTabBarOffset),
         ...getShadowStyle('md'),
         ...chromeSurfaceStyle(ui),
         ...(Platform.OS === 'web'

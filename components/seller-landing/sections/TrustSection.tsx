@@ -46,7 +46,7 @@ export function TrustSection() {
       paddingHorizontal={gutter}
       backgroundColor={ui.background}
     >
-      <YStack maxWidth={1000} alignSelf="center" width="100%" gap="$8">
+      <YStack maxWidth="100%" alignSelf="stretch" width="100%" gap="$8">
         {/* Heading */}
         <YStack gap="$3" alignItems="center">
           <XStack

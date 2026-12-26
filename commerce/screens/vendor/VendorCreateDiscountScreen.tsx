@@ -197,8 +197,8 @@ export function VendorCreateDiscountScreen() {
     <DiscountErrorBoundary scope="vendor-create-discount" onReset={() => setForm({ ...buildDefaultDiscountFormValues(), eligible_listings: [], eligible_categories: [], bogo_rule: buildDefaultBogoRuleFormValues() })}>
       <YStack
         width="100%"
-        maxWidth={920}
-        alignSelf="center"
+        maxWidth="100%"
+        alignSelf="stretch"
         gap="$4"
         paddingHorizontal={isDesktop ? '$6' : '$4'}
         paddingTop={isDesktop ? '$6' : '$4'}

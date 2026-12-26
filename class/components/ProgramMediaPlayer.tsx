@@ -1,6 +1,7 @@
 import { createElement, lazy, Suspense, useEffect, useRef, useState } from 'react'
 import { Image, Platform } from 'react-native'
 
+import { classProgramPlayerMaxHeight } from '~/class/lib/program-player-layout'
 import { extractYoutubeVideoId, getProgramThumbnailUrl, type Program } from '~/class/lib/programs'
 
 const MediaLightbox = lazy(() =>
@@ -22,6 +23,7 @@ import { isUnavailableLegacyMediaUrl, normalizePublicMediaUrl } from '~/lib/medi
 import { withDisplayImageSize } from '~/lib/media/display-image-url'
 import { videoSrcWithFirstFrame } from '~/lib/media/video-thumbnail'
 import { openUrl } from '~/lib/platform/openUrl'
+import { useStableWindowDimensions } from '~/hooks/useStableWindowDimensions'
 import { useAppUi } from '~/lib/theme/useAppUi'
 
 type ProgramMediaPlayerProps = {
@@ -31,7 +33,19 @@ type ProgramMediaPlayerProps = {
   onEnded?: () => void
 }
 
-export function ProgramMediaPlayer({
+export function ProgramMediaPlayer(props: ProgramMediaPlayerProps) {
+  const { width, height } = useStableWindowDimensions()
+  const maxHeight = classProgramPlayerMaxHeight(width, height)
+  const player = <ProgramMediaPlayerFrame {...props} />
+  if (maxHeight == null) return player
+  return (
+    <YStack width="100%" height={maxHeight} maxHeight={maxHeight} overflow="hidden" borderRadius={12}>
+      {player}
+    </YStack>
+  )
+}
+
+function ProgramMediaPlayerFrame({
   program,
   autoPlay = true,
   onEnded,

@@ -121,8 +121,25 @@ export function extractCommentGifUrls(content: string): string[] {
   return out
 }
 
+export type StripCommentGifUrlsOptions = {
+  /**
+   * Live comment drafts must keep the spaces a member is typing. Trimming here
+   * would feed a shorter controlled value back into the field and swallow the
+   * spacebar on web, iOS, and Android.
+   */
+  preserveSpaces?: boolean
+}
+
 /** Comment text without trailing/embedded GIF URLs. */
-export function stripCommentGifUrls(content: string): string {
+export function stripCommentGifUrls(
+  content: string,
+  options?: StripCommentGifUrlsOptions,
+): string {
+  if (options?.preserveSpaces) {
+    // Keep typed spaces. Replacing a GIF URL must not collapse the note around it.
+    return content.replace(GIF_URL_RE, '').replace(/\r\n?/g, '\n')
+  }
+
   return content
     .replace(GIF_URL_RE, ' ')
     .replace(/\r\n?/g, '\n')
@@ -130,6 +147,19 @@ export function stripCommentGifUrls(content: string): string {
     .replace(/\n{3,}/g, '\n\n')
     .replace(/[ \t]{2,}/g, ' ')
     .trim()
+}
+
+/** Draft note shown in the composer, with GIF URLs removed and spaces kept. */
+export function commentDraftVisibleText(content: string): string {
+  // The composer is a single-line field; drop only the newline used to park GIF URLs.
+  return stripCommentGifUrls(content, { preserveSpaces: true }).replace(/\n+$/, '')
+}
+
+/** Keep attached celebration GIFs while the member edits the note. */
+export function composeCommentDraft(note: string, gifUrls: string[]): string {
+  if (gifUrls.length === 0) return note
+  if (!note) return gifUrls.join('\n')
+  return `${note}\n${gifUrls.join('\n')}`
 }
 
 /** Merge typed note + selected celebration GIF for posting. */

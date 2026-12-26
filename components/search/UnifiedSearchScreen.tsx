@@ -447,8 +447,8 @@ export function UnifiedSearchScreen({
         <YStack
           gap="$3"
           width="100%"
-          maxWidth={scope === 'listings' ? undefined : 760}
-          alignSelf="flex-start"
+          maxWidth="100%"
+          alignSelf="stretch"
         >
           <Text fontSize={22} fontWeight="800" color={ui.text} letterSpacing={-0.4}>
             {aiMode && query

@@ -1,6 +1,7 @@
 import { useParams } from 'one'
 
 import { AppLink } from '~/components/navigation/AppLink'
+import { SpaRedirect } from '~/components/navigation/SpaRedirect'
 import { Button, YStack } from '~/components/ui/chrome'
 import { CommercePageHeader } from '~/commerce/components/CommercePageHeader'
 import { InfiniteListingSection } from '~/commerce/components/InfiniteListingSection'
@@ -17,6 +18,10 @@ export function BrowseScreen({
 } = {}) {
   const { kind } = useParams<{ kind: string }>()
   const { hasSideRails } = useAppLayout()
+
+  if (kind === 'categories' || kind === 'category') {
+    return <SpaRedirect href="/browse" />
+  }
 
   if (!kind || !isBrowseFeedKind(kind)) {
     return (

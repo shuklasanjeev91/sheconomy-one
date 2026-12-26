@@ -207,7 +207,10 @@ export function CallHistoryScreen() {
         <ScrollView
           flex={1}
           showsVerticalScrollIndicator
-          contentContainerStyle={{ paddingTop: 6, paddingBottom: mobileTabBarOffset + 88 }}
+          contentContainerStyle={{
+            paddingTop: 6,
+            paddingBottom: (Platform.OS === 'web' ? mobileTabBarOffset : 0) + 88,
+          }}
         >
           {entries.map((entry) => {
             const openThread = () =>

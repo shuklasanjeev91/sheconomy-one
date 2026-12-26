@@ -61,7 +61,7 @@ export function BlogFeaturedSkeleton() {
 
 export function BlogPostSkeleton() {
   return (
-    <YStack maxWidth={760} width="100%" alignSelf="center" gap="$4" paddingVertical="$6">
+    <YStack width="100%" maxWidth="100%" alignSelf="stretch" gap="$4" paddingVertical="$6">
       <Skeleton height={16} width={120} borderRadius={999} />
       <Skeleton height={36} width="90%" />
       <Skeleton height={20} width="70%" />

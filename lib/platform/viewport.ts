@@ -4,7 +4,7 @@ import { Platform } from 'react-native'
 export function screenFillStyle() {
   return Platform.select({
     web: { minHeight: '100vh' as const, width: '100%' as const, maxWidth: '100%' as const },
-    default: { flex: 1, width: '100%' as const, maxWidth: '100%' as const },
+    default: { flex: 1, minHeight: 0, width: '100%' as const, maxWidth: '100%' as const },
   })
 }
 

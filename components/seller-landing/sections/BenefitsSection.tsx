@@ -73,7 +73,7 @@ export function BenefitsSection() {
       paddingHorizontal={gutter}
       backgroundColor={ui.background}
     >
-      <YStack maxWidth={1100} alignSelf="center" width="100%" gap={isWideLayout ? '$8' : '$5'}>
+      <YStack maxWidth="100%" alignSelf="stretch" width="100%" gap={isWideLayout ? '$8' : '$5'}>
         <YStack gap="$3" alignItems="center">
           <XStack
             alignItems="center"
@@ -96,7 +96,7 @@ export function BenefitsSection() {
             color={ui.textSecondary}
             textAlign="center"
             lineHeight={24}
-            maxWidth={560}
+            width="100%"
           >
             Built by women, for women — every feature is designed to help your business grow.
           </Text>

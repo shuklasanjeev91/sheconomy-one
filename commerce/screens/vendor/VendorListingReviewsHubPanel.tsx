@@ -246,7 +246,7 @@ export function VendorListingReviewsHubPanel({
       title={LISTING_REVIEW_UI_COPY.hubErrorTitle}
       onReset={() => void handleRefresh()}
     >
-      <YStack gap="$5" width="100%" maxWidth={1200} alignSelf="center">
+      <YStack gap="$5" width="100%" maxWidth="100%" alignSelf="stretch">
         <XStack alignItems="center" justifyContent="space-between" gap="$3" flexWrap="wrap">
           <YStack flex={1} minWidth={220} gap="$1">
             <Text fontSize={isDesktop ? 22 : 20} fontWeight="800" color={ui.text} letterSpacing={-0.4}>
